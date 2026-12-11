@@ -1,6 +1,6 @@
 // 지금 모드: 웹 안 카메라로 그 자리에서 찍은 한 장만 올린다(사진첩 선택 없음). 72시간 뒤 지도에서 사라진다.
 import { store } from './store.js';
-import { $, esc, toast } from './ui.js';
+import { $, esc, toast, copyText } from './ui.js';
 import { getMap } from './map.js';
 import { jitter100, reverseName } from './geo.js';
 import { prepareImage } from './photo.js';
@@ -42,8 +42,10 @@ export async function openLive(o) {
     $('#lv-shot').onclick = capture;
   } catch {
     stop();
-    $('#live').innerHTML = `<div class="lv-err"><h3>카메라를 켤 수 없어요</h3><p>사파리나 크롬으로 열면 카메라가 켜져요. 카메라 권한을 허용했는지도 확인해 주세요.</p><button class="big" id="lv-x2">닫기</button></div>`;
+    const inApp = /KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(inapp|DaumApps|Line\/|; wv\)|FB_IAB/i.test(navigator.userAgent);   // 카톡·인스타·QR 스캐너 같은 앱 안 브라우저
+    $('#live').innerHTML = `<div class="lv-err"><h3>카메라를 켤 수 없어요</h3><p>${inApp ? '지금 보는 곳은 앱 안 브라우저라 카메라가 막혀 있어요. 링크를 복사해 사파리나 크롬에서 열어 주세요.' : '사파리나 크롬으로 열면 카메라가 켜져요. 카메라 권한을 허용했는지도 확인해 주세요.'}</p>${inApp ? '<button class="big" id="lv-cp">링크 복사하고 사파리/크롬으로 열기</button>' : ''}<button class="${inApp ? 'btn-s' : 'big'}" id="lv-x2">닫기</button></div>`;
     $('#lv-x2').onclick = () => close(true);
+    if (inApp) $('#lv-cp').onclick = async () => { const ok = await copyText(location.origin + location.pathname + location.search); toast(ok ? '링크를 복사했어요. 사파리나 크롬 주소창에 붙여 넣어 주세요' : '복사하지 못했어요'); };
   }
 }
 

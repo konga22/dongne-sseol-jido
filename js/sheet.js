@@ -12,7 +12,7 @@ draggable(el, $('.grab', el), { onClose: () => closeSheet(), onExpand: () => el.
 
 export const sheetPin = () => cur;
 export function openSheet(pin, o = {}) {
-  cur = pin; opts = o; el.classList.remove('full');
+  cur = pin; opts = o; el.classList.remove('full'); el.classList.toggle('live', pin.kind === '지금');
   render(); el.classList.add('open'); select(pin.id);
   centerAt(pin.lat, pin.lng, pin.photo ? 0.2 : 0.3, o.zoom);
 }

@@ -59,7 +59,7 @@ $('#friendbar').onclick = async () => toast((await copyText(`${location.origin}$
 function inView() { const b = getMap().getBounds(); return current().filter((p) => b.contains([p.lat, p.lng])); }
 function updateHandle() {
   const n = inView().length, h = $('#handle');
-  h.textContent = view.mode === '지금' ? (n ? `주변 지금 ${n}곳 보기` : '이 동네 첫 지금을 찍어 보세요') : n ? `주변 썰 ${n}개 보기` : view.scope === '친구' ? '아직 친구 썰이 없어요' : '이 동네 첫 썰을 꽂아 보세요';
+  h.textContent = view.mode === '지금' ? (n ? `주변 지금 ${n}곳 보기` : view.scope === '친구' ? '아직 친구 지금이 없어요' : '이 동네 첫 지금을 찍어 보세요') : n ? `주변 썰 ${n}개 보기` : view.scope === '친구' ? '아직 친구 썰이 없어요' : '이 동네 첫 썰을 꽂아 보세요';
   h.disabled = !n;
 }
 $('#handle').onclick = () => {
@@ -125,6 +125,8 @@ function route() {
   $('#locating').hidden = true;
   if (!p || store.isHidden(p) || (p.expiresAt && p.expiresAt < Date.now())) { $('#gone').classList.add('open'); return true; }
   $('#gone').classList.remove('open');
+  const want = p.kind === '지금' ? '지금' : '썰';
+  if (view.mode !== want) { view.mode = want; view.emotions = []; drawMode(); drawChips(); }   // 지금 핀 링크면 지금 모드로 열린다
   getMap().setView([p.lat, p.lng], 16, { animate: false }); render(); updateHandle();
   const nearby = current().filter((q) => q.id !== p.id && distM(q, p) < 1000).length;
   setTimeout(() => showPin(p, { invite: true, nearby, onMorePins: () => { closeSheet(true); select(null); hideChrome(false); history.replaceState(null, '', location.pathname + location.search); getMap().setView(getMap().getCenter(), 15); updateHandle(); } }), 200);

@@ -43,7 +43,7 @@ export const store = {
 
   pins: () => (stress.length ? pins.concat(stress) : pins),
   pin: (id) => store.pins().find((p) => p.id === id) || null,
-  isHidden: (p) => reports.filter((r) => r.pinId === p.id).length >= 3,
+  isHidden: (p) => reports.filter((r) => r.pinId === p.id).length >= (p.source === '운영진' ? 10 : 3),
   addPin(p) {
     const pin = { id: nid('p'), authorId: me.id, nick: me.nick, kind: '썰', expiresAt: null, source: '사용자', circle: me.code, createdAt: Date.now(), ...p };
     if (pin.kind === '지금' && !pin.expiresAt) pin.expiresAt = Date.now() + 72 * 3600e3;   // 서버 규칙과 같다: 지금은 만료 시각이 꼭 있다

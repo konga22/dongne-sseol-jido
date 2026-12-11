@@ -14,24 +14,25 @@ export function jitter100(lat, lng) {
 }
 
 // Nominatim: 자동완성 없이 '찾기'를 눌렀을 때만 한 번. 1초에 한 번 넘게 부르지 않고, 같은 글자는 저장해 둔 결과를 쓴다. (docs/출처와_약관.md)
-let lastCall = 0;
+let lastCall = 0, blockedUntil = 0;
 const cache = new Map();
 async function nominatim(path) {
   if (cache.has(path)) return cache.get(path);
+  if (Date.now() < blockedUntil) throw new Error('쉬는 중');   // 429 등으로 막혔으면 잠시 부르지 않는다(청중이 한꺼번에 써도 핀 저장은 안 막힘)
   const wait = 1000 - (Date.now() - lastCall);
   if (wait > 0) await new Promise((r) => setTimeout(r, wait));
   lastCall = Date.now();
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 8000);
   try {
     const res = await fetch(config.searchUrl + path, { signal: ctl.signal, headers: { 'Accept-Language': 'ko' } });
-    if (!res.ok) throw new Error('http ' + res.status);
+    if (!res.ok) { if (res.status === 429 || res.status >= 500) blockedUntil = Date.now() + 30000; throw new Error('http ' + res.status); }
     const j = await res.json(); cache.set(path, j); return j;
   } finally { clearTimeout(t); }
 }
 export const searchPlace = (q) => nominatim(`/search?format=jsonv2&limit=6&countrycodes=kr&accept-language=ko&q=${encodeURIComponent(q)}`);
 export async function reverseName(lat, lng) {
   try {
-    const j = await nominatim(`/reverse?format=jsonv2&zoom=18&accept-language=ko&lat=${lat.toFixed(5)}&lon=${lng.toFixed(5)}`);
+    const j = await nominatim(`/reverse?format=jsonv2&zoom=18&accept-language=ko&lat=${lat.toFixed(3)}&lon=${lng.toFixed(3)}`);
     const a = j.address || {};
     const base = j.name || a.road || a.neighbourhood || a.suburb || a.city_district || '';
     return base ? (j.name ? base : base + ' 근처') : '이 근처';
