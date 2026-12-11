@@ -1,5 +1,5 @@
 import { store } from './store.js';
-import { $, esc, ago, toast, copyText, draggable, shareUrl, left } from './ui.js';
+import { $, esc, ago, toast, copyText, draggable, shareUrl, passed, urgent, leftText } from './ui.js';
 import { pinSvg } from './pins.js';
 import { centerAt, select } from './map.js';
 import { openCard } from './card.js';
@@ -36,7 +36,7 @@ function render() {
   const p = cur, liked = store.isLiked(p.id);
   inner.innerHTML = `
     <div class="head"><div class="ttl"><h2>${esc(p.place)}</h2>
-      <div class="sub"><span class="tag">${p.kind === '지금' ? '남은 ' + left(p) : esc(p.emotion)}</span>${tagHtml(p)}<span>${esc(p.nick || '익명')} · ${ago(p.createdAt)}</span></div></div>
+      <div class="sub"><span class="tag">${p.kind === '지금' ? passed(p) : esc(p.emotion)}</span>${p.kind === '지금' && urgent(p) ? `<span class="tag hot">${leftText(p)}</span>` : ''}${tagHtml(p)}<span>${esc(p.nick || '익명')}${p.kind === '지금' ? '' : ' · ' + ago(p.createdAt)}</span></div></div>
       <button class="more" id="more" aria-label="더보기">⋯</button></div>
     <div class="body">
       ${p.photo ? '<div class="photo" id="phbox"><div class="ld">사진 불러오는 중</div><img alt="" id="ph"><span class="exp glass" id="exp">펼치기</span></div>' : ''}

@@ -1,4 +1,4 @@
-import { $, esc, ago, draggable, left } from './ui.js';
+import { $, esc, ago, draggable, passed, urgent, leftText } from './ui.js';
 import { centerAt, select, getMap } from './map.js';
 import { distM } from './geo.js';
 
@@ -13,7 +13,7 @@ export function openStrip(pins, { startId, onOpenPin, onClose } = {}) {
   list = pins.slice().sort((a, b) => distM(c.lat ? { lat: c.lat, lng: c.lng } : c, a) - distM({ lat: c.lat, lng: c.lng }, b)).slice(0, 30);
   if (!list.length) return false;
   onPick = onOpenPin; el._onClose = onClose;
-  cards.innerHTML = list.map((p, i) => `<article class="card" data-i="${i}"><div class="place"><span class="t">${esc(p.place)}</span><span class="tag">${p.kind === '지금' ? '남은 ' + left(p) : esc(p.emotion)}</span></div>
+  cards.innerHTML = list.map((p, i) => `<article class="card" data-i="${i}"><div class="place"><span class="t">${esc(p.place)}</span><span class="tag${p.kind === '지금' && urgent(p) ? ' hot' : ''}">${p.kind === '지금' ? (urgent(p) ? leftText(p) : passed(p)) : esc(p.emotion)}</span></div>
     ${p.kind === '지금' && p.photo ? `<img class="lv-card" src="${esc(p.photo)}" alt="">` : ''}<div class="story">${esc(p.story)}</div><div class="meta">${tag(p)} ${esc(p.nick || '익명')} · ${ago(p.createdAt)}</div></article>`).join('');
   const start = Math.max(0, list.findIndex((p) => p.id === startId));
   el.classList.add('open'); idx = -1;

@@ -12,6 +12,14 @@ export function left(p) {
   const ms = (p.expiresAt || 0) - Date.now(); if (ms <= 0) return '사라짐';
   return ms >= 3600e3 ? Math.floor(ms / 3600e3) + '시간' : Math.max(1, Math.ceil(ms / 60000)) + '분';
 }
+// 지금 핀은 지난 시간을 먼저 보여 준다(사용자결정 12/12): 방금(1분 안)·N분 전·N시간 전. 남은 시간은 6시간 이하일 때만 강조.
+export function passed(p) {
+  const ms = Date.now() - p.createdAt; if (ms < 60000) return '방금';
+  const m = Math.floor(ms / 60000); if (m < 60) return m + '분 전';
+  const h = Math.floor(m / 60); return h < 24 ? h + '시간 전' : Math.floor(h / 24) + '일 전';
+}
+export const urgent = (p) => { const ms = (p.expiresAt || 0) - Date.now(); return ms > 0 && ms <= 6 * 3600e3; };
+export const leftText = (p) => { const ms = (p.expiresAt || 0) - Date.now(); return (ms >= 3600e3 ? Math.ceil(ms / 3600e3) + '시간' : Math.max(1, Math.ceil(ms / 60000)) + '분') + ' 남음'; };
 let tt;
 export function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
 export async function copyText(s) {
