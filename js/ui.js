@@ -7,6 +7,11 @@ export function ago(t) {
   const h = Math.round(m / 60); if (h < 24) return h + '시간 전';
   return Math.round(h / 24) + '일 전';
 }
+// 지금 핀 남은 시간: 1시간 이상이면 '71시간', 아니면 '25분'
+export function left(p) {
+  const ms = (p.expiresAt || 0) - Date.now(); if (ms <= 0) return '사라짐';
+  return ms >= 3600e3 ? Math.floor(ms / 3600e3) + '시간' : Math.max(1, Math.ceil(ms / 60000)) + '분';
+}
 let tt;
 export function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
 export async function copyText(s) {

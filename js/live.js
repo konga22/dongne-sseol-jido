@@ -1,0 +1,76 @@
+// 지금 모드: 웹 안 카메라로 그 자리에서 찍은 한 장만 올린다(사진첩 선택 없음). 72시간 뒤 지도에서 사라진다.
+import { store } from './store.js';
+import { $, esc, toast } from './ui.js';
+import { getMap } from './map.js';
+import { jitter100, reverseName } from './geo.js';
+import { prepareImage } from './photo.js';
+
+export const LIVE_HOURS = 72;
+const root = $('#compose');
+let stream = null, cb = null, busy = false, shot = null;
+
+function stop() { if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; } }
+function close(cancel) {
+  stop(); root.hidden = true; root.innerHTML = ''; $('#phone').classList.remove('composing'); shot = null; busy = false;
+  cb && cb.onClose && cb.onClose(cancel);
+}
+// 시험용: 주소에 ?fakecam=1 을 붙이면 카메라 대신 그림 한 장짜리 화면을 쓴다(카메라 없는 PC 확인용).
+function fakeStream() {
+  const c = document.createElement('canvas'); c.width = 720; c.height = 960; const g = c.getContext('2d');
+  const t0 = Date.now();
+  const draw = () => { g.fillStyle = '#6B655C'; g.fillRect(0, 0, 720, 960); g.fillStyle = '#F2F0EA'; g.font = '48px sans-serif'; g.fillText('시험용 카메라 ' + Math.round((Date.now() - t0) / 1000) + 's', 80, 480); };
+  draw(); setInterval(draw, 500); return c.captureStream(2);
+}
+async function getStream() {
+  if (new URLSearchParams(location.search).get('fakecam')) return fakeStream();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('nocam');
+  return navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+}
+
+export async function openLive(o) {
+  cb = o; busy = false; shot = null;
+  root.hidden = false; $('#phone').classList.add('composing');
+  root.innerHTML = `<div id="live"><video id="lv-v" playsinline muted autoplay></video>
+    <button class="close glass" id="lv-x">닫기</button>
+    <p class="lv-note glass" id="lv-note">지금 찍은 사진만 올릴 수 있어요. 앨범은 못 골라요</p>
+    <button class="shutter" id="lv-shot" aria-label="사진 찍기" disabled></button></div>`;
+  $('#lv-x').onclick = () => close(true);
+  try {
+    stream = await getStream();
+    const v = $('#lv-v'); v.srcObject = stream; await v.play().catch(() => {});
+    $('#lv-shot').disabled = false;
+    $('#lv-shot').onclick = capture;
+  } catch {
+    stop();
+    $('#live').innerHTML = `<div class="lv-err"><h3>카메라를 켤 수 없어요</h3><p>사파리나 크롬으로 열면 카메라가 켜져요. 카메라 권한을 허용했는지도 확인해 주세요.</p><button class="big" id="lv-x2">닫기</button></div>`;
+    $('#lv-x2').onclick = () => close(true);
+  }
+}
+
+async function capture() {
+  const v = $('#lv-v'); if (!v.videoWidth) { toast('카메라가 아직 준비 중이에요'); return; }
+  const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
+  const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9));
+  try { shot = await prepareImage(blob); } catch { toast('사진을 만들지 못했어요. 다시 찍어 주세요'); return; }
+  stop(); preview();
+}
+function preview() {
+  $('#live').innerHTML = `<img class="lv-pv" src="${shot}" alt="찍은 사진">
+    <button class="close glass" id="lv-x">닫기</button>
+    <div class="lv-sheet"><input class="inp" id="lv-cap" maxlength="40" placeholder="한 줄 (선택, 40자)" aria-label="한 줄">
+      <p class="err" id="lv-err" hidden></p>
+      <div class="lv-row"><button class="btn-s" id="lv-again">다시 찍기</button><button class="big" id="lv-save">지금 여기 찍기<small>${LIVE_HOURS}시간 뒤 사라져요</small></button></div></div>`;
+  $('#lv-x').onclick = () => close(true);
+  $('#lv-again').onclick = () => openLive(cb);
+  $('#lv-save').onclick = save;
+}
+async function save() {
+  if (busy) return; busy = true; $('#lv-save').disabled = true;
+  const c = getMap().getCenter(), J = jitter100(c.lat, c.lng);     // 원래 좌표는 여기서 버린다
+  let place = '이 근처'; try { place = (await Promise.race([reverseName(J.lat, J.lng), new Promise((r) => setTimeout(() => r('이 근처'), 2500))])) || '이 근처'; } catch {}
+  if (!store.me().nick) store.setNick(store.suggestNick());
+  let pin;
+  try { pin = store.addPin({ kind: '지금', place, emotion: null, lat: J.lat, lng: J.lng, story: $('#lv-cap').value.trim(), photo: shot, visibility: '모두 공개', expiresAt: Date.now() + LIVE_HOURS * 3600e3, source: '사용자' }); }
+  catch { busy = false; $('#lv-save').disabled = false; const e = $('#lv-err'); e.textContent = '저장 공간이 부족해요. 오래된 시험 사진을 지우고 다시 해 보세요.'; e.hidden = false; return; }
+  close(false); cb && cb.onSaved && cb.onSaved(pin);
+}

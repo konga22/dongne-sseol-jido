@@ -1,4 +1,5 @@
 import { store } from './store.js';
+import { left, esc } from './ui.js';
 
 export const EMOTIONS = ['이별', '썸', '흑역사', '대학', '힐링'];
 export const BODY = 'M18 43C18 43 3 27 3 16a15 15 0 0 1 30 0C33 27 18 43 18 43Z';
@@ -15,7 +16,9 @@ export function pinSvg(emotion) {
     : `<path d="${e.d}" fill="none" stroke="${e.t === 'cut' ? 'var(--accent)' : 'var(--ink)'}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
   return `<svg width="36" height="44" viewBox="0 0 36 44" aria-hidden="true"><path d="${BODY}" fill="var(--accent)"/>${g}</svg>`;
 }
-export const pinHtml = (p, o = {}) => `<div class="pin${o.sel ? ' sel' : ''}"><div class="pin-in${o.drop ? ' drop' : ''}">${pinSvg(p.emotion)}${o.count ? `<span class="count">${o.count}</span>` : ''}</div></div>`;
+export const pinHtml = (p, o = {}) => p.kind === '지금'
+  ? `<div class="pin live${o.sel ? ' sel' : ''}"><div class="pin-in${o.drop ? ' drop' : ''}"><img class="lv-th" src="${esc(p.photo || '')}" alt=""><span class="lv-left">${left(p)}</span>${o.count ? `<span class="count">${o.count}</span>` : ''}</div></div>`
+  : `<div class="pin${o.sel ? ' sel' : ''}"><div class="pin-in${o.drop ? ' drop' : ''}">${pinSvg(p.emotion)}${o.count ? `<span class="count">${o.count}</span>` : ''}</div></div>`;
 
 // 지도에 보일 핀은 여기서만 거른다. 2단계에서 mode·만료 조건이 이미 이 자리에 있다.
 export function visiblePins({ mode = '썰', scope = '전체', emotions = [] } = {}) {

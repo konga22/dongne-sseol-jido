@@ -3,7 +3,8 @@
 // 주의: 서버 값이 아직 없어 실제 서버로는 시험하지 못했다(2026-12-12 기준). 값이 오면 점검표 '서버' 항목을 눌러서 확인한다.
 import { config } from './config.js';
 
-export const enabled = !!(config.supabaseUrl && config.supabasePublishableKey);
+// 주소에 ?local=1 을 붙이면 서버를 끄고 이 기기 저장(가짜 시험 데이터 포함)만 쓴다. 서버가 막힌 발표장 대비·시험용.
+export const enabled = !!(config.supabaseUrl && config.supabasePublishableKey) && !new URLSearchParams(location.search).get('local');
 const URL_ = (config.supabaseUrl || '').replace(/\/$/, '');
 const KEY = config.supabasePublishableKey;
 const SK = 'dss:v1:session';

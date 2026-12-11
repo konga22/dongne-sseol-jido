@@ -17,3 +17,13 @@
   --shadow: 0 2px 10px rgba(37, 34, 30, .12);
   --soft: #E4E0D6;
 }
+/* 지금 모드: 바탕·글자만 어둡게. 포인트 색(주황)은 그대로다. */
+[data-mode="지금"] {
+  --bg: #1D1B18;
+  --ink: #F2F0EA;
+  --sub: #A39C90;
+  --accent: #FF5A36;
+  --glass: rgba(29, 27, 24, .74);
+  --shadow: 0 2px 10px rgba(0, 0, 0, .4);
+  --soft: #34302A;
+}

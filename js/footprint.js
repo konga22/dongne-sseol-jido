@@ -22,10 +22,13 @@ export async function openFootprint(o = {}) {
     const codes = new Set(hit.keys());
     map.innerHTML = `<svg viewBox="0 0 ${KOREA_VIEW.w.toFixed(0)} ${KOREA_VIEW.h.toFixed(0)}" role="img" aria-label="내가 핀을 꽂은 시군구가 색칠된 대한민국 지도">${features.map((f) => `<path d="${f.d}"${codes.has(f.code) ? ' class="on"' : ''}/>`).join('')}</svg>`;
     const names = [...hit.values()].map((f) => f.name).join(' · ');
-    const rows = store.myPins();
+    const rows = store.myPins().filter((p) => p.kind !== '지금');
+    const gone = store.myPins().filter((p) => p.kind === '지금' && p.expiresAt <= Date.now() && p.photo);
+    const byDay = new Map(); gone.forEach((p) => { const d = new Date(p.createdAt), k = `${d.getMonth() + 1}월 ${d.getDate()}일`; (byDay.get(k) || byDay.set(k, []).get(k)).push(p); });
+    const goneHtml = byDay.size ? `<div class="mh">내가 찍은 지금 (사라진 사진)</div>${[...byDay].map(([k, a]) => `<div class="day"><span>${k}</span><div class="strip">${a.map((p) => `<img src="${esc(p.photo)}" alt="${k}에 찍은 사진">`).join('')}</div></div>`).join('')}` : '';
     const nc = rows.reduce((n, p) => n + store.othersComments(p.id), 0);
-    sum.innerHTML = `<div class="num">올해 추억 남긴 곳<b>${codes.size}</b>개 동네</div><div class="names">${esc(names || '아직 꽂은 핀이 없어요. 첫 핀을 꽂아 보세요.')}</div><div class="mine"><div class="mh">내가 꽂은 썰 (댓글 ${nc})</div>${rows.map((p) => `<button data-id="${p.id}"><span>${esc(p.place)}</span><em>${esc(p.emotion)}${store.othersComments(p.id) ? ' · 댓글 ' + store.othersComments(p.id) : ''}</em></button>`).join('') || '<div class="mh">아직 없어요</div>'}</div><button class="big" id="fp-save">9:16 내 발자국 저장</button>`;
-    $('.mine', sum).onclick = (e) => { const b = e.target.closest('button'); if (b && onOpen) { el.classList.remove('open'); onOpen(store.pin(b.dataset.id)); } };
+    sum.innerHTML = `<div class="num">올해 추억 남긴 곳<b>${codes.size}</b>개 동네</div><div class="names">${esc(names || '아직 꽂은 핀이 없어요. 첫 핀을 꽂아 보세요.')}</div><div class="mine"><div class="mh">내가 꽂은 썰 (댓글 ${nc})</div>${rows.map((p) => `<button data-id="${p.id}"><span>${esc(p.place)}</span><em>${esc(p.emotion)}${store.othersComments(p.id) ? ' · 댓글 ' + store.othersComments(p.id) : ''}</em></button>`).join('') || '<div class="mh">아직 없어요</div>'}${goneHtml}</div><button class="big" id="fp-save">9:16 내 발자국 저장</button>`;
+    $('.mine', sum).onclick = (e) => { const b = e.target.closest('button'); if (b && b.dataset.id && onOpen) { el.classList.remove('open'); onOpen(store.pin(b.dataset.id)); } };
     store.markSeen();
     $('#fp-save').onclick = () => openCard('trail', { features, codes, count: codes.size });
   } catch {

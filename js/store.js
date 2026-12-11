@@ -46,6 +46,7 @@ export const store = {
   isHidden: (p) => reports.filter((r) => r.pinId === p.id).length >= 3,
   addPin(p) {
     const pin = { id: nid('p'), authorId: me.id, nick: me.nick, kind: '썰', expiresAt: null, source: '사용자', circle: me.code, createdAt: Date.now(), ...p };
+    if (pin.kind === '지금' && !pin.expiresAt) pin.expiresAt = Date.now() + 72 * 3600e3;   // 서버 규칙과 같다: 지금은 만료 시각이 꼭 있다
     pins.push(pin);
     if (!save('pins', pins)) { pins.pop(); throw new Error('storage'); }
     sync(() => remote.addPin(pin));
@@ -133,6 +134,26 @@ export const store = {
     });
     comments.push({ id: 'm_mock2', pinId: 'p_trail0', authorId: 'u_mock3', nick: '느긋한참새', text: '시험용 댓글: 거기 저도 가 봤어요.', createdAt: Date.now() - 1800e3 });
     save('pins', pins); save('comments', comments);
+  },
+  // 지금 모드 시험용: 남은 시간이 제각각인 지금 핀 6개 + 내가 찍었다가 이미 사라진 사진 5장(내 발자국 날짜별 줄용).
+  seedLive(c) {
+    if (remote && !store.offline) return;
+    if (pins.some((p) => p.kind === '지금' && p.source === '시험용')) return;
+    const M = (dx, dy) => [c.lat + dy / 111320, c.lng + dx / (111320 * Math.cos(c.lat * Math.PI / 180))];
+    const ph = (t, col) => 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800"><rect width="600" height="800" fill="${col}"/><text x="300" y="410" font-size="44" text-anchor="middle" fill="#25221E" font-family="sans-serif">${t}</text></svg>`);
+    const cols = ['#D9D2C3', '#E6D9C5', '#CBD5C0', '#D8C4B8', '#C9CED6', '#E3CFA8'];
+    [[-300, 150, '정문 앞 줄', 70], [120, 250, '붕어빵 트럭', 44], [-80, -200, '비 온 뒤 골목', 20], [260, -60, '옥상 노을', 9], [-420, -120, '도서관 불 켜짐', 2], [60, 40, '공사 가림막', 0.4]].forEach(([dx, dy, cap, hLeft], i) => {
+      const [lat, lng] = M(dx, dy), exp = Date.now() + hLeft * 3600e3;
+      pins.push({ id: 'p_live' + i, authorId: 'u_mock', nick: '동네주민', kind: '지금', expiresAt: exp, source: '시험용', circle: me.code, place: '지금 ' + (i + 1), emotion: null, lat, lng, story: cap, likes: 0,
+        photo: ph('시험용 사진 ' + (i + 1), cols[i]), visibility: '모두 공개', createdAt: exp - 72 * 3600e3 });
+    });
+    [[2, 14], [2, 18], [4, 9], [7, 12], [9, 20]].forEach(([daysAgo, hour], i) => {
+      const t = Date.now() - daysAgo * 86400e3; const d = new Date(t); d.setHours(hour, 10, 0, 0); const created = d.getTime();
+      const [lat, lng] = M(-200 + i * 90, 300 - i * 40);
+      pins.push({ id: 'p_gone' + i, authorId: me.id, nick: me.nick, kind: '지금', expiresAt: created + 72 * 3600e3, source: '시험용', circle: me.code, place: '지난 지금 ' + (i + 1), emotion: null, lat, lng, story: '',
+        likes: 0, photo: ph('시험용 사진', cols[(i + 2) % 6]), visibility: '모두 공개', createdAt: created });
+    });
+    save('pins', pins);
   },
   // 실제 크기 시험: 메모리에만 둔다(저장 안 함). 주소에 ?stress=200
   addStress(n, c) {

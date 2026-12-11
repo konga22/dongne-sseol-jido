@@ -1,5 +1,5 @@
 import { store } from './store.js';
-import { $, esc, ago, toast, copyText, draggable, shareUrl } from './ui.js';
+import { $, esc, ago, toast, copyText, draggable, shareUrl, left } from './ui.js';
 import { pinSvg } from './pins.js';
 import { centerAt, select } from './map.js';
 import { openCard } from './card.js';
@@ -25,7 +25,7 @@ export function closeSheet(silent) {
 const tagHtml = (p) => p.source === '시험용' ? '<span class="tag test">시험용</span>' : p.source === '운영진' ? '<span class="tag team">운영진이 받은 사연</span>' : '';
 function footHtml(p) {
   if (store.myComment(p.id)) return '<div class="stamp">내 댓글 완료 · 1/1</div>' + extra();
-  return '<form id="cmf"><input class="inp" id="cmi" maxlength="80" placeholder="이 추억에 딱 1번 남기기" aria-label="댓글"><button class="btn-p">남기기</button></form>' + extra();
+  return `<form id="cmf"><input class="inp" id="cmi" maxlength="80" placeholder="${p.kind === '지금' ? '이 순간에 딱 1번 남기기' : '이 추억에 딱 1번 남기기'}" aria-label="댓글"><button class="btn-p">남기기</button></form>` + extra();
 }
 const extra = () => opts.invite ? `<button class="linkbtn" id="more-pins">${opts.nearby ? `이 동네 다른 썰 ${opts.nearby}개 보기` : '이 동네 보기'}</button>` : '';
 function cmHtml(p) {
@@ -36,13 +36,13 @@ function render() {
   const p = cur, liked = store.isLiked(p.id);
   inner.innerHTML = `
     <div class="head"><div class="ttl"><h2>${esc(p.place)}</h2>
-      <div class="sub"><span class="tag">${esc(p.emotion)}</span>${tagHtml(p)}<span>${esc(p.nick || '익명')} · ${ago(p.createdAt)}</span></div></div>
+      <div class="sub"><span class="tag">${p.kind === '지금' ? '남은 ' + left(p) : esc(p.emotion)}</span>${tagHtml(p)}<span>${esc(p.nick || '익명')} · ${ago(p.createdAt)}</span></div></div>
       <button class="more" id="more" aria-label="더보기">⋯</button></div>
     <div class="body">
       ${p.photo ? '<div class="photo" id="phbox"><div class="ld">사진 불러오는 중</div><img alt="" id="ph"><span class="exp glass" id="exp">펼치기</span></div>' : ''}
       <p class="story">${esc(p.story)}</p>
       <div class="acts"><button class="btn-s${liked ? ' on' : ''}" id="like">좋아요 <span id="lc">${store.likeCount(p)}</span></button>
-        <button class="btn-s" id="share">9:16 썰 카드 공유</button></div>
+        ${p.kind === '지금' ? '' : '<button class="btn-s" id="share">9:16 썰 카드 공유</button>'}</div>
       <ul class="cm" id="cms">${cmHtml(p)}</ul>
     </div>
     <div class="foot" id="foot">${footHtml(p)}</div>`;
@@ -53,7 +53,7 @@ function render() {
 function bind() {
   const p = cur;
   $('#like', inner).onclick = () => { store.toggleLike(p.id); $('#like', inner).classList.toggle('on', store.isLiked(p.id)); $('#lc', inner).textContent = store.likeCount(p); };
-  $('#share', inner).onclick = () => openCard('story', p);
+  const sh = $('#share', inner); if (sh) sh.onclick = () => openCard('story', p);
   $('#more', inner).onclick = (e) => { e.stopPropagation(); menu(); };
   $('#more-pins', inner)?.addEventListener('click', () => opts.onMorePins && opts.onMorePins());
   const f = $('#cmf', inner);

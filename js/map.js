@@ -27,7 +27,7 @@ export function render(opts = {}) {
   layout(pins, map).forEach((it) => {
     if (it.type === 'pin') {
       const p = it.pin, drop = opts.dropId === p.id;
-      const icon = L.divIcon({ className: 'pin-wrap', html: pinHtml(p, { sel: p.id === selId, drop }), iconSize: [36, 44], iconAnchor: [18, 44] });
+      const icon = L.divIcon({ className: 'pin-wrap', html: pinHtml(p, { sel: p.id === selId, drop }), ...(p.kind === '지금' ? { iconSize: [54, 66], iconAnchor: [27, 58] } : { iconSize: [36, 44], iconAnchor: [18, 44] }) });
       L.marker([p.lat, p.lng], { icon, keyboard: false }).on('click', () => handlers.onPin(p)).addTo(layer);
       if (drop) {
         const rip = L.divIcon({ className: 'pin-wrap', html: '<div class="ripple"></div>', iconSize: [56, 56], iconAnchor: [28, 28] });
@@ -42,7 +42,7 @@ export function render(opts = {}) {
       }).addTo(layer);
     } else {
       const p = it.pins[0];
-      const icon = L.divIcon({ className: 'pin-wrap', html: pinHtml(p, { count: it.pins.length, sel: it.pins.some((q) => q.id === selId) }), iconSize: [36, 44], iconAnchor: [18, 44] });
+      const icon = L.divIcon({ className: 'pin-wrap', html: pinHtml(p, { count: it.pins.length, sel: it.pins.some((q) => q.id === selId) }), ...(p.kind === '지금' ? { iconSize: [54, 66], iconAnchor: [27, 58] } : { iconSize: [36, 44], iconAnchor: [18, 44] }) });
       L.marker([it.lat, it.lng], { icon, keyboard: false }).on('click', () => handlers.onBadge(it.pins)).addTo(layer);
     }
   });

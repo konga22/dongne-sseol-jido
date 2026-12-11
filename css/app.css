@@ -212,7 +212,7 @@ textarea.inp { height: 84px; padding: 12px 16px; border-radius: 16px; resize: no
 #find .areas { padding: 0 16px 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 #find .areas .lab { width: 100%; font-size: 13px; color: var(--sub); }
 #find .areas .chip { background: var(--soft); }
-#fp .mapbox { height: 42%; }
+#fp .mapbox { height: 34%; }
 #fp .sum { gap: 6px; overflow: hidden; }
 #fp .num b { font-size: 48px; }
 #fp .mine { flex: 1; min-height: 0; overflow-y: auto; }
@@ -221,3 +221,36 @@ textarea.inp { height: 84px; padding: 12px 16px; border-radius: 16px; resize: no
 #fp .mine button em { font-style: normal; font-size: 13px; color: var(--sub); white-space: nowrap; }
 #fp .big { margin-top: 4px; flex: none; }
 #compose .panel { max-height: calc(100% - 64px); overflow-y: auto; }
+
+/* ---------- 지금 모드 ---------- */
+[data-mode="지금"] .leaflet-tile-pane { filter: invert(.92) hue-rotate(180deg) grayscale(.7) brightness(.8) contrast(.95); }
+[data-mode="지금"] #btn-plus { color: #1D1B18; }
+#btn-plus small { display: block; font-size: 11px; font-weight: 500; line-height: 1.1; opacity: .8; }
+[data-mode="지금"] #btn-plus { width: 236px; line-height: 1.15; }
+.pin.live { width: 54px; height: 66px; }
+.pin.live .pin-in { position: relative; width: 54px; height: 66px; transform-origin: 50% 88%; }
+.pin.live .lv-th { position: absolute; left: 3px; top: 0; width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 4px solid var(--accent); background: var(--soft); box-shadow: 0 2px 6px rgba(0, 0, 0, .35); box-sizing: border-box; }
+.pin.live .lv-left { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); height: 18px; padding: 0 7px; border-radius: 999px; background: var(--accent); color: #1D1B18; font-size: 11px; font-weight: 800; display: grid; place-items: center; white-space: nowrap; }
+.pin.live.sel .lv-th { border-color: #fff; }
+.lv-card { width: 100%; height: 120px; object-fit: cover; border-radius: 12px; margin: 6px 0; display: block; }
+/* 웹 안 카메라 */
+#live { position: absolute; inset: 0; z-index: 40; background: #000; display: flex; flex-direction: column; }
+#live video, #live .lv-pv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#live .close { position: absolute; top: 12px; left: 12px; z-index: 2; height: 36px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 700; color: #F2F0EA; background: rgba(29, 27, 24, .6); }
+.lv-note { position: absolute; left: 50%; transform: translateX(-50%); top: 60px; z-index: 2; margin: 0; padding: 8px 14px; border-radius: 999px; font-size: 13px; color: #F2F0EA; background: rgba(29, 27, 24, .6); white-space: nowrap; }
+.shutter { position: absolute; z-index: 2; left: 50%; transform: translateX(-50%); bottom: calc(36px + env(safe-area-inset-bottom)); width: 72px; height: 72px; border-radius: 50%; background: #F2F0EA; border: 5px solid var(--accent); box-shadow: 0 0 0 4px rgba(242, 240, 234, .35); }
+.shutter:disabled { opacity: .4; }
+.shutter:active { transform: translateX(-50%) scale(.94); }
+.lv-sheet { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; padding: 16px 16px calc(20px + env(safe-area-inset-bottom)); background: #1D1B18; color: #F2F0EA; border-radius: 24px 24px 0 0; display: flex; flex-direction: column; gap: 10px; }
+.lv-sheet .inp { background: #34302A; color: #F2F0EA; border: 1px solid #4a443b; }
+.lv-row { display: flex; gap: 8px; }
+.lv-row .btn-s { flex: none; height: 52px; padding: 0 16px; }
+.lv-row .big { flex: 1; height: 52px; line-height: 1.1; }
+.lv-row .big small { display: block; font-size: 11px; font-weight: 500; opacity: .8; }
+.lv-err { margin: auto; padding: 24px; color: #F2F0EA; text-align: center; display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.lv-err .big { width: 200px; }
+/* 내 발자국: 사라진 지금 사진 날짜별 가로 줄 */
+#fp .mine .day { padding: 4px 0 8px; }
+#fp .mine .day > span { font-size: 12px; color: var(--sub); display: block; padding-bottom: 4px; }
+#fp .mine .strip { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+#fp .mine .strip img { flex: none; width: 72px; height: 96px; object-fit: cover; border-radius: 10px; opacity: .85; }
