@@ -51,6 +51,8 @@ const MODELS = [{ n: '아이폰 모양', os: 'ios', w: 390, h: 844 }, { n: '안�
 const phones = [];
 let POLL = 500;   // 읽기 간격(ms). 시험 실행 전에 window.__poll(150)으로 바꿀 수 있다.
 window.__poll = (n) => { POLL = n; };
+let NATURAL = false;   // true면 읽기 명령을 보내지 않고 앱이 스스로 읽기(주기 읽기)로 받아 오기만 기다린다
+window.__natural = (v) => { NATURAL = v; };
 const $ = (s) => document.querySelector(s);
 const log = (s) => { const l = $('#log'); l.textContent += s + '\n'; l.scrollTop = l.scrollHeight; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -87,6 +89,7 @@ function call(P, cmd, args, ms = 20000) { return new Promise((res, rej) => { con
 
 // 다른 폰이 서버에서 읽어 와 조건을 만족할 때까지 0.5초마다 읽기 명령을 보낸다. 반환: 조건을 만족한 읽기의 앱 시각.
 async function pollUntil(P, pred, maxMs = 20000) {
+  if (NATURAL) return waitNatural(P, pred, 15000);
   const t0 = Date.now();
   while (Date.now() - t0 < maxMs) { const r = await call(P, 'refresh'); if (P.last && pred(P.last)) return P.last.t; await sleep(POLL); }
   return null;
@@ -128,7 +131,7 @@ async function runAll(N = 5) {
     await pollUntil(B, (l) => l.pins.has(id)); await pollUntil(C, (l) => l.pins.has(id));
     await call(B, 'report', { pinId: id }); await call(C, 'report', { pinId: id }); await sleep(800); await call(A, 'report', { pinId: id });
     const tl = acts.filter((a) => a.kind === 'report' && a.id === id).map((a) => a.t).sort((x, y) => x - y).at(-1);
-    let t = null; const t0 = Date.now(); while (Date.now() - t0 < 20000) { await call(B, 'refresh'); if (!B.last.pins.has(id)) { t = B.last.t; break; } await sleep(POLL); }
+    let t = null; const t0 = Date.now(); while (Date.now() - t0 < (NATURAL ? 15000 : 20000)) { if (!NATURAL) await call(B, 'refresh'); if (B.last && !B.last.pins.has(id)) { t = B.last.t; break; } await sleep(NATURAL ? 100 : POLL); }
     t4.push(t ? t - tl : null); log(`신고 숨김 ${n}: ${t4.at(-1)}ms`);
   }
   R['신고 3건(폰 3대) → 숨김'] = { stat: stat(t4), runs: t4 }; show();

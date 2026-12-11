@@ -3,7 +3,7 @@ import { store } from './store.js';
 import { $, toast, copyText } from './ui.js';
 import { EMOTIONS } from './pins.js';
 import { initMap, getMap, render, current, view, select, centerAt } from './map.js';
-import { openSheet, closeSheet, sheetPin } from './sheet.js';
+import { openSheet, closeSheet, sheetPin, refreshComments } from './sheet.js';
 import { openStrip, closeStrip } from './strip.js';
 import { openCompose, composing } from './compose.js';
 import { openFind } from './find.js';
@@ -149,5 +149,18 @@ initMap({
 getMap().on('click', () => { if (composing()) return; closeAll(); });
 drawMode(); drawScope(); drawChips();
 if (!route()) { if (store.mockCenter() && !q.get('at')) { /* 이미 와 본 사람도 열자마자 현재 위치를 다시 묻는다 */ } locate(); }
+/* ---------- 주기 읽기: 화면이 보일 때만 4초마다 새로 생긴 핀·댓글·신고만 받아 온다(다른 폰의 핀이 5초 안에 뜬다) ---------- */
+const POLL_MS = 4000; let polling = false;
+async function pollOnce() {
+  if (polling || document.visibilityState !== 'visible' || composing() || !store.remote || store.offline) return;
+  polling = true;
+  try {
+    const ch = await store.poll(); if (!ch) return;
+    render({ softIds: new Set(ch.newPins.map((p) => p.id)) });
+    updateHandle(); drawChips(); drawScope();
+    if (ch.newComments.length) refreshComments();
+  } catch (e) { /* 네트워크가 흔들리면 다음 번에 다시 읽는다 */ } finally { polling = false; }
+}
+if (store.remote) { setInterval(pollOnce, POLL_MS); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pollOnce(); }); }
 window.__dss = { store, view, getMap, render, config };
 if (q.get('harness')) import('./harness.js');   // 시험 전용: tools/devices.html 이 쓴다

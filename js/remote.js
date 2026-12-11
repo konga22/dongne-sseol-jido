@@ -48,12 +48,26 @@ export const remote = enabled ? {
     const [pins, comments, reports] = await Promise.all([
       rest('dongne_visible_pins?select=*&order=created_at.desc&limit=1000'),
       rest('dongne_comments?select=*&order=created_at.asc&limit=3000'),
-      rest('dongne_reports?select=pin_id,user_id&limit=3000'),
+      rest('dongne_reports?select=pin_id,user_id,created_at&limit=3000'),
     ]);
     return {
       pins: pins.map(fromRow),
       comments: comments.map((c) => ({ id: c.id, pinId: c.pin_id, authorId: c.author_id, nick: c.nick, text: c.text, createdAt: Date.parse(c.created_at) })),
-      reports: reports.map((r) => ({ pinId: r.pin_id, by: r.user_id })),
+      reports: reports.map((r) => ({ pinId: r.pin_id, by: r.user_id, at: Date.parse(r.created_at) })),
+    };
+  },
+  // 증분 읽기: 마지막으로 받은 시각 이후에 생긴 것만 받는다(2초 겹쳐 받고 id로 걸러 늦게 확정된 행을 놓치지 않는다).
+  async pullSince(c) {
+    const f = (ms) => encodeURIComponent(new Date(Math.max(0, ms - 2000)).toISOString());
+    const [pins, comments, reports] = await Promise.all([
+      rest(`dongne_visible_pins?select=*&created_at=gt.${f(c.p)}&order=created_at.asc&limit=300`),
+      rest(`dongne_comments?select=*&created_at=gt.${f(c.c)}&order=created_at.asc&limit=500`),
+      rest(`dongne_reports?select=pin_id,user_id,created_at&created_at=gt.${f(c.r)}&limit=500`),
+    ]);
+    return {
+      pins: pins.map(fromRow),
+      comments: comments.map((x) => ({ id: x.id, pinId: x.pin_id, authorId: x.author_id, nick: x.nick, text: x.text, createdAt: Date.parse(x.created_at) })),
+      reports: reports.map((r) => ({ pinId: r.pin_id, by: r.user_id, at: Date.parse(r.created_at) })),
     };
   },
   async setNick(nick) { await rest(`dongne_users?id=eq.${session.user.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ nick }) }); },

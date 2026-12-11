@@ -5,7 +5,7 @@ import { config } from './config.js';
 
 const send = (m) => parent.postMessage({ app: 'dss', me: store.me().id, t: Date.now(), ...m }, '*');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const snapshot = () => ({ pins: store.pins().map((p) => ({ id: p.id, kind: p.kind })), comments: store.pins().length ? commentIds() : [] });
+const snapshot = () => ({ pins: store.pins().filter((p) => !store.isHidden(p)).map((p) => ({ id: p.id, kind: p.kind })), comments: store.pins().length ? commentIds() : [] });
 function commentIds() { const ids = []; store.pins().forEach((p) => store.comments(p.id).forEach((c) => ids.push(c.id))); return ids; }
 const read = (why) => send({ type: 'read', why, ...snapshot() });
 
@@ -15,6 +15,8 @@ store.addPin = (p) => { const r = addPin0({ ...p, source: '시험용', place: '�
 store.addComment = (pinId, text) => { const r = addComment0(pinId, text); send({ type: 'act', kind: 'comment', id: r.id, pinId }); return r; };
 store.report = (pinId) => { const r = report0(pinId); send({ type: 'act', kind: 'report', id: pinId }); return r; };
 
+const poll0 = store.poll.bind(store);
+store.poll = async () => { const r = await poll0(); read('poll'); return r; };   // 앱이 스스로 읽은 때마다 부모에 알린다
 const D = () => window.__dss;
 const $ = (s) => document.querySelector(s);
 async function waitFor(fn, ms = 8000) { const t0 = Date.now(); for (;;) { const v = fn(); if (v) return v; if (Date.now() - t0 > ms) throw new Error('시간 초과'); await sleep(100); } }
@@ -22,7 +24,7 @@ function photo(col, txt) { const c = document.createElement('canvas'); c.width =
 
 const cmds = {
   async refresh() { await store.refresh(); D().render(); read('refresh'); return {}; },
-  async addMemory({ n }) { const p = store.addPin({ kind: '썰', place: '메모 ' + n, emotion: '힐링', story: '반영 시험 ' + n, lat: 37.4008, lng: 126.9312, visibility: '모두 공개', photo: photo('#2E86C1', '썰 ' + n) }); return { id: p.id }; },
+  async addMemory({ n, lat, lng }) { const p = store.addPin({ kind: '썰', place: '메모 ' + n, emotion: '힐링', story: '반영 시험 ' + n, lat: lat ?? 37.4008, lng: lng ?? 126.9312, visibility: '모두 공개', photo: photo('#2E86C1', '썰 ' + n) }); return { id: p.id }; },
   async addLiveUI() {
     const before = store.myPins().length;
     $('#mode [data-m="지금"]').click(); await sleep(300);

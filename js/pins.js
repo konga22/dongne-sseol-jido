@@ -17,8 +17,8 @@ export function pinSvg(emotion) {
   return `<svg width="36" height="44" viewBox="0 0 36 44" aria-hidden="true"><path d="${BODY}" fill="var(--accent)"/>${g}</svg>`;
 }
 export const pinHtml = (p, o = {}) => p.kind === '지금'
-  ? `<div class="pin live${o.sel ? ' sel' : ''}"><div class="pin-in${o.drop ? ' drop' : ''}"><img class="lv-th" src="${esc(p.photo || '')}" alt=""><span class="lv-left${urgent(p) ? ' hot' : ''}">${urgent(p) ? leftText(p) : passed(p)}</span>${o.count ? `<span class="count">${o.count}</span>` : ''}</div></div>`
-  : `<div class="pin${o.sel ? ' sel' : ''}"><div class="pin-in${o.drop ? ' drop' : ''}">${pinSvg(p.emotion)}${o.count ? `<span class="count">${o.count}</span>` : ''}</div></div>`;
+  ? `<div class="pin live${o.sel ? ' sel' : ''}"><div class="pin-in${o.drop ? ' drop' : o.soft ? ' drop soft' : ''}"><img class="lv-th" src="${esc(p.photo || '')}" alt=""><span class="lv-left${urgent(p) ? ' hot' : ''}">${urgent(p) ? leftText(p) : passed(p)}</span>${o.count ? `<span class="count">${o.count}</span>` : ''}</div></div>`
+  : `<div class="pin${o.sel ? ' sel' : ''}"><div class="pin-in${o.drop ? ' drop' : o.soft ? ' drop soft' : ''}">${pinSvg(p.emotion)}${o.count ? `<span class="count">${o.count}</span>` : ''}</div></div>`;
 
 // 지도에 보일 핀은 여기서만 거른다. 2단계에서 mode·만료 조건이 이미 이 자리에 있다.
 export function visiblePins({ mode = '썰', scope = '전체', emotions = [] } = {}) {

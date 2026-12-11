@@ -21,6 +21,9 @@ const sync = (fn) => { if (!remote || store.offline) return; Promise.resolve().t
 const NICK_A = ['골목', '새벽', '졸린', '느긋한', '비오는', '옥상', '동네', '말없는'];
 const NICK_B = ['고양이', '붕어빵', '가로등', '자전거', '편의점', '벤치', '참새', '우산'];
 
+let cur = { p: 0, c: 0, r: 0 };
+const maxAt = (a, f, d) => a.reduce((m, x) => Math.max(m, f(x) || 0), d);
+function setCursor() { cur = { p: maxAt(pins, (p) => p.createdAt, 0), c: maxAt(comments, (c) => c.createdAt, 0), r: maxAt(reports, (r) => r.at, 0) }; }
 export const store = {
   remote: !!remote,
   onSyncError: null,
@@ -30,11 +33,21 @@ export const store = {
       const id = await remote.init(me);
       if (me.id !== id) { me = { ...me, id }; save('me', me); }
       const d = await remote.pull();
-      pins = d.pins; comments = d.comments; reports = d.reports;
+      pins = d.pins; comments = d.comments; reports = d.reports; setCursor();
     } catch (e) { console.warn('서버에 연결하지 못했어요. 이 기기 저장으로 계속해요.', e); store.offline = true; }
   })() : Promise.resolve(),
   offline: false,
-  async refresh() { if (!remote || store.offline) return; const d = await remote.pull(); pins = d.pins; comments = d.comments; reports = d.reports; },
+  async refresh() { if (!remote || store.offline) return; const d = await remote.pull(); pins = d.pins; comments = d.comments; reports = d.reports; setCursor(); },
+  // 주기 읽기: 새로 생긴 핀·댓글·신고만 받아 메모리에 합친다. 반환: 바뀐 것(없으면 null).
+  async poll() {
+    if (!remote || store.offline) return null;
+    const d = await remote.pullSince(cur);
+    const hadP = new Set(pins.map((p) => p.id)), hadC = new Set(comments.map((c) => c.id)), hadR = new Set(reports.map((r) => r.pinId + '|' + r.by));
+    const newPins = d.pins.filter((p) => !hadP.has(p.id)), newComments = d.comments.filter((c) => !hadC.has(c.id)), newReports = d.reports.filter((r) => !hadR.has(r.pinId + '|' + r.by));
+    pins = pins.concat(newPins); comments = comments.concat(newComments); reports = reports.concat(newReports);
+    cur = { p: Math.max(cur.p, maxAt(d.pins, (p) => p.createdAt, 0)), c: Math.max(cur.c, maxAt(d.comments, (c) => c.createdAt, 0)), r: Math.max(cur.r, maxAt(d.reports, (r) => r.at, 0)) };
+    return newPins.length || newComments.length || newReports.length ? { newPins, newComments, newReports } : null;
+  },
   me: () => me,
   suggestNick: () => NICK_A[Math.floor(Math.random() * 8)] + NICK_B[Math.floor(Math.random() * 8)],
   setNick(n) { me.nick = n; save('me', me); sync(() => remote.setNick(n)); },

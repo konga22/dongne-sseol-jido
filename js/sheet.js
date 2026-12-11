@@ -16,6 +16,8 @@ export function openSheet(pin, o = {}) {
   render(); el.classList.add('open'); select(pin.id);
   centerAt(pin.lat, pin.lng, pin.photo ? 0.2 : 0.3, o.zoom);
 }
+// 주기 읽기로 새 댓글이 왔을 때 열린 시트의 댓글 목록만 새로 그린다.
+export function refreshComments() { if (!cur) return; const ul = $('#cms', inner); if (ul) ul.innerHTML = cmHtml(cur); }
 export function closeSheet(silent) {
   if (!cur) return;
   el.classList.remove('open', 'full'); cur = null;
