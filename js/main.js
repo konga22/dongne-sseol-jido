@@ -150,3 +150,4 @@ getMap().on('click', () => { if (composing()) return; closeAll(); });
 drawMode(); drawScope(); drawChips();
 if (!route()) { if (store.mockCenter() && !q.get('at')) { /* 이미 와 본 사람도 열자마자 현재 위치를 다시 묻는다 */ } locate(); }
 window.__dss = { store, view, getMap, render, config };
+if (q.get('harness')) import('./harness.js');   // 시험 전용: tools/devices.html 이 쓴다

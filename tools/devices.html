@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>동네 썰 지도 · 여러 폰 시험</title>
+<style>
+@font-face { font-family: 'Pretendard Variable'; src: url('../vendor/pretendard/PretendardVariable.woff2') format('woff2-variations'); font-weight: 45 920; }
+:root { --bg: #F2F0EA; --ink: #25221E; --sub: #6B655C; --soft: #E4E0D6; --accent: #FF5A36; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 'Pretendard Variable', 'Apple SD Gothic Neo', sans-serif; height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+header { display: flex; gap: 12px; align-items: center; padding: 10px 16px; }
+header h1 { font-size: 16px; margin: 0 auto 0 0; }
+button { font: inherit; border: 0; border-radius: 999px; padding: 6px 14px; background: var(--soft); color: var(--ink); cursor: pointer; font-weight: 600; }
+button.go { background: var(--accent); color: #1D1B18; }
+#phones { display: flex; gap: 28px; align-items: flex-start; justify-content: center; padding: 0 16px; min-height: 0; overflow: hidden; }
+.dev { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.dev .hd { font-size: 12px; color: var(--sub); text-align: center; line-height: 1.4; }
+.dev .hd b { color: var(--ink); }
+.body { background: #14161B; box-shadow: 0 0 0 1px rgba(255,255,255,.1), 0 24px 60px rgba(0,0,0,.28); position: relative; }
+.body.ios { padding: 10px; border-radius: 56px; }
+.body.and { padding: 8px; border-radius: 34px; }
+.screen { position: relative; overflow: hidden; background: var(--bg); }
+.ios .screen { border-radius: 46px; }
+.and .screen { border-radius: 26px; }
+.screen iframe { display: block; border: 0; transform-origin: 0 0; background: var(--bg); }
+.island { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); width: 112px; height: 32px; border-radius: 20px; background: #000; z-index: 5; pointer-events: none; }
+.punch { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); width: 14px; height: 14px; border-radius: 50%; background: #000; z-index: 5; pointer-events: none; }
+#panel { padding: 8px 16px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-height: 34vh; }
+#panel pre { margin: 0; padding: 8px 10px; background: #fff; border-radius: 12px; overflow: auto; font: 12px/1.45 ui-monospace, Menlo, monospace; max-height: 100%; }
+#panel table { border-collapse: collapse; font-size: 12px; background: #fff; border-radius: 12px; overflow: hidden; width: 100%; }
+#panel td, #panel th { padding: 4px 8px; text-align: right; border-bottom: 1px solid var(--soft); }
+#panel th:first-child, #panel td:first-child { text-align: left; }
+.note { font-size: 12px; color: var(--sub); padding: 0 16px 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>동네 썰 지도 · 여러 폰 동시 접속 시험 (모양만 폰, 엔진은 이 브라우저)</h1>
+  <button id="add">폰 추가</button>
+  <button id="run" class="go">시험 실행 (각 5번)</button>
+  <button id="clean">시험 핀 지우기</button>
+</header>
+<div id="phones"></div>
+<div id="panel"><div id="tbl"></div><pre id="log"></pre></div>
+<div class="note">같은 서버(Supabase)에 서로 다른 익명 사용자로 접속한다. 폰 1은 localhost, 폰 2는 127.0.0.1, 폰 3부터는 c.localhost 같은 이름이라 저장소가 서로 다르다. 시험 핀은 모두 시험용이고 장소 앞에 `반영시험`이 붙는다.</div>
+<script>
+const PORT = location.port || '5183';
+const HOSTS = ['localhost', '127.0.0.1', 'c.localhost', 'd.localhost'];
+const MODELS = [{ n: '아이폰 모양', os: 'ios', w: 390, h: 844 }, { n: '안드로이드 모양', os: 'and', w: 412, h: 915 }, { n: '아이폰 모양', os: 'ios', w: 390, h: 844 }, { n: '안드로이드 모양', os: 'and', w: 412, h: 915 }];
+const phones = [];
+let POLL = 500;   // 읽기 간격(ms). 시험 실행 전에 window.__poll(150)으로 바꿀 수 있다.
+window.__poll = (n) => { POLL = n; };
+const $ = (s) => document.querySelector(s);
+const log = (s) => { const l = $('#log'); l.textContent += s + '\n'; l.scrollTop = l.scrollHeight; };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const hms = (t) => new Date(t).toTimeString().slice(0, 8);
+
+function addPhone() {
+  const i = phones.length; if (i >= HOSTS.length) return;
+  const m = MODELS[i], host = HOSTS[i];
+  const url = `http://${host}:${PORT}/?harness=1&fakecam=1&at=37.4,126.93`;
+  const d = document.createElement('div'); d.className = 'dev';
+  d.innerHTML = `<div class="hd"><b>폰 ${i + 1} · ${m.n}</b> (${host})<br>사용자 <span class="uid">…</span> · 마지막 서버 읽기 <span class="rd">없음</span></div><div class="body ${m.os}"><div class="screen"><iframe allow="camera" src="${url}"></iframe></div>${m.os === 'ios' ? '<i class="island"></i>' : '<i class="punch"></i>'}</div>`;
+  $('#phones').appendChild(d);
+  const P = { i, m, host, el: d, frame: d.querySelector('iframe'), last: null, me: null };
+  phones.push(P); layout();
+}
+function layout() {
+  const H = innerHeight - 56 - Math.min(innerHeight * .34, 260) - 60, W = innerWidth - 40;
+  const totW = phones.reduce((a, p) => a + p.m.w + 20, 0) + 28 * (phones.length - 1);
+  const s = Math.max(.25, Math.min(1, H / (Math.max(...phones.map((p) => p.m.h)) + 20), W / totW));
+  phones.forEach((p) => { const sc = p.el.querySelector('.screen'); sc.style.width = p.m.w * s + 'px'; sc.style.height = p.m.h * s + 'px'; p.frame.style.width = p.m.w + 'px'; p.frame.style.height = p.m.h + 'px'; p.frame.style.transform = `scale(${s})`; });
+}
+addEventListener('resize', layout);
+
+let rid = 0; const waiting = new Map(); const acts = [];
+addEventListener('message', (e) => {
+  const d = e.data; if (!d || d.app !== 'dss') return;
+  const P = phones.find((p) => p.frame.contentWindow === e.source); if (!P) return;
+  P.me = d.me; P.el.querySelector('.uid').textContent = (d.me || '').slice(0, 4);
+  if (d.type === 'read') { P.last = { t: d.t, pins: new Map(d.pins.map((p) => [p.id, p.kind])), comments: new Set(d.comments) }; P.el.querySelector('.rd').textContent = hms(d.t); }
+  if (d.type === 'act') acts.push({ P, ...d });
+  if (d.type === 'done' && waiting.has(d.id)) { const w = waiting.get(d.id); waiting.delete(d.id); d.error ? w.rej(new Error(d.error)) : w.res(d); }
+});
+function call(P, cmd, args, ms = 20000) { return new Promise((res, rej) => { const id = ++rid; waiting.set(id, { res, rej }); P.frame.contentWindow.postMessage({ app: 'dss-cmd', id, cmd, args }, '*'); setTimeout(() => { if (waiting.delete(id)) rej(new Error(cmd + ' 시간 초과')); }, ms); }); }
+
+// 다른 폰이 서버에서 읽어 와 조건을 만족할 때까지 0.5초마다 읽기 명령을 보낸다. 반환: 조건을 만족한 읽기의 앱 시각.
+async function pollUntil(P, pred, maxMs = 20000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < maxMs) { const r = await call(P, 'refresh'); if (P.last && pred(P.last)) return P.last.t; await sleep(POLL); }
+  return null;
+}
+// 읽기 명령 없이 기다리기만 한다(자동으로 반영되는지 보는 것).
+async function waitNatural(P, pred, ms) { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (P.last && pred(P.last)) return P.last.t; await sleep(200); } return null; }
+
+const R = {}; // 결과
+function stat(a) { const v = a.filter((x) => x != null); if (!v.length) return { n: 0, of: a.length }; return { of: a.length, ok: v.length, min: Math.min(...v), max: Math.max(...v), avg: Math.round(v.reduce((x, y) => x + y, 0) / v.length) }; }
+function show() {
+  const rows = Object.entries(R).map(([k, v]) => { const s = v.stat; return `<tr><td>${k}</td><td>${s.ok ?? 0}/${s.of}</td><td>${s.min ?? '-'}</td><td>${s.max ?? '-'}</td><td>${s.avg ?? '-'}</td></tr>`; }).join('');
+  $('#tbl').innerHTML = `<table><tr><th>시험(읽기 간격 ${POLL}ms, 밀리초)</th><th>반영</th><th>최소</th><th>최대</th><th>평균</th></tr>${rows}</table>`;
+  window.__results = R;
+}
+const actTime = (id) => acts.find((a) => a.id === id)?.t;
+
+async function runAll(N = 5) {
+  const [A, B, C] = phones; if (!C) { log('폰 3대가 필요해요. 폰 추가를 눌러 주세요.'); return; }
+  for (const P of phones) await call(P, 'refresh');
+  // 0) 자동 반영 여부: 읽기 명령을 안 보내고 8초 기다린다
+  const nm = await call(A, 'addMemory', { n: 'natural' }); const tn = await waitNatural(B, (l) => l.pins.has(nm.result.id), 8000);
+  R['자동 반영(명령 없이 8초)'] = { stat: stat([tn ? tn - actTime(nm.result.id) : null]), note: tn ? '반영됨' : '8초 안에 안 뜸' }; show(); log('자동 반영: ' + (tn ? (tn - actTime(nm.result.id)) + 'ms' : '8초 안에 안 뜸'));
+  // 1) 추억 썰 꽂기 → 다른 폰 지도
+  const pinIds = [], t1 = [];
+  for (let n = 1; n <= N; n++) { const r = await call(A, 'addMemory', { n }); const id = r.result.id; pinIds.push(id); const t = await pollUntil(B, (l) => l.pins.has(id)); t1.push(t ? t - actTime(id) : null); log(`추억 썰 ${n}: ${t1.at(-1)}ms`); }
+  R['추억 썰 꽂기 → 다른 폰 지도'] = { stat: stat(t1), runs: t1 }; show();
+  // 2) 다른 폰 댓글 → 핀 주인 폰
+  const t2 = [];
+  for (let n = 0; n < N; n++) { const r = await call(B, 'comment', { pinId: pinIds[n], text: '시험 댓글 ' + (n + 1) }); const id = r.result.id; const t = await pollUntil(A, (l) => l.comments.has(id)); t2.push(t ? t - actTime(id) : null); log(`댓글 ${n + 1}: ${t2.at(-1)}ms`); }
+  R['댓글 → 핀 주인 폰'] = { stat: stat(t2), runs: t2 }; show();
+  // 3) 지금 찍기(가짜 카메라) → 다른 폰 지금 지도
+  const t3 = [];
+  for (let n = 1; n <= N; n++) { const r = await call(A, 'addLiveUI', {}, 40000); const id = r.result.id; const t = await pollUntil(B, (l) => l.pins.get(id) === '지금'); t3.push(t ? t - actTime(id) : null); log(`지금 ${n}: ${t3.at(-1)}ms`); }
+  R['지금 찍기 → 다른 폰 지금 지도'] = { stat: stat(t3), runs: t3 }; show();
+  // 4) 신고 3건(폰 3대: B, C, 마지막에 A) → 숨김
+  const t4 = [];
+  for (let n = 1; n <= N; n++) {
+    const r = await call(A, 'addMemory', { n: '신고' + n }); const id = r.result.id;
+    await pollUntil(B, (l) => l.pins.has(id)); await pollUntil(C, (l) => l.pins.has(id));
+    await call(B, 'report', { pinId: id }); await call(C, 'report', { pinId: id }); await sleep(800); await call(A, 'report', { pinId: id });
+    const tl = acts.filter((a) => a.kind === 'report' && a.id === id).map((a) => a.t).sort((x, y) => x - y).at(-1);
+    let t = null; const t0 = Date.now(); while (Date.now() - t0 < 20000) { await call(B, 'refresh'); if (!B.last.pins.has(id)) { t = B.last.t; break; } await sleep(POLL); }
+    t4.push(t ? t - tl : null); log(`신고 숨김 ${n}: ${t4.at(-1)}ms`);
+  }
+  R['신고 3건(폰 3대) → 숨김'] = { stat: stat(t4), runs: t4 }; show();
+  log('끝. window.__results 에 결과가 있어요.');
+}
+$('#add').onclick = addPhone;
+$('#run').onclick = () => runAll(5).catch((e) => log('오류: ' + e.message));
+$('#clean').onclick = async () => { for (const P of phones) { try { const r = await call(P, 'cleanup'); log(`폰 ${P.i + 1} 지움 ${r.result.deleted}개`); } catch (e) { log('폰 ' + (P.i + 1) + ' ' + e.message); } } };
+window.__run = runAll; window.__phones = phones; window.__call = call; window.__clean = () => $('#clean').onclick();
+addPhone(); addPhone();
+</script>
+</body>
+</html>
