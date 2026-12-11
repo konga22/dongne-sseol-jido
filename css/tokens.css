@@ -1,3 +1,4 @@
+@font-face { font-family: 'Pretendard Variable'; src: url(../vendor/pretendard/PretendardVariable.woff2) format('woff2-variations'); font-weight: 45 920; font-style: normal; font-display: swap; }
 /* 모든 화면이 쓰는 값 한 벌. 숫자를 화면 파일마다 새로 쓰지 않는다. */
 :root {
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px;
