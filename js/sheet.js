@@ -1,0 +1,94 @@
+import { store } from './store.js';
+import { $, esc, ago, toast, copyText, draggable, shareUrl } from './ui.js';
+import { pinSvg } from './pins.js';
+import { centerAt, select } from './map.js';
+import { openCard } from './card.js';
+
+const el = $('#sheet');
+el.innerHTML = '<div class="grab"></div><div id="sheet-in" style="display:flex;flex-direction:column;flex:1;min-height:0"></div>';
+const inner = $('#sheet-in');
+let cur = null, opts = {};
+draggable(el, $('.grab', el), { onClose: () => closeSheet(), onExpand: () => el.classList.add('full') });
+
+export const sheetPin = () => cur;
+export function openSheet(pin, o = {}) {
+  cur = pin; opts = o; el.classList.remove('full');
+  render(); el.classList.add('open'); select(pin.id);
+  centerAt(pin.lat, pin.lng, pin.photo ? 0.2 : 0.3, o.zoom);
+}
+export function closeSheet(silent) {
+  if (!cur) return;
+  el.classList.remove('open', 'full'); cur = null;
+  if (!silent) { select(null); opts.onClose && opts.onClose(); }
+}
+
+const tagHtml = (p) => p.source === '시험용' ? '<span class="tag test">시험용</span>' : p.source === '운영진' ? '<span class="tag team">운영진이 받은 사연</span>' : '';
+function footHtml(p) {
+  if (store.myComment(p.id)) return '<div class="stamp">내 댓글 완료 · 1/1</div>' + extra();
+  return '<form id="cmf"><input class="inp" id="cmi" maxlength="80" placeholder="이 추억에 딱 1번 남기기" aria-label="댓글"><button class="btn-p">남기기</button></form>' + extra();
+}
+const extra = () => opts.invite ? `<button class="linkbtn" id="more-pins">${opts.nearby ? `이 동네 다른 썰 ${opts.nearby}개 보기` : '이 동네 보기'}</button>` : '';
+function cmHtml(p) {
+  const cs = store.comments(p.id);
+  return cs.length ? cs.map((c) => `<li><b>${esc(c.nick)} · ${ago(c.createdAt)}</b>${esc(c.text)}</li>`).join('') : '<li class="cm-empty">아직 남긴 댓글이 없어요. 첫 한 줄을 남겨 보세요.</li>';
+}
+function render() {
+  const p = cur, liked = store.isLiked(p.id);
+  inner.innerHTML = `
+    <div class="head"><div class="ttl"><h2>${esc(p.place)}</h2>
+      <div class="sub"><span class="tag">${esc(p.emotion)}</span>${tagHtml(p)}<span>${esc(p.nick || '익명')} · ${ago(p.createdAt)}</span></div></div>
+      <button class="more" id="more" aria-label="더보기">⋯</button></div>
+    <div class="body">
+      ${p.photo ? '<div class="photo" id="phbox"><div class="ld">사진 불러오는 중</div><img alt="" id="ph"><span class="exp glass" id="exp">펼치기</span></div>' : ''}
+      <p class="story">${esc(p.story)}</p>
+      <div class="acts"><button class="btn-s${liked ? ' on' : ''}" id="like">좋아요 <span id="lc">${store.likeCount(p)}</span></button>
+        <button class="btn-s" id="share">9:16 썰 카드 공유</button></div>
+      <ul class="cm" id="cms">${cmHtml(p)}</ul>
+    </div>
+    <div class="foot" id="foot">${footHtml(p)}</div>`;
+  if (p.photo) { const im = $('#ph', inner); im.onload = () => { im.classList.add('ok'); $('.ld', inner)?.remove(); }; im.onerror = () => { $('.ld', inner).textContent = '사진을 불러오지 못했어요'; }; im.src = p.photo; }
+  if (p.photo) $('#phbox', inner).onclick = () => { const o = $('#phbox', inner).classList.toggle('orig'); $('#exp', inner).textContent = o ? '접기' : '펼치기'; };
+  bind();
+}
+function bind() {
+  const p = cur;
+  $('#like', inner).onclick = () => { store.toggleLike(p.id); $('#like', inner).classList.toggle('on', store.isLiked(p.id)); $('#lc', inner).textContent = store.likeCount(p); };
+  $('#share', inner).onclick = () => openCard('story', p);
+  $('#more', inner).onclick = (e) => { e.stopPropagation(); menu(); };
+  $('#more-pins', inner)?.addEventListener('click', () => opts.onMorePins && opts.onMorePins());
+  const f = $('#cmf', inner);
+  if (f) f.onsubmit = (e) => {
+    e.preventDefault();
+    const text = $('#cmi', inner).value.trim();
+    if (!text) { $('#cmi', inner).focus(); return; }
+    if (!store.me().nick) return askNick(text);
+    post(text);
+  };
+}
+function askNick(text) {
+  const foot = $('#foot', inner), sug = store.suggestNick();
+  foot.innerHTML = `<form id="nkf"><input class="inp" id="nki" maxlength="12" value="${sug}" aria-label="닉네임"><button class="btn-p">확인</button></form>
+    ${opts.invite ? '' : ''}<p class="note" style="margin:6px 4px 0;font-size:12px;color:var(--sub)">이 이름으로 댓글이 남아요. 바꿔도 돼요.</p>`;
+  const i = $('#nki', inner); i.focus(); i.select();
+  $('#nkf', inner).onsubmit = (e) => { e.preventDefault(); store.setNick(i.value.trim() || sug); post(text); };
+}
+function post(text) {
+  try { store.addComment(cur.id, text); }
+  catch (e) { toast(e.message === 'already' ? '이미 댓글을 남겼어요' : '저장 공간이 부족해요'); }
+  $('#cms', inner).innerHTML = cmHtml(cur);
+  $('#foot', inner).innerHTML = footHtml(cur); bind();
+}
+function menu() {
+  $('.menu', el)?.remove();
+  const m = document.createElement('div'); m.className = 'menu';
+  m.innerHTML = `<button id="m-link">링크 복사</button><button id="m-rep">${store.reported(cur.id) ? '신고함' : '이 썰 신고하기'}</button>`;
+  el.appendChild(m);
+  const off = () => { m.remove(); document.removeEventListener('click', off); };
+  setTimeout(() => document.addEventListener('click', off), 0);
+  $('#m-link', m).onclick = async () => toast((await copyText(shareUrl(cur.id))) ? '링크를 복사했어요' : '복사하지 못했어요');
+  $('#m-rep', m).onclick = () => {
+    if (!store.report(cur.id)) return toast('이미 신고했어요');
+    toast('신고했어요');
+    if (store.isHidden(cur)) { closeSheet(); opts.onChange && opts.onChange(); }
+  };
+}

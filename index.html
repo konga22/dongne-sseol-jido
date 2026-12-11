@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko" data-mode="썰">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F2F0EA">
+<title>동네 썰 지도</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="stage">
+  <div id="phone">
+    <div id="map"></div>
+
+    <div id="topbar">
+      <div id="mode" class="glass"><button data-m="썰" class="on">추억 썰</button><button data-m="지금">지금</button></div>
+      <button id="btn-find" class="glass" aria-label="동네 찾기">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5L17 17"/></svg>
+      </button>
+      <button id="btn-fp" class="glass" aria-label="내 발자국"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a6 6 0 0 0-6 6c0 4.5 6 12 6 12s6-7.5 6-12a6 6 0 0 0-6-6zm0 8.2a2.2 2.2 0 1 1 0-4.4 2.2 2.2 0 0 1 0 4.4z"/></svg><i class="dotmark" hidden></i></button>
+      <div id="chips"><div id="scope"></div><div id="emos"></div></div>
+    </div>
+    <button id="friendbar" class="glass" hidden>친구 초대 링크 복사</button>
+    <div id="tilewarn" class="glass" hidden>지도를 불러오지 못했어요</div>
+
+    <button id="btn-locate" class="glass" aria-label="내 위치">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="3.5"/><path d="M10 1.5v3M10 15.5v3M1.5 10h3M15.5 10h3"/></svg>
+    </button>
+    <button id="handle" class="glass"></button>
+    <div id="plusmenu" hidden></div>
+    <button id="btn-plus">+ 여기에 썰 꽂기</button>
+
+    <section id="strip" class="panel" aria-label="주변 썰 카드"><div class="grab"></div><div class="cards"></div></section>
+    <section id="sheet" class="panel" aria-label="썰 보기"></section>
+    <section id="compose" hidden></section>
+
+    <section id="find" class="full-panel" aria-label="동네 찾기"></section>
+    <section id="fp" class="full-panel" aria-label="내 발자국"></section>
+    <section id="cardview" class="full-panel" aria-label="공유 카드"></section>
+    <section id="gone" class="full-panel"><h2>사라진 썰이에요</h2><button class="big" id="gone-go">이 동네 보기</button></section>
+
+    <div id="locating">내 동네 찾는 중</div>
+    <div id="toast" role="status"></div>
+  </div>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

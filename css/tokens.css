@@ -1,0 +1,18 @@
+/* 모든 화면이 쓰는 값 한 벌. 숫자를 화면 파일마다 새로 쓰지 않는다. */
+:root {
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px;
+  --r-pill: 999px; --r-sheet: 24px; --r-photo: 16px;
+  --font: 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  --t-title: 21px; --t-body: 16px; --t-sub: 13px; --t-min: 12px;
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+}
+/* 추억 썰 모드. 2단계의 지금 24시간은 [data-mode="지금"]에서 바탕·글자만 덮어쓴다. */
+[data-mode="썰"] {
+  --bg: #F2F0EA;
+  --ink: #25221E;
+  --sub: #6B655C;
+  --accent: #FF5A36;
+  --glass: rgba(242, 240, 234, .72);
+  --shadow: 0 2px 10px rgba(37, 34, 30, .12);
+  --soft: #E4E0D6;
+}
