@@ -1,0 +1,76 @@
+// Supabase 연결(라이브러리 없이 fetch만 씀). js/config.local.js 에 supabaseUrl·supabasePublishableKey 가 있을 때만 켜진다.
+// 공개(publishable) 키와 로그인한 사용자 토큰만 쓴다. service_role·secret 키는 쓰지 않는다.
+// 주의: 서버 값이 아직 없어 실제 서버로는 시험하지 못했다(2026-12-12 기준). 값이 오면 점검표 '서버' 항목을 눌러서 확인한다.
+import { config } from './config.js';
+
+export const enabled = !!(config.supabaseUrl && config.supabasePublishableKey);
+const URL_ = (config.supabaseUrl || '').replace(/\/$/, '');
+const KEY = config.supabasePublishableKey;
+const SK = 'dss:v1:session';
+let session = null;
+
+const j = async (r) => { if (!r.ok) { const t = await r.text().catch(() => ''); const e = new Error(`HTTP ${r.status}`); e.body = t; throw e; } const t = await r.text(); return t ? JSON.parse(t) : null; };
+const H = (extra = {}) => ({ apikey: KEY, Authorization: `Bearer ${session?.access_token || KEY}`, 'Content-Type': 'application/json', ...extra });
+const to = (ms) => AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined;
+
+async function auth() {
+  try { session = JSON.parse(localStorage.getItem(SK) || 'null'); } catch { session = null; }
+  const now = Date.now() / 1000;
+  if (session && session.expires_at > now + 60) return;
+  if (session?.refresh_token) {
+    try { session = await j(await fetch(`${URL_}/auth/v1/token?grant_type=refresh_token`, { method: 'POST', headers: H(), body: JSON.stringify({ refresh_token: session.refresh_token }), signal: to(8000) })); localStorage.setItem(SK, JSON.stringify(session)); return; } catch { session = null; }
+  }
+  // 익명 로그인: 가입 없이 쓰기. 대시보드에서 Anonymous sign-ins 가 켜져 있어야 한다.
+  session = await j(await fetch(`${URL_}/auth/v1/signup`, { method: 'POST', headers: H(), body: JSON.stringify({ data: {} }), signal: to(8000) }));
+  localStorage.setItem(SK, JSON.stringify(session));
+}
+const rest = (path, opts = {}) => fetch(`${URL_}/rest/v1/${path}`, { ...opts, headers: H(opts.headers), signal: to(10000) }).then(j);
+
+const photoUrl = (p) => (p ? `${URL_}/storage/v1/object/public/dongne-photos/${p}` : null);
+const fromRow = (r) => ({
+  id: r.id, authorId: r.author_id, nick: r.nick, kind: r.kind, place: r.place, emotion: r.emotion, story: r.story, photo: photoUrl(r.photo_path),
+  lat: r.lat, lng: r.lng, circle: r.circle, visibility: r.visibility, source: r.source, likes: r.like_count ?? r.likes ?? 0,
+  expiresAt: r.expires_at ? Date.parse(r.expires_at) : null, createdAt: Date.parse(r.created_at),
+});
+
+export const remote = enabled ? {
+  userId: () => session?.user?.id,
+  async init(me) {
+    await auth();
+    const id = session.user.id;
+    // 내 사용자 행이 없으면 만든다(닉네임은 처음 꽂을 때 정해지므로 임시값으로 먼저 만들고 setNick 때 고친다)
+    const have = await rest(`dongne_users?id=eq.${id}&select=id,code`);
+    if (!have.length) await rest('dongne_users', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ id, nick: me.nick || '동네주민', code: me.code }) });
+    return id;
+  },
+  async pull() {
+    const [pins, comments, reports] = await Promise.all([
+      rest('dongne_visible_pins?select=*&order=created_at.desc&limit=1000'),
+      rest('dongne_comments?select=*&order=created_at.asc&limit=3000'),
+      rest('dongne_reports?select=pin_id,user_id&limit=3000'),
+    ]);
+    return {
+      pins: pins.map(fromRow),
+      comments: comments.map((c) => ({ id: c.id, pinId: c.pin_id, authorId: c.author_id, nick: c.nick, text: c.text, createdAt: Date.parse(c.created_at) })),
+      reports: reports.map((r) => ({ pinId: r.pin_id, by: r.user_id })),
+    };
+  },
+  async setNick(nick) { await rest(`dongne_users?id=eq.${session.user.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ nick }) }); },
+  async uploadPhoto(dataUrl, id) {
+    const blob = await (await fetch(dataUrl)).blob();
+    const path = `${session.user.id}/${id}.jpg`;
+    await j(await fetch(`${URL_}/storage/v1/object/dongne-photos/${path}`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'image/jpeg' }, body: blob, signal: to(20000) }));
+    return path;
+  },
+  async addPin(p) {
+    const path = p.photo && p.photo.startsWith('data:') ? await remote.uploadPhoto(p.photo, p.id) : null;
+    await rest('dongne_pins', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({
+      id: p.id, nick: p.nick || '동네주민', kind: p.kind, place: p.place, emotion: p.emotion, story: p.story || '', photo_path: path, lat: p.lat, lng: p.lng,
+      circle: p.circle, visibility: p.visibility || '모두 공개', source: p.source || '사용자', expires_at: p.expiresAt ? new Date(p.expiresAt).toISOString() : null }) });
+  },
+  addComment: (c) => rest('dongne_comments', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ id: c.id, pin_id: c.pinId, nick: c.nick || '동네주민', text: c.text }) }),
+  like: (pinId, on) => on
+    ? rest('dongne_likes', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ pin_id: pinId }) })
+    : rest(`dongne_likes?pin_id=eq.${pinId}&user_id=eq.${session.user.id}`, { method: 'DELETE' }),
+  report: (pinId) => rest('dongne_reports', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ pin_id: pinId }) }),
+} : null;
