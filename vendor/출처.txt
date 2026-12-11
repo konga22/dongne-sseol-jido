@@ -4,3 +4,4 @@ qrcode-generator/qrcode.js <- https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.
 qrcode-generator/LICENSE   <- https://raw.githubusercontent.com/kazuhikoarase/qrcode-generator/master/LICENSE
 pretendard/PretendardVariable.woff2 <- https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/woff2/PretendardVariable.woff2  SIL OFL 1.1
 pretendard/LICENSE <- https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/LICENSE
+kostat/skorea_municipalities_geo_simple.json <- https://cdn.jsdelivr.net/gh/southkorea/southkorea-maps@master/kostat/2013/json/ (원자료 통계청 센서스용 행정구역경계 2013, 레포 southkorea/southkorea-maps; 2026-12-12 사용자 허락 "그래")

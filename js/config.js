@@ -3,7 +3,7 @@ export const config = {
   tileUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
   tileAttr: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
   searchUrl: 'https://nominatim.openstreetmap.org',
-  koreaGeoUrl: 'https://cdn.jsdelivr.net/gh/southkorea/southkorea-maps@master/kostat/2013/json/skorea_municipalities_geo_simple.json',
+  koreaGeoUrl: 'vendor/kostat/skorea_municipalities_geo_simple.json',
   maxZoom: 17,
 };
 try { const m = await import('./config.local.js'); Object.assign(config, m.default || {}); } catch { /* 없으면 기본값 */ }
