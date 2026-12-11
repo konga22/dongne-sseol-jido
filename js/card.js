@@ -1,5 +1,5 @@
 import { store } from './store.js';
-import { $, toast, copyText, shareUrl } from './ui.js';
+import { $, toast, copyText, shareUrl, passed } from './ui.js';
 import { BODY, GLYPHS } from './pins.js';
 import { KOREA_VIEW } from './geo.js';
 
@@ -8,7 +8,8 @@ const el = $('#cardview');
 el.innerHTML = '<div class="bar" style="color:#F2F0EA"><h2>공유 카드</h2><button id="cv-x" style="color:#F2F0EA">닫기</button></div><div class="pic" id="cv-pic"></div><div class="btns"><button class="sec" id="cv-save">저장</button><button class="big" id="cv-share">공유하기</button></div>';
 let blob = null, link = '';
 $('#cv-x').onclick = () => { el.classList.remove('open'); };
-$('#cv-save').onclick = () => { if (!blob) return; const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '동네썰지도.png'; a.click(); copyText(link); toast('저장했어요. 링크도 복사했어요'); };
+const inApp = () => /KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(inapp|DaumApps|Line\/|; wv\)|FB_IAB/i.test(navigator.userAgent);
+$('#cv-save').onclick = () => { if (!blob) return; if (inApp()) { copyText(link); toast('카드를 길게 눌러 사진에 저장하세요. 링크는 복사했어요'); return; } const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '동네썰지도.png'; a.click(); copyText(link); toast('저장했어요. 링크도 복사했어요'); };
 $('#cv-share').onclick = async () => {
   if (!blob) return; copyText(link);
   const f = new File([blob], '동네썰지도.png', { type: 'image/png' });
@@ -18,9 +19,9 @@ $('#cv-share').onclick = async () => {
 
 export async function openCard(kind, data) {
   $('#cv-pic').innerHTML = '<span style="color:#F2F0EA">카드 만드는 중</span>'; blob = null; el.classList.add('open');
-  link = kind === 'story' ? shareUrl(data.id) : location.origin + location.pathname;
+  link = kind === 'story' || kind === 'live' ? shareUrl(data.id) : location.origin + location.pathname;
   try {
-    const c = kind === 'story' ? await storyCard(data) : await trailCard(data);
+    const c = kind === 'story' ? await storyCard(data) : kind === 'live' ? await liveCard(data) : await trailCard(data);
     blob = await new Promise((r) => c.toBlob(r, 'image/png'));
     const u = URL.createObjectURL(blob); $('#cv-pic').innerHTML = `<img alt="공유 카드 미리보기" src="${u}">`;
   } catch { $('#cv-pic').innerHTML = '<span style="color:#F2F0EA">카드를 만들지 못했어요. 다시 눌러 주세요.</span>'; }
@@ -79,7 +80,7 @@ async function storyCard(p) {
   const wide = p.story.length > 70; // 길면 첫 문장만
   let story = p.story; if (wide) { const m = story.match(/^.{8,70}?[.!?。]/s); story = m ? m[0] : story.slice(0, 70) + '…'; }
   if (p.photo) {
-    const im = await loadImg(p.photo, false);
+    const im = await loadImg(p.photo, /^https?:/.test(p.photo));
     if (im) { g.save(); g.beginPath(); g.rect(0, 270, 1080, 560); g.clip(); const k = Math.max(1080 / im.width, 560 / im.height); g.drawImage(im, (1080 - im.width * k) / 2, 270 + (560 - im.height * k) / 2, im.width * k, im.height * k); g.restore(); tag = true; }
   } else tag = await drawTiles(g, p.lat, p.lng);
   if (tag) { const gr = g.createLinearGradient(0, 690, 0, 830); gr.addColorStop(0, 'rgba(242,240,234,0)'); gr.addColorStop(1, PAPER); g.fillStyle = gr; g.fillRect(0, 690, 1080, 141); }
@@ -88,6 +89,30 @@ async function storyCard(p) {
   g.fillText(lines(g, `${p.emotion} · ${p.place}`, 920, 1)[0], 80, 918);
   g.font = `500 56px ${FONT}`; lines(g, story, 920, 4).forEach((l, i) => g.fillText(l, 80, 1030 + i * 87));
   footer(g); return c;
+}
+// 지금 카드: 지금 모드의 어두운 바탕 + 주황 하나, 사진이 주인공(4:5)
+async function liveCard(p) {
+  const D = '#1D1B18', T = '#F2F0EA', S = '#A39C90';
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1920; const g = c.getContext('2d');
+  g.fillStyle = D; g.fillRect(0, 0, 1080, 1920); g.fillStyle = ACC; g.beginPath(); g.arc(540, 100, 14, 0, 7); g.fill();
+  const X = 80, Y = 170, W = 920, H = 1150;
+  g.save(); g.beginPath(); g.roundRect(X, Y, W, H, 36); g.clip(); g.fillStyle = '#34302A'; g.fillRect(X, Y, W, H);
+  const im = p.photo ? await loadImg(p.photo, /^https?:/.test(p.photo)) : null;
+  if (im) { const k = Math.max(W / im.width, H / im.height); g.drawImage(im, X + (W - im.width * k) / 2, Y + (H - im.height * k) / 2, im.width * k, im.height * k); }
+  g.restore();
+  g.lineWidth = 10; g.strokeStyle = ACC; g.beginPath(); g.roundRect(X, Y, W, H, 36); g.stroke();
+  g.textBaseline = 'alphabetic'; g.fillStyle = T; g.font = `700 52px ${FONT}`; g.fillText(lines(g, p.place, 920, 1)[0], 80, 1408);
+  g.font = `500 44px ${FONT}`; lines(g, p.story || '', 920, 2).forEach((l, i) => g.fillText(l, 80, 1486 + i * 66));
+  g.fillStyle = ACC; g.font = `700 40px ${FONT}`; g.fillText(passed(p) === '방금' ? '방금 찍음' : passed(p).replace(' 전', ' 전 찍음'), 80, 1640);
+  g.fillStyle = T; g.font = `700 44px ${FONT}`; g.fillText('동네 썰 지도 · 지금', 80, 1760);
+  g.fillStyle = S; g.font = `500 32px ${FONT}`; g.fillText((location.host + location.pathname).replace(/\/$/, '').slice(0, 30), 80, 1815);
+  try {
+    const q = qrcode(0, 'M'); q.addData(link); q.make(); const n = q.getModuleCount(), px = Math.floor(150 / n);
+    g.fillStyle = '#fff'; g.fillRect(826, 1680, 174, 174); g.fillStyle = '#1D1B18';
+    const ox = 838 + (150 - px * n) / 2, oy = 1692 + (150 - px * n) / 2;
+    for (let r = 0; r < n; r++) for (let cc = 0; cc < n; cc++) if (q.isDark(r, cc)) g.fillRect(ox + cc * px, oy + r * px, px, px);
+  } catch { /* QR 실패해도 카드는 나간다 */ }
+  return c;
 }
 async function trailCard({ features, codes, count }) {
   const [c, g] = base(); const k = 880 / KOREA_VIEW.w;

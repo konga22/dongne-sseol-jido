@@ -42,7 +42,7 @@ function render() {
       ${p.photo ? '<div class="photo" id="phbox"><div class="ld">사진 불러오는 중</div><img alt="" id="ph"><span class="exp glass" id="exp">펼치기</span></div>' : ''}
       <p class="story">${esc(p.story)}</p>
       <div class="acts"><button class="btn-s${liked ? ' on' : ''}" id="like">좋아요 <span id="lc">${store.likeCount(p)}</span></button>
-        ${p.kind === '지금' ? '' : '<button class="btn-s" id="share">9:16 썰 카드 공유</button>'}</div>
+        <button class="btn-s" id="share">${p.kind === '지금' ? '9:16 지금 카드 공유' : '9:16 썰 카드 공유'}</button></div>
       <ul class="cm" id="cms">${cmHtml(p)}</ul>
     </div>
     <div class="foot" id="foot">${footHtml(p)}</div>`;
@@ -53,7 +53,7 @@ function render() {
 function bind() {
   const p = cur;
   $('#like', inner).onclick = () => { store.toggleLike(p.id); $('#like', inner).classList.toggle('on', store.isLiked(p.id)); $('#lc', inner).textContent = store.likeCount(p); };
-  const sh = $('#share', inner); if (sh) sh.onclick = () => openCard('story', p);
+  const sh = $('#share', inner); if (sh) sh.onclick = () => openCard(p.kind === '지금' ? 'live' : 'story', p);
   $('#more', inner).onclick = (e) => { e.stopPropagation(); menu(); };
   $('#more-pins', inner)?.addEventListener('click', () => opts.onMorePins && opts.onMorePins());
   const f = $('#cmf', inner);
