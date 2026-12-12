@@ -68,19 +68,21 @@ const rest = (path, opts = {}) => fetch(`${URL_}/rest/v1/${path}`, { ...opts, he
 const photoUrl = (p) => (p ? `${URL_}/storage/v1/object/public/dongne-photos/${p}` : null);
 const fromRow = (r) => ({
   id: r.id, authorId: r.author_id, nick: r.nick, kind: r.kind, place: r.place, emotion: r.emotion, story: r.story, photo: photoUrl(r.photo_path),
-  lat: r.lat, lng: r.lng, circle: r.circle, visibility: r.visibility, source: r.source, likes: r.like_count ?? r.likes ?? 0, anon: r.anon !== false,
+  lat: r.lat, lng: r.lng, color: r.pin_color || null, circle: r.circle, visibility: r.visibility, source: r.source, likes: r.like_count ?? r.likes ?? 0, anon: r.anon !== false,
   editedAt: r.edited_at ? Date.parse(r.edited_at) : null, expiresAt: r.expires_at ? Date.parse(r.expires_at) : null, createdAt: Date.parse(r.created_at),
 });
 
 export const remote = enabled ? {
   userId: () => session?.user?.id,
   callback,
+  admin: false,    // 어드민 여부(서버 rpc/dongne_is_admin이 정한다. 로그인한 뒤 init에서 한 번 묻는다)
   profile: null,   // 서버에 있는 내 사용자 행(다른 기기에서 로그인했을 때 닉네임·친구 코드를 이어받는다)
   // 로그인 상태: anon=익명, kakao=카카오 연결됨, name=카카오에서 받은 이름(있을 때만)
   account() {
     const u = session?.user, um = u?.user_metadata || {};
     const kakao = !!(u && (u.app_metadata?.providers || []).includes('kakao') || (u?.identities || []).some((i) => i.provider === 'kakao'));
-    return { anon: !u || (u.is_anonymous !== false && !kakao), kakao, name: um.name || um.nickname || um.preferred_username || um.full_name || null };
+    const anon = !u || (u.is_anonymous !== false && !kakao);
+    return { anon, kakao, admin: !anon && remote.admin === true, name: um.name || um.nickname || um.preferred_username || um.full_name || null };
   },
   // 익명 사용자에 카카오를 붙인다(핀·댓글 그대로). 카카오 동의 화면으로 이동한다.
   async linkKakao() {
@@ -110,6 +112,8 @@ export const remote = enabled ? {
       }
       if (code !== me.code) remote.profile = { id, code, nick: null };
     }
+    remote.admin = false;
+    if (!remote.account().anon) { try { remote.admin = (await rest('rpc/dongne_is_admin', { method: 'POST', body: '{}' })) === true; } catch { /* 못 물으면 일반 사용자로 */ } }
     return id;
   },
   async pull() {
@@ -150,14 +154,17 @@ export const remote = enabled ? {
   },
   async addPin(p) {
     const path = p.photo && p.photo.startsWith('data:') ? await remote.uploadPhoto(p.photo, p.id) : null;
-    await rest('dongne_pins', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({
-      id: p.id, nick: p.nick || '동네주민', kind: p.kind, place: p.place, emotion: p.emotion, story: p.story || '', photo_path: path, lat: p.lat, lng: p.lng,
-      circle: p.circle, anon: p.anon !== false, visibility: p.visibility || '모두 공개', source: p.source || '사용자', expires_at: p.expiresAt ? new Date(p.expiresAt).toISOString() : null }) });
+    try {
+      await rest('dongne_pins', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({
+        id: p.id, nick: p.nick || '동네주민', kind: p.kind, place: p.place, emotion: p.emotion, story: p.story || '', photo_path: path, lat: p.lat, lng: p.lng,
+        pin_color: p.color || null, circle: p.circle, anon: p.anon !== false, visibility: p.visibility || '모두 공개', source: p.source || '사용자', expires_at: p.expiresAt ? new Date(p.expiresAt).toISOString() : null }) });
+    } catch (e) { if (path) remote.removeFile(path).catch(() => {}); throw e; }   // 행 넣기가 실패하면 먼저 올린 사진을 지운다(쓰이지 않는 사진이 남지 않게)
   },
   // 내 핀 수정(글·종류·사진, 서버 트리거가 나머지 변경을 막는다). 사진을 바꾸면 새 사진을 먼저 올리고, 행 고치기가 성공한 뒤 옛 파일을 지운다.
   // 행 고치기가 실패하면 새 파일을 도로 지우고 던진다(옛 사진 그대로). photo: undefined=그대로, null=빼기, 'data:'=새 사진. 새 사진 주소(없으면 null)를 돌려준다.
   async editPin(p, fields, photo) {
     const patch = { ...fields }; let newPath = null;
+    if ('color' in patch) { patch.pin_color = patch.color || null; delete patch.color; }
     if (photo) { newPath = await remote.uploadPhoto(photo, p.id, '-' + Date.now().toString(36)); patch.photo_path = newPath; }
     else if (photo === null) patch.photo_path = null;
     try { await rest(`dongne_pins?id=eq.${p.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(patch) }); }

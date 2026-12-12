@@ -1,6 +1,7 @@
 import { store } from './store.js';
 import { $, esc, toast, canShoot, SHOOT_MSG } from './ui.js';
 import { BODY, pinSvg } from './pins.js';
+import { colorRow, bindColor, teamRow } from './admin.js';
 import { CATS, DEFAULT_CAT, guessCat, normCat } from './cats.js';
 import { getMap, centerAt } from './map.js';
 import { reverseName } from './geo.js';
@@ -13,7 +14,7 @@ let st = null, cb = null;
 // kind는 2단계(지금 24시간)에서 '지금'이 더해진다. 지금은 '썰'만.
 // draft: 로그인하러 갔다 돌아왔을 때 쓰던 글·위치·사진·종류를 되살리는 값(js/gate.js). 있으면 위치 단계를 건너뛰고 글 단계로 바로 간다.
 export function openCompose(kind, o, draft) {
-  cb = o; st = { kind, step: 1, J: null, emotion: DEFAULT_CAT, catTouched: false, place: '이 근처', placeEdited: false, photo: null, vis: '모두 공개', anon: true, story: '', busy: false };
+  cb = o; st = { kind, step: 1, J: null, emotion: DEFAULT_CAT, catTouched: false, place: '이 근처', placeEdited: false, photo: null, vis: '모두 공개', anon: true, story: '', busy: false, color: null, team: false };
   root.hidden = false; $('#phone').classList.add('composing');
   root.innerHTML = `<div id="cpin"><svg width="36" height="44" viewBox="0 0 36 44" aria-hidden="true"><path d="${BODY}" fill="var(--accent)"/><circle cx="18" cy="16" r="5" fill="var(--ink)"/></svg></div><button class="close glass" id="c-x">닫기</button><section class="panel open" id="c-panel"></section>`;
   $('#c-x').onclick = () => close(true);
@@ -28,7 +29,7 @@ export const composing = () => !!st;
 // draft 는 사진을 다시 찍으러 갔다 돌아올 때 쓰던 글·종류·사진을 그대로 되살리려는 값이다.
 export function openEdit(pin, o, draft) {
   const live = pin.kind === '지금', max = live ? 40 : 150;
-  cb = o; st = { kind: pin.kind, step: 4, emotion: draft ? draft.emotion : normCat(pin.emotion), catTouched: true, busy: false, photo: draft ? draft.photo : undefined };
+  cb = o; st = { kind: pin.kind, step: 4, emotion: draft ? draft.emotion : normCat(pin.emotion), catTouched: true, busy: false, photo: draft ? draft.photo : undefined, color: pin.color || null };
   const shown = () => (st.photo === undefined ? pin.photo : st.photo);
   root.hidden = false; $('#phone').classList.add('composing');
   root.innerHTML = `<button class="close glass" id="c-x">닫기</button><section class="panel open" id="c-panel"><div class="inner">
@@ -36,8 +37,10 @@ export function openEdit(pin, o, draft) {
     <textarea class="inp" id="c-story" maxlength="${max}" placeholder="${live ? '한 줄 (선택, 40자)' : '사연을 적어 주세요 (150자)'}" aria-label="${live ? '한 줄' : '사연'}"${live ? ' style="min-height:64px"' : ''}>${esc(draft ? draft.story : pin.story)}</textarea><div class="cnt"><span id="c-n">${(draft ? draft.story : pin.story).length}</span>/${max}</div>
     <div class="phrow" id="c-phrow"></div>
     ${live ? '' : `<div class="cats" id="c-cats" role="group" aria-label="종류">${CATS.map((c) => `<button data-c="${c}" class="${c === st.emotion ? 'on' : ''}">${c}</button>`).join('')}</div>`}
+    ${!live && store.isAdmin() ? colorRow(pin.color) : ''}
     <p class="err" id="c-err" hidden></p>
     <button class="big" id="c-save">수정 저장</button></div></section>`;
+  if (!live && store.isAdmin()) bindColor((c) => { st.color = c; });
   const drawPhoto = () => {
     const ph = shown();
     $('#c-phrow').innerHTML = (ph ? `<img src="${esc(ph)}" alt="">` : '') +
@@ -46,8 +49,9 @@ export function openEdit(pin, o, draft) {
     const f = $('#c-file'), rm = $('#c-rm'), rt = $('#c-retake');
     if (f) f.onchange = async (e) => {
       const file = e.target.files[0]; if (!file) return;
-      try { st.photo = await prepareImage(file); showErr(''); drawPhoto(); }
-      catch { f.value = ''; showErr(/hei[cf]/i.test(file.type + file.name) ? '이 사진 형식(HEIC)은 이 브라우저에서 못 읽어요. JPEG로 저장하거나 화면 캡처로 올려 주세요.' : '사진을 읽지 못했어요. 다른 사진으로 해 보세요.'); }
+      lockSave(true);
+      try { st.photo = await prepareImage(file); lockSave(false); showErr(''); drawPhoto(); }
+      catch { lockSave(false); f.value = ''; showErr(/hei[cf]/i.test(file.type + file.name) ? '이 사진 형식(HEIC)은 이 브라우저에서 못 읽어요. JPEG로 저장하거나 화면 캡처로 올려 주세요.' : '사진을 읽지 못했어요. 다른 사진으로 해 보세요.'); }
     };
     if (rm) rm.onclick = () => { st.photo = null; drawPhoto(); };
     if (rt) rt.onclick = () => {
@@ -65,9 +69,9 @@ export function openEdit(pin, o, draft) {
   $('#c-save').onclick = async () => {
     const story = $('#c-story').value.trim();
     if (!story && !live) { showErr('사연을 한 줄 적어 주세요.'); return; }
-    if (st.busy) return; st.busy = true; const b = $('#c-save'); b.disabled = true; b.textContent = '저장 중'; showErr('');
+    if (st.busy || st.preparing) return; st.busy = true; const b = $('#c-save'); b.disabled = true; b.textContent = '저장 중'; showErr('');
     let p;
-    try { p = await store.editPin(pin.id, { story, emotion: st.emotion, photo: st.photo }); }
+    try { p = await store.editPin(pin.id, { story, emotion: st.emotion, photo: st.photo, color: store.isAdmin() ? st.color : undefined }); }
     catch (e) { st.busy = false; b.disabled = false; b.textContent = '수정 저장'; showErr(e.message === 'storage' ? '저장 공간이 부족해요. 사진을 빼고 다시 해 보세요.' : '저장하지 못했어요. 옛 사진과 글은 그대로예요. 잠시 뒤 다시 해 보세요.'); return; }
     close(false); cb && cb.onSaved && cb.onSaved(p || pin);
   };
@@ -105,8 +109,14 @@ function step3() {
     <div class="cats" id="c-cats" role="group" aria-label="종류">${CATS.map((c) => `<button data-c="${c}" class="${c === st.emotion ? 'on' : ''}">${c}</button>`).join('')}</div>
     <div class="seg" id="c-vis"><button data-v="모두 공개" class="${st.vis === '모두 공개' ? 'on' : ''}">모두 공개</button><button data-v="친구만" class="${st.vis === '친구만' ? 'on' : ''}">친구만</button></div>
     ${anonRow(st.anon)}
+    ${store.isAdmin() ? colorRow(st.color) + teamRow(st.team) : ''}
     <p class="err" id="c-err" hidden></p>
     <button class="big" id="c-save">지도에 꽂기</button></div>`;
+  if (store.isAdmin()) {   // 어드민에게만 핀 색·운영진 사연 선택이 그려진다
+    bindColor((c) => { st.color = c; const pth = $('#cpin path'); if (pth) pth.setAttribute('fill', c || 'var(--accent)'); });
+    $('#c-team').onchange = (e) => { st.team = e.target.checked; };
+    const pth = $('#cpin path'); if (pth && st.color) pth.setAttribute('fill', st.color);
+  }
   $('#c-place').oninput = () => { st.placeEdited = true; };
   bindAnon((v) => { st.anon = v; });
   const showPh = () => { $('#c-ph').innerHTML = `<span class="phrow"><img src="${st.photo}" alt=""><button id="c-rm" class="btn-s">빼기</button></span>`; $('#c-rm').onclick = () => { st.photo = null; $('#c-ph').textContent = ''; $('#c-file').value = ''; }; };
@@ -120,9 +130,9 @@ function step3() {
   $('#c-vis').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; st.vis = b.dataset.v; [...$('#c-vis').children].forEach((x) => x.classList.toggle('on', x === b)); };
   $('#c-file').onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
-    $('#c-ph').textContent = '사진 줄이는 중';
-    try { st.photo = await prepareImage(f); showPh(); }
-    catch { st.photo = null; $('#c-ph').textContent = ''; $('#c-file').value = ''; showErr(/hei[cf]/i.test(f.type + f.name) ? '이 사진 형식(HEIC)은 이 브라우저에서 못 읽어요. 사진 앱에서 JPEG로 저장하거나 화면 캡처로 올려 주세요.' : '사진을 읽지 못했어요. 다른 사진으로 해 보세요.'); }
+    $('#c-ph').textContent = '사진 줄이는 중'; lockSave(true);
+    try { st.photo = await prepareImage(f); lockSave(false); showPh(); }
+    catch { lockSave(false); st.photo = null; $('#c-ph').textContent = ''; $('#c-file').value = ''; showErr(/hei[cf]/i.test(f.type + f.name) ? '이 사진 형식(HEIC)은 이 브라우저에서 못 읽어요. 사진 앱에서 JPEG로 저장하거나 화면 캡처로 올려 주세요.' : '사진을 읽지 못했어요. 다른 사진으로 해 보세요.'); }
   };
   $('#c-save').onclick = save;
 }
@@ -139,18 +149,26 @@ export function bindAnon(onChange) {
   const c = $('#c-anon'); if (!c) return;
   c.onchange = () => { $('#c-anon-h').innerHTML = anonHint(c.checked); onChange(c.checked); };
 }
+// 사진을 고른 순간부터 줄이기가 끝날 때까지 올리기 버튼을 막는다(그 사이에 눌러 사진 없이 올라가는 것 방지). 큰 사진·HEIC는 몇 초 걸린다.
+let saveLabel = '';
+function lockSave(on) {
+  const b = $('#c-save'); if (!b || !st) return;
+  st.preparing = on;
+  if (on) { saveLabel = b.textContent; b.disabled = true; b.textContent = '사진 준비 중'; }
+  else { b.disabled = false; b.textContent = saveLabel || b.textContent; }
+}
 function showErr(t) { const e = $('#c-err'); e.textContent = t; e.hidden = !t; }
-function save() {
+async function save() {
   const story = $('#c-story').value.trim();
   if (!story) { showErr('사연을 한 줄 적어 주세요.'); $('#c-story').focus(); return; }
-  if (st.busy) return;
+  if (st.busy || st.preparing) return;
   const place = $('#c-place').value.trim() || '이 근처';
   if (needsLogin()) { askLogin({ why: '핀을 올리려면', draft: { kind: st.kind, J: st.J, place, story, emotion: st.emotion, vis: st.vis, photo: st.photo, anon: st.anon } }); return; }
-  st.busy = true;
+  st.busy = true; const b = $('#c-save'); b.disabled = true; b.textContent = '올리는 중'; showErr('');
   if (!store.me().nick) store.setNick(store.suggestNick());
   let pin;
-  try { pin = store.addPin({ kind: st.kind, place, emotion: st.emotion, lat: st.J.lat, lng: st.J.lng, story, photo: st.photo, visibility: st.vis, anon: st.anon, source: '사용자' }); }
-  catch { st.busy = false; showErr('저장 공간이 부족해요. 사진을 빼고 다시 해 보세요.'); return; }
+  try { pin = await store.addPin({ kind: st.kind, place, emotion: st.emotion, lat: st.J.lat, lng: st.J.lng, story, photo: st.photo, visibility: st.vis, anon: st.anon, source: store.isAdmin() && st.team ? '운영진' : '사용자', color: store.isAdmin() ? st.color : null }); }
+  catch (e) { st.busy = false; b.disabled = false; b.textContent = '지도에 꽂기'; showErr(store.errText(e)); return; }   // 쓴 글·사진은 그대로 남아 다시 누를 수 있다
   close(false);
   cb && cb.onSaved && cb.onSaved(pin);
 }

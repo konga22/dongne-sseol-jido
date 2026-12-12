@@ -3,12 +3,17 @@ import { $, toast, copyText, shareUrl, passed, appBase, appLabel } from './ui.js
 import { BODY, GLYPHS } from './pins.js';
 import { normCat } from './cats.js';
 import { KOREA_VIEW } from './geo.js';
+import { textOn } from './admin.js';
 
 const INK = '#111317', PAPER = '#FFFFFF', ACC = '#FF2E5B', SUB = '#6B7280', SOFT = '#F4F5F7';
 const el = $('#cardview');
 el.innerHTML = '<div class="bar" style="color:#F3F4F6"><h2>공유 카드</h2><button id="cv-x" style="color:#F3F4F6">닫기</button></div><div class="pic" id="cv-pic"></div><div class="btns"><button class="sec" id="cv-save">저장</button><button class="big" id="cv-share">공유하기</button></div>';
 let blob = null, link = '';
-$('#cv-x').onclick = () => { el.classList.remove('open'); };
+// 카드가 열려 있는 동안 상태바 색(theme-color)을 카드 바탕과 같게 해서, 사파리가 위쪽에 깔아 주는 막이 회색→검정 띠로 보이지 않게 한다.
+const tc = () => document.querySelector('meta[name=theme-color]');
+let tcPrev = '';
+const closeCard = () => { el.classList.remove('open'); if (tcPrev) { tc().content = tcPrev; tcPrev = ''; } };
+$('#cv-x').onclick = closeCard;
 const inApp = () => /KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(inapp|DaumApps|Line\/|; wv\)|FB_IAB/i.test(navigator.userAgent);
 // 저장: 카톡 인앱은 길게 눌러 저장 안내, 터치 기기는 시스템 공유창을 이미지만(url 없이) 열어 '이미지 저장'으로 사진첩에 넣고, PC는 파일로 내려받는다.
 const touch = () => matchMedia('(pointer: coarse)').matches;
@@ -29,7 +34,7 @@ $('#cv-share').onclick = async () => {
 };
 
 export async function openCard(kind, data) {
-  $('#cv-pic').innerHTML = '<span style="color:#F3F4F6">카드 만드는 중</span>'; blob = null; el.classList.add('open');
+  $('#cv-pic').innerHTML = '<span style="color:#F3F4F6">카드 만드는 중</span>'; blob = null; el.classList.add('open'); if (!tcPrev) { tcPrev = tc().content; tc().content = '#111317'; }
   link = kind === 'story' || kind === 'live' ? shareUrl(data.id) : appBase();
   try {
     const c = kind === 'story' ? await storyCard(data) : kind === 'live' ? await liveCard(data) : await trailCard(data);
@@ -38,11 +43,12 @@ export async function openCard(kind, data) {
   } catch { $('#cv-pic').innerHTML = '<span style="color:#F3F4F6">카드를 만들지 못했어요. 다시 눌러 주세요.</span>'; }
 }
 
-function drawPin(g, x, y, s, emotion) {
+function drawPin(g, x, y, s, emotion, color) {
+  const body = color || ACC, on = (color && textOn(color)) || INK;
   g.save(); g.translate(x - 18 * s, y - 44 * s); g.scale(s, s);
-  g.fillStyle = ACC; g.fill(new Path2D(BODY));
+  g.fillStyle = body; g.fill(new Path2D(BODY));
   (GLYPHS[normCat(emotion)] || []).forEach((e) => { const p = new Path2D(e.d);
-    if (e.t === 'fill') { g.fillStyle = INK; g.fill(p); } else { g.strokeStyle = e.t === 'cut' ? ACC : INK; g.lineWidth = 1.9; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(p); } });
+    if (e.t === 'fill') { g.fillStyle = on; g.fill(p); } else { g.strokeStyle = e.t === 'cut' ? body : on; g.lineWidth = 1.9; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(p); } });
   g.restore();
 }
 function lines(g, text, maxW, maxLines) {
@@ -71,31 +77,39 @@ function footer(g) {
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) g.fillRect(ox + c * px, oy + r * px, px, px);
   } catch { /* QR 실패해도 카드는 나간다 */ }
 }
-function base() { const c = document.createElement('canvas'); c.width = 1080; c.height = 1920; const g = c.getContext('2d'); g.fillStyle = PAPER; g.fillRect(0, 0, 1080, 1920); g.fillStyle = ACC; g.beginPath(); g.arc(540, 110, 14, 0, 7); g.fill(); return [c, g]; }
+function base(dot = true) { const c = document.createElement('canvas'); c.width = 1080; c.height = 1920; const g = c.getContext('2d'); g.fillStyle = PAPER; g.fillRect(0, 0, 1080, 1920); if (dot) { g.fillStyle = ACC; g.beginPath(); g.arc(540, 110, 14, 0, 7); g.fill(); } return [c, g]; }
 
 function loadImg(src, cors) { return new Promise((res) => { const i = new Image(); if (cors) i.crossOrigin = 'anonymous'; const t = setTimeout(() => res(null), 4500); i.onload = () => { clearTimeout(t); res(i); }; i.onerror = () => { clearTimeout(t); res(null); }; i.src = src; }); }
-async function drawTiles(g, lat, lng) {
+// 지도 띠: (0, y0)~(1080, y0+h) 칸에 OSM 타일을 깔고 lat,lng가 칸 안 세로 cy에 오게 한다. 타일을 하나도 못 받으면 옅은 회색 칸(대체 그림)을 깔고 false.
+async function drawTiles(g, lat, lng, y0 = 270, h = 560, cy = 280) {
   const z = 17, n = 2 ** 17, r = Math.PI / 180;
   const wx = ((lng + 180) / 360) * n * 256, wy = ((1 - Math.log(Math.tan(lat * r) + 1 / Math.cos(lat * r)) / Math.PI) / 2) * n * 256;
-  const L = wx - 540, T = wy - 280, jobs = [];
-  for (let tx = Math.floor(L / 256); tx <= Math.floor((L + 1080) / 256); tx++) for (let ty = Math.floor(T / 256); ty <= Math.floor((T + 560) / 256); ty++)
-    jobs.push(loadImg(`https://tile.openstreetmap.org/${z}/${tx}/${ty}.png`, true).then((im) => ({ im, x: tx * 256 - L, y: 270 + ty * 256 - T })));
+  const L = wx - 540, T = wy - cy, jobs = [];
+  for (let tx = Math.floor(L / 256); tx <= Math.floor((L + 1080) / 256); tx++) for (let ty = Math.floor(T / 256); ty <= Math.floor((T + h) / 256); ty++)
+    jobs.push(loadImg(`https://tile.openstreetmap.org/${z}/${tx}/${ty}.png`, true).then((im) => ({ im, x: tx * 256 - L, y: y0 + ty * 256 - T })));
   const got = await Promise.all(jobs); let ok = 0;
-  g.save(); g.beginPath(); g.rect(0, 270, 1080, 560); g.clip();
+  g.save(); g.beginPath(); g.rect(0, y0, 1080, h); g.clip();
+  g.fillStyle = SOFT; g.fillRect(0, y0, 1080, h);
   got.forEach((t) => { if (t.im) { g.drawImage(t.im, t.x, t.y); ok++; } });
-  if (ok) { g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(0, 270, 1080, 560); }
+  if (ok) { g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(0, y0, 1080, h); }
   g.restore(); return ok > 0;
 }
 async function storyCard(p) {
-  const [c, g] = base(); let tag = false;
+  const [c, g] = base(!p.photo); let tag = false;
   const wide = p.story.length > 70; // 길면 첫 문장만
   let story = p.story; if (wide) { const m = story.match(/^.{8,70}?[.!?。]/s); story = m ? m[0] : story.slice(0, 70) + '…'; }
+  let band = false;
   if (p.photo) {
+    // 사진 카드: 맨 위에 작은 지도 띠(핀 위치)를 깔고, 타일을 못 받아도 옅은 칸 + 핀 + 동네 이름으로 대신한다.
+    band = true; const ok = await drawTiles(g, p.lat, p.lng, 0, 258, 175);
+    drawPin(g, 540, 175, 2.4, p.emotion, p.color);
+    if (!ok) { g.fillStyle = SUB; g.font = `600 30px ${FONT}`; g.textAlign = 'center'; g.fillText(lines(g, p.place, 800, 1)[0], 540, 232); g.textAlign = 'left'; }
     const im = await loadImg(p.photo, /^https?:/.test(p.photo));
     if (im) { g.save(); g.beginPath(); g.rect(0, 270, 1080, 560); g.clip(); const k = Math.max(1080 / im.width, 560 / im.height); g.drawImage(im, (1080 - im.width * k) / 2, 270 + (560 - im.height * k) / 2, im.width * k, im.height * k); g.restore(); tag = true; }
   } else tag = await drawTiles(g, p.lat, p.lng);
   if (tag) { const gr = g.createLinearGradient(0, 690, 0, 830); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, PAPER); g.fillStyle = gr; g.fillRect(0, 690, 1080, 141); }
-  drawPin(g, p.photo && tag ? 1000 : 540, p.photo && tag ? 810 : 550, p.photo && tag ? 2 : 3.2, p.emotion);
+  if (!band) drawPin(g, 540, 550, 3.2, p.emotion, p.color);
+  else if (tag) drawPin(g, 1000, 810, 2, p.emotion, p.color);
   g.fillStyle = INK; g.textBaseline = 'alphabetic'; g.font = `700 32px ${FONT}`;
   g.fillText(lines(g, `${normCat(p.emotion)} · ${p.place}`, 920, 1)[0], 80, 918);
   g.font = `500 56px ${FONT}`; lines(g, story, 920, 4).forEach((l, i) => g.fillText(l, 80, 1030 + i * 87));

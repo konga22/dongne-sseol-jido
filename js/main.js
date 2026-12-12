@@ -1,7 +1,7 @@
 import { config } from './config.js';
 import { store } from './store.js';
 import { setMe, myPos, recenter, watch, setFollow } from './me.js';
-import { $, toast, copyText, appBase, desk, canShoot, SHOOT_MSG } from './ui.js';
+import { $, toast, copyText, appBase, appLabel, desk, canShoot, SHOOT_MSG } from './ui.js';
 import { EMOTIONS } from './pins.js';
 import { initMap, getMap, render, current, view, select, centerAt } from './map.js';
 import { openSheet, closeSheet, sheetPin, refreshComments } from './sheet.js';
@@ -28,7 +28,7 @@ if (store.remote) { $('#locating').textContent = '서버에 연결하는 중'; $
   }), 400);
   else if (r.kind === 'error') toast('카카오 로그인이 되지 않았어요. 잠시 뒤 다시 해 보세요', 3600);
 }
-store.onSyncError = (k) => toast(k === 'limit' ? '오늘은 더 꽂을 수 없어요(하루 상한)' : '서버에 저장하지 못했어요. 이 기기에는 남아 있어요');
+store.onSyncError = (k) => toast(k === 'limit' ? '오늘은 더 할 수 없어요(하루 상한)' : '서버에 저장하지 못했어요. 다시 해 보세요');
 const q = new URLSearchParams(location.search);
 if (q.get('clear') === 'mock') store.clearMocks();
 if (q.get('c')) store.joinCircle(q.get('c'));
@@ -55,8 +55,9 @@ $('#btn-me').onclick = () => { closeAll(); openProfile({ onClose: () => drawScop
 // 위쪽 토글: 추억 썰 ↔ 지금. 같은 지도에서 보이는 핀·색·칩·+ 버튼만 바뀐다. 추억 썰 쪽 코드는 이 토글을 안 거치면 그대로다.
 function drawMode() {
   document.documentElement.dataset.mode = view.mode;
+  document.querySelector('meta[name=theme-color]').content = view.mode === '지금' ? '#1B1E24' : '#F2EFE9';   // 지도 땅색(라이트)·어두운 지도(지금)
   [...$('#mode').children].forEach((b) => b.classList.toggle('on', b.dataset.m === view.mode));
-  $('#btn-plus').innerHTML = view.mode === '지금' ? `+ 지금 여기 찍기<small>${canShoot() ? '72시간 뒤 사라져요' : '폰에서 찍어 올려요'}</small>` : '+ 여기에 썰 꽂기';
+  $('#btn-plus').innerHTML = view.mode === '지금' ? `+ 지금 여기 찍기<small>${store.isAdmin() ? '어디서든 · 72시간 뒤 사라져요' : canShoot() ? '내 위치에 · 72시간 뒤 사라져요' : '폰에서 찍어 올려요'}</small>` : '+ 여기에 썰 꽂기';
 }
 $('#mode').onclick = (e) => {
   const b = e.target.closest('button'); if (!b || b.dataset.m === view.mode) return;
@@ -89,8 +90,18 @@ function hideChrome(on) { $('#handle').hidden = on; $('#btn-plus').hidden = on; 
 $('#btn-plus').onclick = () => startCompose(view.mode === '지금' ? '지금' : '썰');
 // 초대 링크로 들어온 사람은 `+`를 눌렀을 때 처음으로 위치를 묻는다(거부해도 지금 보던 자리에서 꽂는다).
 let invited = false, asked = false;
+// PC(카메라 없음): 지금은 폰에서 바로 찍어 올린다. 이 주소의 QR을 보여 준다.
+function desktopNote() {
+  const root = $('#compose'); closeAll(); hideChrome(true);
+  let qr = '';
+  try { const q = qrcode(0, 'M'); q.addData(appBase()); q.make(); qr = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch { /* QR 실패해도 안내 글은 나온다 */ }
+  root.hidden = false; $('#phone').classList.add('composing');
+  root.innerHTML = `<div id="live"><div class="lv-err"><h3>폰에서 바로 찍을 수 있어요</h3><p>지금 사진은 폰 카메라로 내 위치에서 찍어 올려요. 폰으로 이 주소를 열어 주세요.</p>
+    ${qr ? `<div class="lv-qr" aria-label="이 주소의 QR 코드">${qr}</div>` : ''}<p class="lv-url">${appLabel()}</p><button class="btn-s" id="lv-x3">닫기</button></div></div>`;
+  $('#lv-x3').onclick = () => { root.hidden = true; root.innerHTML = ''; $('#phone').classList.remove('composing'); hideChrome(false); };
+}
 function startCompose(kind, draft) {
-  if (kind === '지금' && !canShoot()) return toast(SHOOT_MSG, 3600);
+  if (kind === '지금' && !canShoot() && !store.isAdmin()) return desktopNote();
   if (invited && !asked && navigator.geolocation) {
     asked = true;
     navigator.geolocation.getCurrentPosition((p) => { setMe(p.coords.latitude, p.coords.longitude, p.coords.accuracy); getMap().setView([p.coords.latitude, p.coords.longitude], 16, { animate: false }); watch(); }, () => {}, { timeout: 4000, maximumAge: 60000 });
@@ -98,6 +109,7 @@ function startCompose(kind, draft) {
   closeAll(); hideChrome(true);
   const handlers = {
     onClose: () => hideChrome(false),
+    onSwitch: () => { view.mode = '썰'; view.emotions = []; closeAll(); drawMode(); drawChips(); render(); updateHandle(); },   // 위치 거부 때 '추억 썰로 바꾸기'
     onSaved: (pin) => {
       // 추억 썰은 꽂던 자리 그대로(지도를 다시 맞추지 않음). 지금은 흔든 자리로 한 번 맞춘다.
       if (pin.kind === '지금') { const m = getMap(); m.setView([pin.lat, pin.lng], Math.max(m.getZoom(), 16), { animate: false }); }
@@ -169,6 +181,8 @@ initMap({
   onBadge: (pins) => { if (composing()) return; closeSheet(true); openStrip(pins, { onOpenPin: (p) => { closeStrip(true); showPin(p); }, onClose: () => hideChrome(false) }) && hideChrome(true); },
   onMove: updateHandle,
 });
+// 지도 위에 얹은 버튼·칩 줄·시트에서 시작한 터치·누름이 지도(Leaflet)로 새어 지도가 같이 움직이지 않게 막는다.
+['#topbar', '#btn-me', '#friendbar', '#btn-locate', '#btn-plus', '#handle', '#strip', '#sheet', '#tilewarn'].forEach((q) => { const e = $(q); if (e) { L.DomEvent.disableClickPropagation(e); L.DomEvent.disableScrollPropagation(e); } });
 getMap().on('click', () => { if (composing()) return; closeAll(); });
 matchMedia('(min-width: 1024px)').addEventListener('change', () => { getMap().invalidateSize(); updateHandle(); drawMode(); });
 /* PC: Esc로 한 겹씩 닫는다 */
@@ -184,7 +198,7 @@ drawMode(); drawScope(); drawChips();
 async function resumeDraft() {
   const d = await takeDraft(); if (!d) return;
   if (d.J) getMap().setView([d.J.lat, d.J.lng], 16, { animate: false });
-  if (d.kind === '지금' && !canShoot()) return toast(SHOOT_MSG, 3600);
+  if (d.kind === '지금' && !canShoot() && !store.isAdmin()) return desktopNote();
   const a = store.account();
   toast(a && a.kakao ? '로그인했어요. 쓰던 내용이 그대로 있어요. 올리기를 눌러 주세요' : '로그인하지 못했어요. 쓰던 내용은 남아 있어요', 3600);
   if (d.kind === '지금' && view.mode !== '지금') { view.mode = '지금'; view.emotions = []; drawMode(); drawChips(); render(); }

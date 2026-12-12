@@ -28,7 +28,7 @@ async function draw() {
   const mine = store.myPins().filter((p) => p.source !== '시험용');
   const anon = mine.filter((p) => p.anon !== false).length, named = mine.length - anon;
   const head = kakao
-    ? `<div class="who"><span class="av">${esc(Array.from(whoName())[0] || '내')}</span><div><b>${esc(whoName())}</b><em>카카오로 로그인됨</em></div></div>`
+    ? `<div class="who"><span class="av">${esc(Array.from(whoName())[0] || '내')}</span><div><b>${esc(whoName())}</b><em>카카오로 로그인됨${a.admin ? ' <span class="adm">어드민</span>' : ''}</em></div></div>`
     : `<div class="who"><span class="av off">?</span><div><b>로그인하지 않았어요</b><em>${a ? '지금은 이름 없이 둘러보는 중' : '이 기기에만 저장돼요'}</em></div></div>`
       + (a ? '<p class="hint">로그인하면 핀을 올리고, 다른 폰에서도 내 핀을 이어 볼 수 있어요. 올릴 때 익명으로도 올릴 수 있어요.</p><button class="big" id="me-in">카카오로 로그인</button>' : '');
   const list = mine.length

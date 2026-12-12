@@ -16,7 +16,11 @@ let seen = load('seen', {});   // 내 핀마다 이미 본 댓글 수
 let stress = [];
 save('me', me);
 const nid = (p) => (remote ? crypto.randomUUID() : rid(p));
-const sync = (fn) => { if (!remote || store.offline) return; Promise.resolve().then(fn).catch((e) => { console.warn('서버 저장 실패', e, e.body); store.onSyncError && store.onSyncError(/limit/.test(e.body || '') ? 'limit' : 'fail'); }); };
+// 가벼운 쓰기(좋아요·신고·닉네임·초대)는 화면을 먼저 바꾸고 서버에 보낸다. 실패하면 undo로 되돌린다.
+// 핀·댓글처럼 남는 글은 이렇게 하지 않고 서버가 받은 뒤에만 확정한다(addPin·addComment).
+const sync = (fn, undo) => { if (!remote || store.offline) return; Promise.resolve().then(fn).catch((e) => { console.warn('서버 저장 실패', e, e.body); if (undo) { try { undo(); } catch {} store.onRevert && store.onRevert(); } store.onSyncError && store.onSyncError(/limit/.test(e.body || '') ? 'limit' : 'fail'); }); };
+// 한국 안(서버 검사와 같은 범위: 위도 33~39, 경도 124~132)인지
+const inKorea = (lat, lng) => Number.isFinite(lat) && Number.isFinite(lng) && lat >= 33 && lat <= 39 && lng >= 124 && lng <= 132;
 
 const NICK_A = ['골목', '새벽', '졸린', '느긋한', '비오는', '옥상', '동네', '말없는'];
 const NICK_B = ['고양이', '붕어빵', '가로등', '자전거', '편의점', '벤치', '참새', '우산'];
@@ -87,14 +91,31 @@ export const store = {
   pins: () => (stress.length ? pins.concat(stress) : pins),
   pin: (id) => store.pins().find((p) => p.id === id) || null,
   isHidden: (p) => reports.filter((r) => r.pinId === p.id).length >= (p.source === '운영진' ? 10 : 3),
-  addPin(p) {
+  async addPin(p) {
     const anon = p.anon !== false;   // 익명(기본)이면 작성자는 '익명', 아니면 카카오 닉네임
     const pin = { id: nid('p'), authorId: me.id, nick: anon ? '익명' : store.postName(), anon, kind: '썰', expiresAt: null, source: '사용자', circle: me.code, createdAt: Date.now(), ...p };
     if (pin.kind === '지금' && !pin.expiresAt) pin.expiresAt = Date.now() + 72 * 3600e3;   // 서버 규칙과 같다: 지금은 만료 시각이 꼭 있다
+    if (!store.isAdmin()) { delete pin.color; if (pin.source === '운영진') pin.source = '사용자'; }   // 핀 색·운영진 사연은 어드민만(서버도 거절한다)
+    if (!inKorea(pin.lat, pin.lng)) throw new Error('range');   // 서버가 어차피 거절하는 범위: 보내기 전에 막는다
+    // 서버가 켜져 있으면 서버에 먼저 넣고(사진도 그때 올림, 실패하면 올린 사진을 지움), 성공한 뒤에만 화면·이 기기에 넣는다. 실패하면 던진다(핀은 어디에도 남지 않는다).
+    const online = remote && !store.offline;
+    if (online) await remote.addPin(pin);
     pins.push(pin);
-    if (!save('pins', pins)) { pins.pop(); throw new Error('storage'); }
-    sync(() => remote.addPin(pin));
+    if (!save('pins', pins) && !online) { pins.pop(); throw new Error('storage'); }   // 서버에는 이미 들어갔다면 이 기기 저장 실패는 화면에 영향이 없다(다음에 서버에서 다시 받는다)
     return pin;
+  },
+  inKorea,
+  isAdmin: () => !!(store.account() && store.account().admin),
+  // 저장 실패를 사용자에게 보일 문장으로(글·사진은 작성 화면에 그대로 남는다)
+  errText(e) {
+    const b = (e && e.body) || '', m = (e && e.message) || '';
+    if (m === 'range' || /lat_check|lng_check/.test(b)) return '한국 안에서만 꽂을 수 있어요';
+    if (m === 'storage') return '저장 공간이 부족해요. 사진을 빼고 다시 해 보세요';
+    if (/daily pin limit/.test(b)) return '오늘은 핀을 5개까지 꽂을 수 있어요. 내일 다시 올려 주세요';
+    if (/daily comment limit/.test(b)) return '오늘은 댓글을 20개까지 남길 수 있어요';
+    if (m === 'already' || /duplicate key|23505/.test(b)) return '이미 올라간 것 같아요. 목록을 새로 불러와 확인해 주세요';
+    if (e && (e.name === 'TimeoutError' || e.name === 'AbortError' || e instanceof TypeError || /Failed to fetch|NetworkError|Load failed/.test(m))) return '인터넷 연결을 확인하고 다시 눌러 주세요. 쓰던 내용은 그대로예요';
+    return '서버에 저장하지 못했어요. 잠시 뒤 다시 눌러 주세요. 쓰던 내용은 그대로예요';
   },
 
   isMine: (p) => p.authorId === me.id,
@@ -103,9 +124,10 @@ export const store = {
   async editPin(id, f) {
     const p = pins.find((x) => x.id === id); if (!p || p.authorId !== me.id) return null;
     const next = p.kind === '지금' ? { story: f.story } : { story: f.story, emotion: f.emotion };
+    if (p.kind !== '지금' && f.color !== undefined && store.isAdmin()) next.color = f.color || null;   // 핀 색 수정은 어드민만
     let photo = f.photo === undefined ? p.photo : f.photo;
     if (remote && !store.offline) { const url = await remote.editPin(p, next, f.photo); if (f.photo !== undefined) photo = url; }
-    const old = { story: p.story, emotion: p.emotion, photo: p.photo, editedAt: p.editedAt };
+    const old = { story: p.story, emotion: p.emotion, photo: p.photo, editedAt: p.editedAt, color: p.color };
     Object.assign(p, next, { photo, editedAt: Date.now() });
     if (!save('pins', pins)) { Object.assign(p, old); throw new Error('storage'); }
     return p;
@@ -121,30 +143,34 @@ export const store = {
 
   comments: (pinId) => comments.filter((c) => c.pinId === pinId),
   myComment: (pinId) => comments.find((c) => c.pinId === pinId && c.authorId === me.id) || null,
-  addComment(pinId, text) {
+  async addComment(pinId, text) {
     // 서버의 (핀id, 작성자id) 유니크 제약과 같은 규칙: 두 번째는 거절한다.
     if (store.myComment(pinId)) throw new Error('already');
     const c = { id: nid('m'), pinId, authorId: me.id, nick: me.nick, text, createdAt: Date.now() };
+    const online = remote && !store.offline;
+    if (online) await remote.addComment(c);   // 서버가 받은 뒤에만 화면에 넣는다
     comments.push(c);
-    if (!save('comments', comments)) { comments.pop(); throw new Error('storage'); }
-    sync(() => remote.addComment(c));
+    if (!save('comments', comments) && !online) { comments.pop(); throw new Error('storage'); }
     return c;
   },
 
   isLiked: (pinId) => likes.includes(pinId),
   likeCount: (p) => (p.likes || 0) + (likes.includes(p.id) ? 1 : 0),
   toggleLike(pinId) {
+    const before = likes;
     likes = likes.includes(pinId) ? likes.filter((x) => x !== pinId) : likes.concat(pinId);
     save('likes', likes);
-    sync(() => remote.like(pinId, likes.includes(pinId)));
+    const on = likes.includes(pinId);
+    sync(() => remote.like(pinId, on), () => { likes = before; save('likes', likes); });
   },
 
   reported: (pinId) => reports.some((r) => r.pinId === pinId && r.by === me.id),
   report(pinId) {
     if (store.reported(pinId)) return false;
-    reports.push({ pinId, by: me.id });
+    const r = { pinId, by: me.id };
+    reports.push(r);
     save('reports', reports);
-    sync(() => remote.report(pinId));
+    sync(() => remote.report(pinId), () => { reports = reports.filter((x) => x !== r); save('reports', reports); });
     return true;
   },
 

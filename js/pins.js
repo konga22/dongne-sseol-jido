@@ -2,6 +2,7 @@ import { store } from './store.js';
 import { passed, urgent, leftText, esc } from './ui.js';
 
 import { CATS, normCat } from './cats.js';
+import { textOn } from './admin.js';
 export const EMOTIONS = CATS;   // 지도 거르기 칩과 글쓰기 종류 칩이 같은 6개를 쓴다
 export const BODY = 'M18 43C18 43 3 27 3 16a15 15 0 0 1 30 0C33 27 18 43 18 43Z';
 // 핀 36x44 안에 그리는 모양. t: fill=먹색 채움, stroke=먹색 선, cut=포인트색 선. 화면 SVG와 9:16 카드 canvas가 같이 쓴다.
@@ -13,14 +14,16 @@ export const GLYPHS = {
   힐링: [{ t: 'fill', d: 'M10.5 22.5C10.5 14 15.5 9.5 25.5 9.5C25.5 18.5 21 24 13.5 24Z' }, { t: 'cut', d: 'M12 23L21.5 13.5' }],
   잡담: [{ t: 'stroke', d: 'M10.5 14.5Q13 11.2 15.5 14.5T20.5 14.5T25.5 14.5' }, { t: 'stroke', d: 'M10.5 20Q13 16.7 15.5 20T20.5 20T25.5 20' }],
 };
-export function pinSvg(emotion) {
-  const g = (GLYPHS[normCat(emotion)] || []).map((e) => e.t === 'fill' ? `<path d="${e.d}" fill="var(--on-accent)"/>`
-    : `<path d="${e.d}" fill="none" stroke="${e.t === 'cut' ? 'var(--accent)' : 'var(--on-accent)'}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
-  return `<svg width="36" height="44" viewBox="0 0 36 44" aria-hidden="true"><path d="${BODY}" fill="var(--accent)"/>${g}</svg>`;
+// color: 어드민이 지정한 핀 색(#RRGGBB). 없으면 기본 포인트 색.
+export function pinSvg(emotion, color) {
+  const body = color || 'var(--accent)', on = (color && textOn(color)) || 'var(--on-accent)';
+  const g = (GLYPHS[normCat(emotion)] || []).map((e) => e.t === 'fill' ? `<path d="${e.d}" fill="${on}"/>`
+    : `<path d="${e.d}" fill="none" stroke="${e.t === 'cut' ? body : on}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+  return `<svg width="36" height="44" viewBox="0 0 36 44" aria-hidden="true"><path d="${BODY}" fill="${body}"/>${g}</svg>`;
 }
 export const pinHtml = (p, o = {}) => p.kind === '지금'
   ? `<div class="pin live${o.sel ? ' sel' : ''}"><div class="pin-in${o.drop ? ' drop' : o.soft ? ' drop soft' : ''}"><img class="lv-th" src="${esc(p.photo || '')}" alt=""><span class="lv-left${urgent(p) ? ' hot' : ''}">${urgent(p) ? leftText(p) : passed(p)}</span>${o.count ? `<span class="count">${o.count}</span>` : ''}</div></div>`
-  : `<div class="pin${o.sel ? ' sel' : ''}"><div class="pin-in${o.drop ? ' drop' : o.soft ? ' drop soft' : ''}">${pinSvg(p.emotion)}${o.count ? `<span class="count">${o.count}</span>` : ''}</div></div>`;
+  : `<div class="pin${o.sel ? ' sel' : ''}"><div class="pin-in${o.drop ? ' drop' : o.soft ? ' drop soft' : ''}">${pinSvg(p.emotion, p.color)}${o.count ? `<span class="count">${o.count}</span>` : ''}</div></div>`;
 
 // 지도에 보일 핀은 여기서만 거른다. 2단계에서 mode·만료 조건이 이미 이 자리에 있다.
 export function visiblePins({ mode = '썰', scope = '전체', emotions = [] } = {}) {

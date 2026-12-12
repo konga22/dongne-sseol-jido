@@ -4,6 +4,13 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 input, textarea { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
 
+/* iOS 26 사파리는 상태바 쪽에 자기 흐림 막을 깔고 그 색을 페이지 바탕색(html·body)에서 가져온다(theme-color는 무시). 우리 화면에는 상단 흐림 막이 없다.
+   폰 폭에서는 바탕을 지도 땅색에 맞춰 그 막이 흰·회색 안개처럼 보이지 않게 한다. PC 바깥 회색은 그대로. */
+@media (max-width: 499px) {
+  html, body { background: #F2EFE9; }
+  html[data-mode="지금"], html[data-mode="지금"] body { background: #1B1E24; }
+}
+
 /* ---------- 폰 틀: 폰에서는 꽉 차게, PC에서는 가운데 390x844 ---------- */
 #stage { --bm: max(16px, env(safe-area-inset-bottom)); height: 100dvh; display: grid; place-items: center; }
 #phone {
@@ -63,10 +70,12 @@ input, textarea { font: inherit; color: inherit; }
 #btn-me .dotmark, #btn-fp .dotmark { position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
 #btn-fp { display: none; }
 #btn-fp .dotmark { position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
-#chips { position: absolute; top: 48px; left: 0; right: 0; display: flex; gap: 6px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+#chips { position: absolute; top: 48px; left: 0; right: 0; display: flex; gap: 6px; padding: 0 12px; overflow-x: auto; overflow-y: hidden; touch-action: pan-x; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
 #chips::-webkit-scrollbar { display: none; }
 #scope, #emos { display: flex; gap: 6px; flex: none; }
-#scope { position: sticky; left: 0; z-index: 2; padding-right: 8px; margin-right: 2px; border-right: 1.5px solid var(--sub); background: transparent; }
+#emos { padding-right: 24px; }   /* 끝까지 넘겼을 때 마지막 칩이 오른쪽 흐림(마스크) 밖으로 나오게 */
+/* 전체·친구도 같은 줄에서 함께 넘어간다(고정하면 뒤로 지나가는 칩이 비쳐 겹쳐 보였음) */
+#scope { padding-right: 8px; margin-right: 2px; border-right: 1.5px solid var(--sub); }
 #scope .sc { height: 30px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--sub); background: var(--glass); }
 #scope .sc.on { background: var(--ink); color: var(--bg); font-weight: 700; }
 .chip { height: 30px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--ink); white-space: nowrap; }
@@ -116,30 +125,31 @@ input, textarea { font: inherit; color: inherit; }
 .tag.team { background: var(--ink); color: var(--bg); }
 
 /* 핀 시트 */
-#sheet { height: auto; max-height: 60%; }
+/* 처음 열면 제목·사진·본문·좋아요·입력칸이 스크롤 없이 한 화면에 보이게: 시트는 내용만큼 자라되 86%까지, 넘치면 사진이 먼저 줄고(커버로 잘림) 그다음 댓글 목록이 시트 안에서 스크롤된다. */
+#sheet { height: auto; max-height: 86%; }
+#sheet.big { max-height: 94%; }   /* 사진을 펼치면 위로 더 커진다(아래는 바닥에 붙고, 넘치면 본문만 스크롤되고 입력칸은 바닥에 고정) */
 #sheet.full { height: 92%; max-height: 92%; }
 #sheet .head { flex: none; padding: 0 16px 8px; display: flex; gap: 8px; align-items: flex-start; }
 #sheet .head .ttl { flex: 1; min-width: 0; }
 #sheet h2 { margin: 0; font-size: 20px; line-height: 1.3; font-weight: 700; }
 #sheet .sub { margin-top: 2px; font-size: 13px; color: var(--sub); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 #sheet .more { width: 36px; height: 36px; border-radius: 50%; font-size: 20px; font-weight: 700; flex: none; letter-spacing: 1px; }
-#sheet .body { flex: 1 1 auto; overflow-y: auto; padding: 0 16px 4px; }
-#sheet .photo { width: 100%; aspect-ratio: 16 / 9; border-radius: var(--r-photo); background: var(--soft); overflow: hidden; margin-bottom: 8px; position: relative; }
-#sheet.full .photo { aspect-ratio: 4 / 3; }
-#sheet.live .photo { aspect-ratio: 4 / 5; max-height: 36vh; }
-#sheet.live.full .photo { aspect-ratio: 4 / 5; max-height: 58vh; }
+#sheet .body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 16px 4px; display: flex; flex-direction: column; }
+#sheet .photo { width: 100%; flex: 0 8 auto; min-height: 120px; aspect-ratio: 4 / 3; border-radius: var(--r-photo); background: var(--soft); overflow: hidden; margin-bottom: 8px; position: relative; }
 #sheet .photo img { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .25s; }
 #sheet .photo img.ok { opacity: 1; }
 #sheet .photo .ld { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; color: var(--sub); }
-#sheet .story { font-size: 16px; line-height: 1.5; margin: 0 0 8px; white-space: pre-wrap; word-break: break-word; }
-#sheet .acts { display: flex; gap: 4px; margin: 0 -8px 8px; }
+#sheet .story { flex: none; font-size: 16px; line-height: 1.5; margin: 0 0 8px; white-space: pre-wrap; word-break: break-word; }
+#sheet .story.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+#sheet .tmore { flex: none; align-self: flex-start; margin: -4px 0 6px; padding: 4px 0; font-size: 13px; font-weight: 700; color: var(--sub); }
+#sheet .acts { flex: none; display: flex; gap: 4px; margin: 0 -8px 8px; }
 .act { height: 40px; padding: 0 12px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--sub); }
 .act:active { background: var(--soft); }
 .act.on { color: var(--accent); }
 .act svg { flex: none; }
 .btn-s { height: 40px; padding: 0 16px; border-radius: 999px; background: var(--soft); font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
 .btn-s.on { background: var(--ink); color: var(--bg); }
-#sheet .cm { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+#sheet .cm { flex: 0 1 auto; min-height: 44px; overflow-y: auto; list-style: none; margin: 0; padding: 0; display: grid; align-content: start; gap: 8px; }
 #sheet .cm li { font-size: 15px; line-height: 1.5; }
 #sheet .cm b { display: block; font-size: 12px; font-weight: 500; color: var(--sub); }
 #sheet .cm-empty { font-size: 14px; color: var(--sub); }
@@ -171,6 +181,12 @@ input, textarea { font: inherit; color: inherit; }
 .dlg-no { background: var(--soft); color: var(--ink); }
 .dlg-del { background: var(--danger-btn); color: #fff; }
 .dlg-del:disabled { opacity: .6; }
+.colrow { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 6px 0; }
+.colrow b { font-size: 15px; font-weight: 700; }
+.colrow small, .chk small { margin-left: 4px; font-size: 11px; font-weight: 700; color: var(--sub); }
+.colrow .sw { display: flex; gap: 8px; flex-wrap: wrap; }
+.colrow .sw button { min-width: 36px; height: 36px; padding: 0 8px; border-radius: 999px; border: 2px solid transparent; box-shadow: inset 0 0 0 1px var(--line); font-size: 12px; font-weight: 700; color: var(--sub); }
+.colrow .sw button.on { border-color: var(--ink); }
 .chk { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding: 6px 0; cursor: pointer; flex: none; }
 .chk input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--accent); }
 .chk span { display: flex; flex-direction: column; gap: 2px; font-size: 15px; line-height: 1.3; }
@@ -210,6 +226,7 @@ textarea.inp { height: 84px; padding: 12px 16px; border-radius: 16px; resize: no
 #me .av.off { background: var(--soft); color: var(--sub); }
 #me .who b { display: block; font-size: 19px; font-weight: 700; }
 #me .who em { font-style: normal; font-size: 13px; color: var(--sub); }
+#me .adm { display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 11px; font-weight: 700; vertical-align: 1px; }
 #me .hint { margin: 0; font-size: 14px; line-height: 1.5; color: var(--sub); }
 #me .row { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 8px; min-height: 48px; padding: 0; font-size: 15px; font-weight: 500; text-align: left; }
 #me .row em { font-style: normal; font-size: 13px; color: var(--sub); }
@@ -244,9 +261,10 @@ textarea.inp { height: 84px; padding: 12px 16px; border-radius: 16px; resize: no
 #fp .names { font-size: 13px; color: var(--sub); line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #fp .big { margin-top: auto; }
 #cardview { background: #111317; }
-#cardview .pic { flex: 1; min-height: 0; display: grid; place-items: center; padding: 12px; }
-#cardview img { max-height: 100%; max-width: 100%; aspect-ratio: 9 / 16; border-radius: 12px; box-shadow: 0 8px 30px rgba(0, 0, 0, .4); }
-#cardview .btns { flex: none; display: flex; gap: 8px; padding: 8px 16px max(12px, env(safe-area-inset-bottom)); }
+/* 카드 그림은 칸 안에 절대 배치로 가운데 두어(사파리에서 퍼센트 높이가 안 풀려 카드가 버튼 쪽으로 넘치던 것 방지) 버튼과 겹치지 않는다. */
+#cardview .pic { flex: 1 1 0; min-height: 0; position: relative; display: grid; place-items: center; overflow: hidden; }
+#cardview img { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: calc(100% - 24px); max-height: calc(100% - 24px); aspect-ratio: 9 / 16; border-radius: 12px; box-shadow: 0 8px 30px rgba(0, 0, 0, .4); }
+#cardview .btns { flex: none; display: flex; gap: 8px; padding: 12px 16px max(16px, env(safe-area-inset-bottom)); background: #111317; position: relative; z-index: 1; }
 #cardview .btns .big { flex: 1; width: auto; height: 52px; }
 #cardview .btns .sec { flex: none; width: 96px; height: 52px; border-radius: 999px; background: var(--soft); font-weight: 700; font-size: 15px; }
 #gone { align-items: center; justify-content: center; text-align: center; gap: 16px; padding: 24px; }
@@ -265,7 +283,8 @@ textarea.inp { height: 84px; padding: 12px 16px; border-radius: 16px; resize: no
 /* ---------- Gemini 1차 검토 반영 ---------- */
 .stamp { height: 44px; border-radius: 999px; background: var(--ink); color: var(--bg); display: grid; place-items: center; font-size: 15px; font-weight: 700; }
 #sheet .photo.orig { aspect-ratio: auto; max-height: none !important; }
-#sheet .photo.orig img { height: auto; object-fit: contain; display: block; }
+#sheet .photo.orig { max-height: none !important; flex: none; display: flex; justify-content: center; }
+#sheet .photo.orig img { width: auto; max-width: 100%; height: auto; max-height: 62dvh; object-fit: contain; display: block; }
 #sheet .photo img { object-position: 50% 25%; }
 #sheet .photo .exp { position: absolute; right: 8px; bottom: 8px; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 700; display: flex; align-items: center; }
 #find .areas { padding: 0 16px 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -307,6 +326,14 @@ textarea.inp { height: 84px; padding: 12px 16px; border-radius: 16px; resize: no
 .lv-row .big { flex: 1; height: 52px; line-height: 1.1; }
 .lv-row .big small { display: block; font-size: 11px; font-weight: 500; opacity: .8; }
 .lv-err { margin: auto; padding: 24px; color: #F3F4F6; text-align: center; display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.lv-album { position: absolute; right: 16px; bottom: max(36px, env(safe-area-inset-bottom)); height: 44px; display: inline-flex; align-items: center; gap: 4px; padding: 0 14px; color: var(--ink); cursor: pointer; }
+.lv-err .lv-album { position: static; }
+.lv-album small { font-size: 11px; opacity: .7; }
+.lv-qr { width: 160px; height: 160px; padding: 8px; background: #fff; border-radius: 12px; }
+.lv-qr svg { display: block; width: 100%; height: 100%; }
+.lv-url { margin: 0; font-size: 13px; opacity: .7; }
+.lv-err h3 { margin: 0; font-size: 18px; line-height: 1.4; }
+.lv-err p { margin: 0; font-size: 14px; line-height: 1.5; opacity: .85; }
 .lv-err .big { width: auto; max-width: 100%; padding: 0 20px; white-space: nowrap; }
 /* 내 발자국: 사라진 지금 사진 날짜별 가로 줄 */
 #fp .mine .day { padding: 4px 0 8px; }

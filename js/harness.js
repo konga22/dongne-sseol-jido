@@ -24,7 +24,7 @@ function photo(col, txt) { const c = document.createElement('canvas'); c.width =
 
 const cmds = {
   async refresh() { await store.refresh(); D().render(); read('refresh'); return {}; },
-  async addMemory({ n, lat, lng }) { const p = store.addPin({ kind: '썰', place: '메모 ' + n, emotion: '힐링', story: '반영 시험 ' + n, lat: lat ?? 37.4008, lng: lng ?? 126.9312, visibility: '모두 공개', photo: photo('#2E86C1', '썰 ' + n) }); return { id: p.id }; },
+  async addMemory({ n, lat, lng }) { const p = await store.addPin({ kind: '썰', place: '메모 ' + n, emotion: '힐링', story: '반영 시험 ' + n, lat: lat ?? 37.4008, lng: lng ?? 126.9312, visibility: '모두 공개', photo: photo('#2E86C1', '썰 ' + n) }); return { id: p.id }; },
   async addLiveUI() {
     const before = store.myPins().length;
     $('#mode [data-m="지금"]').click(); await sleep(300);
@@ -34,7 +34,7 @@ const cmds = {
     await waitFor(() => store.myPins().length > before, 10000);
     return { id: store.myPins()[0].id };
   },
-  async comment({ pinId, text }) { const c = store.addComment(pinId, text); return { id: c.id }; },
+  async comment({ pinId, text }) { const c = await store.addComment(pinId, text); return { id: c.id }; },
   async report({ pinId }) { return { ok: store.report(pinId) }; },
   async cleanup() {
     const s = JSON.parse(localStorage.getItem('dss:v1:session') || 'null'); if (!s) return { deleted: 0 };

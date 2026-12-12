@@ -10,22 +10,23 @@ import { openEdit } from './compose.js';
 import { areaName } from './geo.js';
 
 const el = $('#sheet');
-el.innerHTML = '<div class="grab"></div><div id="sheet-in" style="display:flex;flex-direction:column;flex:1;min-height:0"></div>';
+el.innerHTML = '<div class="grab"></div><div id="sheet-in" style="display:flex;flex-direction:column;flex:1 1 auto;min-height:0"></div>';
 const inner = $('#sheet-in');
 let cur = null, opts = {};
 draggable(el, $('.grab', el), { onClose: () => closeSheet(), onExpand: () => el.classList.add('full') });
 
 export const sheetPin = () => cur;
 export function openSheet(pin, o = {}) {
-  cur = pin; opts = o; el.classList.remove('full'); el.classList.toggle('live', pin.kind === '지금');
+  cur = pin; opts = o; el.classList.remove('full', 'big'); el.classList.toggle('live', pin.kind === '지금');
   render(); prefetchArea(pin); el.classList.add('open'); select(pin.id);
   if (!o.keepView) centerAt(pin.lat, pin.lng, pin.photo ? 0.2 : 0.3, o.zoom);   // 방금 꽂은 핀은 지도를 다시 옮기지 않는다(keepView)
 }
 // 주기 읽기로 새 댓글이 왔을 때 열린 시트의 댓글 목록만 새로 그린다.
+store.onRevert = () => { if (cur) render(); };   // 좋아요·신고 서버 저장이 실패해 되돌렸으면 열린 시트를 다시 그린다
 export function refreshComments() { if (!cur) return; const ul = $('#cms', inner); if (ul) ul.innerHTML = cmHtml(cur); }
 export function closeSheet(silent) {
   if (!cur) return;
-  el.classList.remove('open', 'full'); cur = null;
+  el.classList.remove('open', 'full', 'big'); cur = null;
   if (!silent) { select(null); opts.onClose && opts.onClose(); }
 }
 
@@ -48,14 +49,17 @@ function render() {
       <button class="more" id="more" aria-label="더보기">⋯</button></div>
     <div class="body">
       ${p.photo ? '<div class="photo" id="phbox"><div class="ld">사진 불러오는 중</div><img alt="" id="ph"><span class="exp glass" id="exp">펼치기</span></div>' : ''}
-      <p class="story">${esc(p.story)}</p>
+      <p class="story clamp" id="story">${esc(p.story)}</p><button class="tmore" id="tmore" hidden>더 보기</button>
       <div class="acts"><button class="act${liked ? ' on' : ''}" id="like" aria-label="좋아요"><svg width="20" height="20" viewBox="0 0 24 24" fill="${liked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg><span id="lc">${store.likeCount(p)}</span></button>
         <button class="act" id="share" aria-label="공유"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg>공유</button></div>
       <ul class="cm" id="cms">${cmHtml(p)}</ul>
     </div>
     <div class="foot" id="foot">${footHtml(p)}</div>`;
   if (p.photo) { const im = $('#ph', inner); im.onload = () => { im.classList.add('ok'); $('.ld', inner)?.remove(); }; im.onerror = () => { $('.ld', inner).textContent = '사진을 불러오지 못했어요'; }; im.src = p.photo; }
-  if (p.photo) $('#phbox', inner).onclick = () => { const o = $('#phbox', inner).classList.toggle('orig'); $('#exp', inner).textContent = o ? '접기' : '펼치기'; };
+  if (p.photo) $('#phbox', inner).onclick = () => { const o = $('#phbox', inner).classList.toggle('orig'); el.classList.toggle('big', o); $('#exp', inner).textContent = o ? '접기' : '펼치기'; };
+  const st = $('#story', inner), tm = $('#tmore', inner);
+  requestAnimationFrame(() => { if (st.scrollHeight > st.clientHeight + 1) tm.hidden = false; });
+  tm.onclick = () => { st.classList.remove('clamp'); tm.hidden = true; };
   bind();
 }
 function bind() {
@@ -81,9 +85,14 @@ function askNick(text) {
   const i = $('#nki', inner); i.focus(); i.select();
   $('#nkf', inner).onsubmit = (e) => { e.preventDefault(); store.setNick(i.value.trim() || sug); post(text); };
 }
-function post(text) {
-  try { store.addComment(cur.id, text); }
-  catch (e) { toast(e.message === 'already' ? '이미 댓글을 남겼어요' : '저장 공간이 부족해요'); }
+async function post(text) {
+  const pid = cur.id, btn = $('#cmf button, #nkf button', inner); if (btn) { btn.disabled = true; btn.textContent = '올리는 중'; }
+  try { await store.addComment(pid, text); }
+  catch (e) {   // 실패하면 쓴 글이 입력칸에 그대로 남는다
+    if (cur && cur.id === pid) { $('#foot', inner).innerHTML = footHtml(cur); bind(); const i = $('#cmi', inner); if (i) i.value = text; toast(e.message === 'already' ? '이미 댓글을 남겼어요' : store.errText(e), 3600); }
+    return;
+  }
+  if (!cur || cur.id !== pid) return;
   $('#cms', inner).innerHTML = cmHtml(cur);
   $('#foot', inner).innerHTML = footHtml(cur); bind();
 }
