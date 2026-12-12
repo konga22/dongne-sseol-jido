@@ -127,7 +127,11 @@ input, textarea { font: inherit; color: inherit; }
 #sheet .photo img.ok { opacity: 1; }
 #sheet .photo .ld { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; color: var(--sub); }
 #sheet .story { font-size: 16px; line-height: 1.5; margin: 0 0 8px; white-space: pre-wrap; word-break: break-word; }
-#sheet .acts { display: flex; gap: 8px; margin-bottom: 12px; }
+#sheet .acts { display: flex; gap: 4px; margin: 0 -8px 8px; }
+.act { height: 40px; padding: 0 12px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--sub); }
+.act:active { background: var(--soft); }
+.act.on { color: var(--accent); }
+.act svg { flex: none; }
 .btn-s { height: 40px; padding: 0 16px; border-radius: 999px; background: var(--soft); font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
 .btn-s.on { background: var(--ink); color: var(--bg); }
 #sheet .cm { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -319,7 +323,7 @@ textarea.inp { height: 84px; padding: 12px 16px; border-radius: 16px; resize: no
   .lv-card { height: 160px; }
 
   /* 상세는 목록 자리에 덮는다 */
-  #sheet { left: 0; right: auto; top: 0; bottom: 0; width: var(--side); height: auto; max-height: none; border-radius: 0; box-shadow: 1px 0 0 var(--line); z-index: 45; transform: none; transition: opacity .15s; }
+  #sheet { left: 0; right: auto; top: 64px; bottom: 0; width: var(--side); height: auto; max-height: none; border-radius: 0; box-shadow: 1px 0 0 var(--line); z-index: 45; transform: none; transition: opacity .15s; }
   #sheet:not(.open) { visibility: hidden; opacity: 0; transition: opacity .15s, visibility 0s .15s; }
   #sheet .grab { display: none; }
   #sheet .back { display: flex; align-items: center; gap: 4px; height: 56px; padding: 0 16px; font-size: 14px; font-weight: 700; color: var(--sub); flex: none; }
@@ -346,7 +350,8 @@ textarea.inp { height: 84px; padding: 12px 16px; border-radius: 16px; resize: no
   #compose .panel + .close, #compose #c-x { z-index: 2; }
 
   /* 찾기·발자국·사라진 썰: 왼쪽 열 전체 */
-  .full-panel:not(#cardview) { right: auto; width: var(--side); box-shadow: 1px 0 0 var(--line); z-index: 60; }
+  .full-panel:not(#cardview) { top: 64px; right: auto; width: var(--side); box-shadow: 1px 0 0 var(--line); z-index: 60; }
+  #deskbar { z-index: 61; }
   #fp .mapbox { height: 38%; }
 
   /* 9:16 카드: 가운데 창 */

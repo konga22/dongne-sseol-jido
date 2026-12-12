@@ -7,7 +7,7 @@ import { initMap, getMap, render, current, view, select, centerAt } from './map.
 import { openSheet, closeSheet, sheetPin, refreshComments } from './sheet.js';
 import { openStrip, closeStrip, fillList } from './strip.js';
 import { openCompose, composing } from './compose.js';
-import { openFind } from './find.js';
+import { openFind, closeFind } from './find.js';
 import { distM, areaName } from './geo.js';
 import { openLive } from './live.js';
 import { openFootprint } from './footprint.js';
@@ -92,14 +92,16 @@ function startCompose(kind) {
 }
 
 /* ---------- 핀과 시트 ---------- */
-function showPin(p, o = {}) { closeStrip(true); hideChrome(true); openSheet(p, { onClose: () => hideChrome(false), onChange: () => { render(); updateHandle(); }, ...o }); }
-function closeAll() { closeStrip(true); closeSheet(true); select(null); hideChrome(false); }
+function showPin(p, o = {}) { closeStrip(true); hideChrome(true); openSheet(p, { onClose: () => { hideChrome(false); clearHash(); }, onChange: () => { render(); updateHandle(); }, ...o }); }
+// 핀 링크로 열린 주소(#/핀/…)는 상세를 닫으면 #/로 돌려, 새로고침해도 상세가 다시 열리지 않게 한다
+const clearHash = () => { if (/^#\/핀\//.test(decodeURIComponent(location.hash))) history.replaceState(null, '', location.pathname + location.search + '#/'); };
+function closeAll() { closeStrip(true); closeSheet(true); select(null); hideChrome(false); clearHash(); }
 
 /* ---------- 위치 ---------- */
 function locate({ force } = {}) {
   const ov = $('#locating'); ov.hidden = false;
   const done = (c, z = 16) => { ov.hidden = true; getMap().setView([c.lat, c.lng], z, { animate: false }); afterPlace(c); };
-  const fail = () => { ov.hidden = true; openFind({ auto: true, areas: hotAreas(), onPick: (c) => done(c) }); };
+  const fail = () => { ov.hidden = true; if (invited) return; openFind({ auto: true, areas: hotAreas(), onPick: (c) => done(c) }); };
   if (q.get('at')) { const [lat, lng] = q.get('at').split(',').map(Number); return done({ lat, lng }); }
   if (!navigator.geolocation) return fail();
   let over = false; const t = setTimeout(() => { over = true; fail(); }, 5000);
@@ -126,6 +128,7 @@ function route() {
   if (!m) return false;
   const p = store.pin(m[1]);
   invited = true; setFollow(false); // 초대 링크로 열면 핀에 머문다
+  closeFind(); $('#fp').classList.remove('open');   // 먼저 떠 있던 동네 찾기·발자국이 상세를 덮지 않게
   $('#locating').hidden = true;
   if (!p || store.isHidden(p) || (p.expiresAt && p.expiresAt < Date.now())) { $('#gone').classList.add('open'); return true; }
   $('#gone').classList.remove('open');

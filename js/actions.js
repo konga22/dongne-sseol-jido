@@ -11,8 +11,8 @@ function layer(html, cls) {
 export function closeOverlay() { const o = $('#ovl'); if (!o) return; o.classList.remove('on'); setTimeout(() => o.remove(), 180); }
 
 // rows: [{label, danger, disabled, onClick} | 'sep']
-export function actionSheet(rows) {
-  const html = `<div class="ovl-dim"></div><div class="as" role="dialog" aria-label="더보기">
+export function actionSheet(rows, label = '더보기') {
+  const html = `<div class="ovl-dim"></div><div class="as" role="dialog" aria-label="${esc(label)}">
     <div class="as-card">${rows.map((r, i) => r === 'sep' ? '<hr>' : `<button class="as-row${r.danger ? ' danger' : ''}" data-i="${i}"${r.disabled ? ' disabled' : ''}>${esc(r.label)}</button>`).join('')}</div>
     <button class="as-card as-cancel" data-cancel>취소</button></div>`;
   const o = layer(html, 'ovl-as');

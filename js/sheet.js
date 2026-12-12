@@ -6,6 +6,7 @@ import { centerAt, select } from './map.js';
 import { openCard } from './card.js';
 import { actionSheet, confirmDelete } from './actions.js';
 import { openEdit } from './compose.js';
+import { areaName } from './geo.js';
 
 const el = $('#sheet');
 el.innerHTML = '<div class="grab"></div><div id="sheet-in" style="display:flex;flex-direction:column;flex:1;min-height:0"></div>';
@@ -16,7 +17,7 @@ draggable(el, $('.grab', el), { onClose: () => closeSheet(), onExpand: () => el.
 export const sheetPin = () => cur;
 export function openSheet(pin, o = {}) {
   cur = pin; opts = o; el.classList.remove('full'); el.classList.toggle('live', pin.kind === '지금');
-  render(); el.classList.add('open'); select(pin.id);
+  render(); prefetchArea(pin); el.classList.add('open'); select(pin.id);
   if (!o.keepView) centerAt(pin.lat, pin.lng, pin.photo ? 0.2 : 0.3, o.zoom);   // 방금 꽂은 핀은 지도를 다시 옮기지 않는다(keepView)
 }
 // 주기 읽기로 새 댓글이 왔을 때 열린 시트의 댓글 목록만 새로 그린다.
@@ -47,8 +48,8 @@ function render() {
     <div class="body">
       ${p.photo ? '<div class="photo" id="phbox"><div class="ld">사진 불러오는 중</div><img alt="" id="ph"><span class="exp glass" id="exp">펼치기</span></div>' : ''}
       <p class="story">${esc(p.story)}</p>
-      <div class="acts"><button class="btn-s${liked ? ' on' : ''}" id="like">좋아요 <span id="lc">${store.likeCount(p)}</span></button>
-        <button class="btn-s" id="share">9:16 카드</button></div>
+      <div class="acts"><button class="act${liked ? ' on' : ''}" id="like" aria-label="좋아요"><svg width="20" height="20" viewBox="0 0 24 24" fill="${liked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg><span id="lc">${store.likeCount(p)}</span></button>
+        <button class="act" id="share" aria-label="공유"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg>공유</button></div>
       <ul class="cm" id="cms">${cmHtml(p)}</ul>
     </div>
     <div class="foot" id="foot">${footHtml(p)}</div>`;
@@ -58,8 +59,8 @@ function render() {
 }
 function bind() {
   const p = cur;
-  $('#like', inner).onclick = () => { store.toggleLike(p.id); $('#like', inner).classList.toggle('on', store.isLiked(p.id)); $('#lc', inner).textContent = store.likeCount(p); };
-  const sh = $('#share', inner); if (sh) sh.onclick = () => openCard(p.kind === '지금' ? 'live' : 'story', p);
+  $('#like', inner).onclick = () => { store.toggleLike(p.id); $('#like', inner).classList.toggle('on', store.isLiked(p.id)); $('#like svg', inner).setAttribute('fill', store.isLiked(p.id) ? 'currentColor' : 'none'); $('#lc', inner).textContent = store.likeCount(p); };
+  const sh = $('#share', inner); if (sh) sh.onclick = () => shareMenu(p);
   $('#back', inner).onclick = () => closeSheet();
   $('#more', inner).onclick = (e) => { e.stopPropagation(); menu(); };
   $('#more-pins', inner)?.addEventListener('click', () => opts.onMorePins && opts.onMorePins());
@@ -85,16 +86,37 @@ function post(text) {
   $('#cms', inner).innerHTML = cmHtml(cur);
   $('#foot', inner).innerHTML = footHtml(cur); bind();
 }
+// 공유 글: "[동네명] "본문 앞 22~25자…"" + 줄바꿈 + 링크. 닉네임·번지는 넣지 않는다(동네명은 동 단위).
+const areaCache = new Map();
+function prefetchArea(p) { if (!areaCache.has(p.id)) areaCache.set(p.id, areaName(p.lat, p.lng).catch(() => '')); return areaCache.get(p.id); }
+export function clip(t) {
+  const s = String(t || '').replace(/\s+/g, ' ').trim();
+  if (s.length <= 25) return s;
+  let cut = 24; const sp = s.lastIndexOf(' ', 25); if (sp >= 22) cut = sp;
+  return s.slice(0, cut).trim() + '…';
+}
+export function shareText(p, area) {
+  const where = '[' + (area || '우리 동네') + ']';
+  if (p.kind === '지금') return where + ' 지금 방금 올라온 사진';
+  if (p.visibility === '친구만') return where + ' 친구에게만 열린 썰이에요';
+  const c = clip(p.story);
+  return c ? `${where} "${c}"` : where + ' 추억 썰이 올라왔어요';
+}
 async function shareLink(p) {
-  const url = shareUrl(p.id), touch = matchMedia('(pointer: coarse)').matches;
-  if (touch && navigator.share) { try { await navigator.share({ title: p.place, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
-  toast((await copyText(url)) ? '링크를 복사했어요' : '복사하지 못했어요');
+  const area = await Promise.race([prefetchArea(p), new Promise((r) => setTimeout(() => r(''), 1200))]);
+  const text = shareText(p, area) + '\n' + shareUrl(p.id), touch = matchMedia('(pointer: coarse)').matches;
+  if (touch && navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  toast((await copyText(text)) ? '글과 링크를 복사했어요' : '복사하지 못했어요');
+}
+function shareMenu(p) {
+  prefetchArea(p);
+  actionSheet([{ label: '링크 공유', onClick: () => shareLink(p) }, { label: '스토리 이미지', onClick: () => openCard(p.kind === '지금' ? 'live' : 'story', p) }], '공유');
 }
 function menu() {
   const p = cur, live = p.kind === '지금', mine = store.isMine(p);
-  const rows = [{ label: '링크 공유', onClick: () => shareLink(p) }];
+  const rows = [];
   if (mine) rows.push({ label: live ? '한 줄 수정' : '수정하기', onClick: () => edit(p) }, 'sep', { label: '삭제하기', danger: true, onClick: () => del(p) });
-  else rows.push('sep', store.reported(p.id) ? { label: '신고함', disabled: true } : { label: '신고하기', onClick: () => report(p) });
+  else rows.push(store.reported(p.id) ? { label: '신고함', disabled: true } : { label: '신고하기', onClick: () => report(p) });
   actionSheet(rows);
 }
 function report(p) {
