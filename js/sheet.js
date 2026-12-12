@@ -1,3 +1,4 @@
+import { normCat } from './cats.js';
 import { store } from './store.js';
 import { $, esc, ago, toast, copyText, draggable, shareUrl, passed, urgent, leftText } from './ui.js';
 import { pinSvg } from './pins.js';
@@ -14,7 +15,7 @@ export const sheetPin = () => cur;
 export function openSheet(pin, o = {}) {
   cur = pin; opts = o; el.classList.remove('full'); el.classList.toggle('live', pin.kind === '지금');
   render(); el.classList.add('open'); select(pin.id);
-  centerAt(pin.lat, pin.lng, pin.photo ? 0.2 : 0.3, o.zoom);
+  if (!o.keepView) centerAt(pin.lat, pin.lng, pin.photo ? 0.2 : 0.3, o.zoom);   // 방금 꽂은 핀은 지도를 다시 옮기지 않는다(keepView)
 }
 // 주기 읽기로 새 댓글이 왔을 때 열린 시트의 댓글 목록만 새로 그린다.
 export function refreshComments() { if (!cur) return; const ul = $('#cms', inner); if (ul) ul.innerHTML = cmHtml(cur); }
@@ -38,7 +39,7 @@ function render() {
   const p = cur, liked = store.isLiked(p.id);
   inner.innerHTML = `
     <div class="head"><div class="ttl"><h2>${esc(p.place)}</h2>
-      <div class="sub"><span class="tag">${p.kind === '지금' ? passed(p) : esc(p.emotion)}</span>${p.kind === '지금' && urgent(p) ? `<span class="tag hot">${leftText(p)}</span>` : ''}${tagHtml(p)}<span>${esc(p.nick || '익명')}${p.kind === '지금' ? '' : ' · ' + ago(p.createdAt)}</span></div></div>
+      <div class="sub"><span class="tag">${p.kind === '지금' ? passed(p) : esc(normCat(p.emotion))}</span>${p.kind === '지금' && urgent(p) ? `<span class="tag hot">${leftText(p)}</span>` : ''}${tagHtml(p)}<span>${esc(p.nick || '익명')}${p.kind === '지금' ? '' : ' · ' + ago(p.createdAt)}</span></div></div>
       <button class="more" id="more" aria-label="더보기">⋯</button></div>
     <div class="body">
       ${p.photo ? '<div class="photo" id="phbox"><div class="ld">사진 불러오는 중</div><img alt="" id="ph"><span class="exp glass" id="exp">펼치기</span></div>' : ''}

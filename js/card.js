@@ -1,11 +1,12 @@
 import { store } from './store.js';
 import { $, toast, copyText, shareUrl, passed } from './ui.js';
 import { BODY, GLYPHS } from './pins.js';
+import { normCat } from './cats.js';
 import { KOREA_VIEW } from './geo.js';
 
-const INK = '#25221E', PAPER = '#F2F0EA', ACC = '#FF5A36', SUB = '#6B655C', SOFT = '#E4E0D6';
+const INK = '#111317', PAPER = '#FFFFFF', ACC = '#FF2E5B', SUB = '#6B7280', SOFT = '#F4F5F7';
 const el = $('#cardview');
-el.innerHTML = '<div class="bar" style="color:#F2F0EA"><h2>공유 카드</h2><button id="cv-x" style="color:#F2F0EA">닫기</button></div><div class="pic" id="cv-pic"></div><div class="btns"><button class="sec" id="cv-save">저장</button><button class="big" id="cv-share">공유하기</button></div>';
+el.innerHTML = '<div class="bar" style="color:#F3F4F6"><h2>공유 카드</h2><button id="cv-x" style="color:#F3F4F6">닫기</button></div><div class="pic" id="cv-pic"></div><div class="btns"><button class="sec" id="cv-save">저장</button><button class="big" id="cv-share">공유하기</button></div>';
 let blob = null, link = '';
 $('#cv-x').onclick = () => { el.classList.remove('open'); };
 const inApp = () => /KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(inapp|DaumApps|Line\/|; wv\)|FB_IAB/i.test(navigator.userAgent);
@@ -18,19 +19,19 @@ $('#cv-share').onclick = async () => {
 };
 
 export async function openCard(kind, data) {
-  $('#cv-pic').innerHTML = '<span style="color:#F2F0EA">카드 만드는 중</span>'; blob = null; el.classList.add('open');
+  $('#cv-pic').innerHTML = '<span style="color:#F3F4F6">카드 만드는 중</span>'; blob = null; el.classList.add('open');
   link = kind === 'story' || kind === 'live' ? shareUrl(data.id) : location.origin + location.pathname;
   try {
     const c = kind === 'story' ? await storyCard(data) : kind === 'live' ? await liveCard(data) : await trailCard(data);
     blob = await new Promise((r) => c.toBlob(r, 'image/png'));
     const u = URL.createObjectURL(blob); $('#cv-pic').innerHTML = `<img alt="공유 카드 미리보기" src="${u}">`;
-  } catch { $('#cv-pic').innerHTML = '<span style="color:#F2F0EA">카드를 만들지 못했어요. 다시 눌러 주세요.</span>'; }
+  } catch { $('#cv-pic').innerHTML = '<span style="color:#F3F4F6">카드를 만들지 못했어요. 다시 눌러 주세요.</span>'; }
 }
 
 function drawPin(g, x, y, s, emotion) {
   g.save(); g.translate(x - 18 * s, y - 44 * s); g.scale(s, s);
   g.fillStyle = ACC; g.fill(new Path2D(BODY));
-  (GLYPHS[emotion] || []).forEach((e) => { const p = new Path2D(e.d);
+  (GLYPHS[normCat(emotion)] || []).forEach((e) => { const p = new Path2D(e.d);
     if (e.t === 'fill') { g.fillStyle = INK; g.fill(p); } else { g.strokeStyle = e.t === 'cut' ? ACC : INK; g.lineWidth = 1.9; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(p); } });
   g.restore();
 }
@@ -86,17 +87,17 @@ async function storyCard(p) {
   if (tag) { const gr = g.createLinearGradient(0, 690, 0, 830); gr.addColorStop(0, 'rgba(242,240,234,0)'); gr.addColorStop(1, PAPER); g.fillStyle = gr; g.fillRect(0, 690, 1080, 141); }
   drawPin(g, p.photo && tag ? 1000 : 540, p.photo && tag ? 810 : 550, p.photo && tag ? 2 : 3.2, p.emotion);
   g.fillStyle = INK; g.textBaseline = 'alphabetic'; g.font = `700 32px ${FONT}`;
-  g.fillText(lines(g, `${p.emotion} · ${p.place}`, 920, 1)[0], 80, 918);
+  g.fillText(lines(g, `${normCat(p.emotion)} · ${p.place}`, 920, 1)[0], 80, 918);
   g.font = `500 56px ${FONT}`; lines(g, story, 920, 4).forEach((l, i) => g.fillText(l, 80, 1030 + i * 87));
   footer(g); return c;
 }
 // 지금 카드: 지금 모드의 어두운 바탕 + 주황 하나, 사진이 주인공(4:5)
 async function liveCard(p) {
-  const D = '#1D1B18', T = '#F2F0EA', S = '#A39C90';
+  const D = '#0F1115', T = '#F3F4F6', S = '#9CA3AF';
   const c = document.createElement('canvas'); c.width = 1080; c.height = 1920; const g = c.getContext('2d');
   g.fillStyle = D; g.fillRect(0, 0, 1080, 1920); g.fillStyle = ACC; g.beginPath(); g.arc(540, 100, 14, 0, 7); g.fill();
   const X = 80, Y = 170, W = 920, H = 1150;
-  g.save(); g.beginPath(); g.roundRect(X, Y, W, H, 36); g.clip(); g.fillStyle = '#34302A'; g.fillRect(X, Y, W, H);
+  g.save(); g.beginPath(); g.roundRect(X, Y, W, H, 36); g.clip(); g.fillStyle = '#1A1D24'; g.fillRect(X, Y, W, H);
   const im = p.photo ? await loadImg(p.photo, /^https?:/.test(p.photo)) : null;
   if (im) { const k = Math.max(W / im.width, H / im.height); g.drawImage(im, X + (W - im.width * k) / 2, Y + (H - im.height * k) / 2, im.width * k, im.height * k); }
   g.restore();
@@ -108,7 +109,7 @@ async function liveCard(p) {
   g.fillStyle = S; g.font = `500 32px ${FONT}`; g.fillText((location.host + location.pathname).replace(/\/$/, '').slice(0, 30), 80, 1815);
   try {
     const q = qrcode(0, 'M'); q.addData(link); q.make(); const n = q.getModuleCount(), px = Math.floor(150 / n);
-    g.fillStyle = '#fff'; g.fillRect(826, 1680, 174, 174); g.fillStyle = '#1D1B18';
+    g.fillStyle = '#fff'; g.fillRect(826, 1680, 174, 174); g.fillStyle = '#0F1115';
     const ox = 838 + (150 - px * n) / 2, oy = 1692 + (150 - px * n) / 2;
     for (let r = 0; r < n; r++) for (let cc = 0; cc < n; cc++) if (q.isDark(r, cc)) g.fillRect(ox + cc * px, oy + r * px, px, px);
   } catch { /* QR 실패해도 카드는 나간다 */ }

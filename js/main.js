@@ -1,5 +1,6 @@
 import { config } from './config.js';
 import { store } from './store.js';
+import { setMe, myPos, recenter, watch, setFollow } from './me.js';
 import { $, toast, copyText } from './ui.js';
 import { EMOTIONS } from './pins.js';
 import { initMap, getMap, render, current, view, select, centerAt } from './map.js';
@@ -74,14 +75,15 @@ let invited = false, asked = false;
 function startCompose(kind) {
   if (invited && !asked && navigator.geolocation) {
     asked = true;
-    navigator.geolocation.getCurrentPosition((p) => getMap().setView([p.coords.latitude, p.coords.longitude], 16, { animate: false }), () => {}, { timeout: 4000, maximumAge: 60000 });
+    navigator.geolocation.getCurrentPosition((p) => { setMe(p.coords.latitude, p.coords.longitude, p.coords.accuracy); getMap().setView([p.coords.latitude, p.coords.longitude], 16, { animate: false }); watch(); }, () => {}, { timeout: 4000, maximumAge: 60000 });
   }
   closeAll(); hideChrome(true);
   const handlers = {
     onClose: () => hideChrome(false),
     onSaved: (pin) => {
-      const m = getMap(); m.setView([pin.lat, pin.lng], Math.max(m.getZoom(), 16), { animate: false });
-      setTimeout(() => { render({ dropId: pin.id }); updateHandle(); drawChips(); setTimeout(() => showPin(pin), 750); }, 60);
+      // 추억 썰은 꽂던 자리 그대로(지도를 다시 맞추지 않음). 지금은 흔든 자리로 한 번 맞춘다.
+      if (pin.kind === '지금') { const m = getMap(); m.setView([pin.lat, pin.lng], Math.max(m.getZoom(), 16), { animate: false }); }
+      setTimeout(() => { render({ dropId: pin.id }); updateHandle(); drawChips(); setTimeout(() => showPin(pin, { keepView: pin.kind !== '지금' }), 750); }, 60);
     },
   };
   kind === '지금' ? openLive(handlers) : openCompose(kind, handlers);
@@ -99,7 +101,7 @@ function locate({ force } = {}) {
   if (q.get('at')) { const [lat, lng] = q.get('at').split(',').map(Number); return done({ lat, lng }); }
   if (!navigator.geolocation) return fail();
   let over = false; const t = setTimeout(() => { over = true; fail(); }, 5000);
-  navigator.geolocation.getCurrentPosition((p) => { if (over) return; clearTimeout(t); done({ lat: p.coords.latitude, lng: p.coords.longitude }); }, () => { if (over) return; clearTimeout(t); fail(); }, { timeout: 5000, maximumAge: 60000 });
+  navigator.geolocation.getCurrentPosition((p) => { if (over) return; clearTimeout(t); setMe(p.coords.latitude, p.coords.longitude, p.coords.accuracy); done({ lat: p.coords.latitude, lng: p.coords.longitude }, p.coords.accuracy > 1000 ? 14 : 16); watch(); }, () => { if (over) return; clearTimeout(t); fail(); }, { timeout: 5000, maximumAge: 60000 });
 }
 function afterPlace(c) {
   if (!store.mockCenter()) store.seedMocks(c);
@@ -107,7 +109,7 @@ function afterPlace(c) {
   if (q.get('stress')) store.addStress(+q.get('stress'), c);
   drawScope(); drawChips(); render(); updateHandle();
 }
-$('#btn-locate').onclick = () => locate();
+$('#btn-locate').onclick = () => { if (myPos() && recenter()) { watch(); } else locate(); };
 // 지금 썰이 있는 동네: 2km 칸에 핀이 많은 순으로 3곳
 function hotAreas() {
   const g = new Map();
@@ -121,7 +123,7 @@ function route() {
   const m = decodeURIComponent(location.hash).match(/^#\/핀\/(.+)$/);
   if (!m) return false;
   const p = store.pin(m[1]);
-  invited = true;
+  invited = true; setFollow(false); // 초대 링크로 열면 핀에 머문다
   $('#locating').hidden = true;
   if (!p || store.isHidden(p) || (p.expiresAt && p.expiresAt < Date.now())) { $('#gone').classList.add('open'); return true; }
   $('#gone').classList.remove('open');
@@ -161,6 +163,8 @@ async function pollOnce() {
     if (ch.newComments.length) refreshComments();
   } catch (e) { /* 네트워크가 흔들리면 다음 번에 다시 읽는다 */ } finally { polling = false; }
 }
-if (store.remote) { setInterval(pollOnce, POLL_MS); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pollOnce(); }); }
+// 앞 요청이 끝난 뒤 4초 쉬고 다시 읽는다(느린 망에서 요청이 겹치지 않게). 시트가 열려 있어도 계속 읽는다.
+const pollLoop = async () => { await pollOnce(); setTimeout(pollLoop, POLL_MS); };
+if (store.remote) { setTimeout(pollLoop, POLL_MS); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pollOnce(); }); }
 window.__dss = { store, view, getMap, render, config };
 if (q.get('harness')) import('./harness.js');   // 시험 전용: tools/devices.html 이 쓴다

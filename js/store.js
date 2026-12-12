@@ -114,7 +114,7 @@ export const store = {
     if (store.hasMocks()) return;
     save('mockCenter', c);
     const M = (dx, dy) => [c.lat + dy / 111320, c.lng + dx / (111320 * Math.cos(c.lat * Math.PI / 180))];
-    const ph = (t, col) => 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="800" height="600" fill="${col}"/><text x="400" y="310" font-size="40" text-anchor="middle" fill="#25221E" font-family="sans-serif">${t}</text></svg>`);
+    const ph = (t, col) => 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="800" height="600" fill="${col}"/><text x="400" y="310" font-size="40" text-anchor="middle" fill="#111317" font-family="sans-serif">${t}</text></svg>`);
     const rows = [
       ['이 근처 벤치', '이별', -380, 120, '여기서 마지막으로 손잡고 걸었던 길. 지금은 혼자 지나가도 괜찮아졌다.', 6],
       ['정문 앞 골목', '썸', -210, -260, '이 골목 끝에서 답장 기다리다 배터리가 1%가 됐다. 그래도 걔는 왔다.', 3],
@@ -135,7 +135,7 @@ export const store = {
       const [lat, lng] = M(dx, dy);
       pins.push({ id: 'p_mock' + i, authorId: 'u_mock', nick: '동네주민', kind: '썰', expiresAt: null, source: '시험용',
         circle: me.code, place, emotion, lat, lng, story, likes: (i * 3) % 7,
-        photo: i === 2 ? ph('시험용 사진', '#D9D2C3') : i === 4 ? ph('시험용 사진', '#E6D9C5') : null,
+        photo: i === 2 ? ph('시험용 사진', '#D1D5DB') : i === 4 ? ph('시험용 사진', '#E5E7EB') : null,
         visibility: i === 5 || i === 9 ? '친구만' : '모두 공개', createdAt: Date.now() - h * 3600e3 });
     });
     comments.push({ id: 'm_mock0', pinId: 'p_mock0', authorId: 'u_mock1', nick: '느긋한참새', text: '그 길 나도 알아요. 괜찮아지는 날 와요.', createdAt: Date.now() - 3600e3 });
@@ -153,8 +153,8 @@ export const store = {
     if (remote && !store.offline) return;
     if (pins.some((p) => p.kind === '지금' && p.source === '시험용')) return;
     const M = (dx, dy) => [c.lat + dy / 111320, c.lng + dx / (111320 * Math.cos(c.lat * Math.PI / 180))];
-    const ph = (t, col) => 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800"><rect width="600" height="800" fill="${col}"/><text x="300" y="410" font-size="44" text-anchor="middle" fill="#25221E" font-family="sans-serif">${t}</text></svg>`);
-    const cols = ['#D9D2C3', '#E6D9C5', '#CBD5C0', '#D8C4B8', '#C9CED6', '#E3CFA8'];
+    const ph = (t, col) => 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800"><rect width="600" height="800" fill="${col}"/><text x="300" y="410" font-size="44" text-anchor="middle" fill="#111317" font-family="sans-serif">${t}</text></svg>`);
+    const cols = ['#D1D5DB', '#E5E7EB', '#CBD5C0', '#D8C4B8', '#C9CED6', '#E3CFA8'];
     [[-300, 150, '정문 앞 줄', 70], [120, 250, '붕어빵 트럭', 44], [-80, -200, '비 온 뒤 골목', 20], [260, -60, '옥상 노을', 9], [-420, -120, '도서관 불 켜짐', 2], [60, 40, '공사 가림막', 0.4]].forEach(([dx, dy, cap, hLeft], i) => {
       const [lat, lng] = M(dx, dy), exp = Date.now() + hLeft * 3600e3;
       pins.push({ id: 'p_live' + i, authorId: 'u_mock', nick: '동네주민', kind: '지금', expiresAt: exp, source: '시험용', circle: me.code, place: '지금 ' + (i + 1), emotion: null, lat, lng, story: cap, likes: 0,

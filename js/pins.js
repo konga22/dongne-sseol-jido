@@ -1,19 +1,21 @@
 import { store } from './store.js';
 import { passed, urgent, leftText, esc } from './ui.js';
 
-export const EMOTIONS = ['이별', '썸', '흑역사', '대학', '힐링'];
+import { CATS, normCat } from './cats.js';
+export const EMOTIONS = CATS;   // 지도 거르기 칩과 글쓰기 종류 칩이 같은 6개를 쓴다
 export const BODY = 'M18 43C18 43 3 27 3 16a15 15 0 0 1 30 0C33 27 18 43 18 43Z';
-// 핀 36x44 안에 그리는 모양. t: fill=글자색 채움, stroke=글자색 선, cut=포인트색 선(갈라진 자리). 화면 SVG와 9:16 카드 canvas가 같이 쓴다.
+// 핀 36x44 안에 그리는 모양. t: fill=먹색 채움, stroke=먹색 선, cut=포인트색 선. 화면 SVG와 9:16 카드 canvas가 같이 쓴다.
 export const GLYPHS = {
-  이별: [{ t: 'fill', d: 'M18 24.5C18 24.5 10 19 10 14.2A4.2 4.2 0 0 1 18 12.3A4.2 4.2 0 0 1 26 14.2C26 19 18 24.5 18 24.5Z' }, { t: 'cut', d: 'M18 11.5L16.2 15.5L19.6 17.5L17.4 22.5' }],
-  썸: [{ t: 'stroke', d: 'M12 16a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0' }, { t: 'stroke', d: 'M17 16a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0' }],
+  썰: [{ t: 'fill', d: 'M10.5 11.8Q10.5 9.6 12.7 9.6H23.3Q25.5 9.6 25.5 11.8V17.6Q25.5 19.8 23.3 19.8H17.8L13.2 23.6V19.8H12.7Q10.5 19.8 10.5 17.6Z' }],
+  꿀팁: [{ t: 'fill', d: 'M18 8.8a5.6 5.6 0 0 0-3.1 10.3V21H21.1V19.1A5.6 5.6 0 0 0 18 8.8Z' }, { t: 'stroke', d: 'M15.4 23.6H20.6' }],
   흑역사: [{ t: 'fill', d: 'M12.7 12.6a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0-2.8 0' }, { t: 'fill', d: 'M20.4 11.4a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0-2.8 0' }, { t: 'stroke', d: 'M11.5 18.5Q17.5 24.5 25 17.2' }],
-  대학: [{ t: 'fill', d: 'M18 9L28.5 14L18 19L7.5 14Z' }, { t: 'fill', d: 'M12.3 17.4V21.6Q18 25 23.7 21.6V17.4L18 20Z' }, { t: 'stroke', d: 'M27 15V21' }],
+  '설렘·이별': [{ t: 'fill', d: 'M18 24.5C18 24.5 10 19 10 14.2A4.2 4.2 0 0 1 18 12.3A4.2 4.2 0 0 1 26 14.2C26 19 18 24.5 18 24.5Z' }],
   힐링: [{ t: 'fill', d: 'M10.5 22.5C10.5 14 15.5 9.5 25.5 9.5C25.5 18.5 21 24 13.5 24Z' }, { t: 'cut', d: 'M12 23L21.5 13.5' }],
+  잡담: [{ t: 'stroke', d: 'M10.5 14.5Q13 11.2 15.5 14.5T20.5 14.5T25.5 14.5' }, { t: 'stroke', d: 'M10.5 20Q13 16.7 15.5 20T20.5 20T25.5 20' }],
 };
 export function pinSvg(emotion) {
-  const g = (GLYPHS[emotion] || []).map((e) => e.t === 'fill' ? `<path d="${e.d}" fill="var(--ink)"/>`
-    : `<path d="${e.d}" fill="none" stroke="${e.t === 'cut' ? 'var(--accent)' : 'var(--ink)'}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+  const g = (GLYPHS[normCat(emotion)] || []).map((e) => e.t === 'fill' ? `<path d="${e.d}" fill="var(--on-accent)"/>`
+    : `<path d="${e.d}" fill="none" stroke="${e.t === 'cut' ? 'var(--accent)' : 'var(--on-accent)'}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
   return `<svg width="36" height="44" viewBox="0 0 36 44" aria-hidden="true"><path d="${BODY}" fill="var(--accent)"/>${g}</svg>`;
 }
 export const pinHtml = (p, o = {}) => p.kind === '지금'
@@ -29,7 +31,7 @@ export function visiblePins({ mode = '썰', scope = '전체', emotions = [] } = 
     if (store.isHidden(p)) return false;
     if (scope === '친구') { if (p.visibility !== '친구만' || !circles.includes(p.circle)) return false; }
     else if (p.visibility === '친구만' && p.authorId !== store.me().id) return false;
-    if (emotions.length && !emotions.includes(p.emotion)) return false;
+    if (emotions.length && !emotions.includes(normCat(p.emotion))) return false;
     return true;
   });
 }
