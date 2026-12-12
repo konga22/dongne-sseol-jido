@@ -11,21 +11,29 @@
 [data-mode="썰"] {
   --bg: #FFFFFF;
   --ink: #111317;
-  --sub: #6B7280;
+  --sub: #626A78;
+  --danger: #B91C1C; --danger-btn: #B91C1C;
   --accent: #FF2E5B;
   --on-accent: #111317;      /* 포인트 위 글자: 먹색 5.1:1(흰 글자는 3.6:1이라 안 씀) */
   --glass: rgba(255, 255, 255, .86);
   --shadow: 0 2px 10px rgba(17, 19, 23, .12);
-  --soft: #F4F5F7;
+  --soft: #F4F5F7;           /* 카드·칩·입력칸 바탕 */
+  --chip: #E8EAEE;           /* 카드 위에 올라가는 작은 알약 */
+  --line: rgba(17, 19, 23, .12);
+  --pop: #FFFFFF;            /* 떠 있는 메뉴 바탕 */
 }
 /* 지금 모드: 바탕·글자만 어둡게. 포인트 색은 그대로다. */
 [data-mode="지금"] {
   --bg: #0F1115;
   --ink: #F3F4F6;
   --sub: #9CA3AF;
+  --danger: #F87171; --danger-btn: #DC2626;
   --accent: #FF2E5B;
   --on-accent: #111317;
   --glass: rgba(15, 17, 21, .82);
   --shadow: 0 2px 10px rgba(0, 0, 0, .45);
   --soft: #1A1D24;
+  --chip: #2A2F3A;
+  --line: rgba(243, 244, 246, .16);
+  --pop: #1A1D24;
 }

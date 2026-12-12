@@ -6,7 +6,7 @@ import { distM } from './geo.js';
 const el = $('#strip'), cards = $('.cards', el);
 let list = [], onPick = null, tm = null, idx = -1;
 draggable(el, $('.grab', el), { onClose: () => closeStrip() });
-const STEP = 300 + 29;
+const STEP = 300 + 12;
 
 const tag = (p) => p.source === '시험용' ? '<span class="tag test">시험용</span>' : p.source === '운영진' ? '<span class="tag team">운영진이 받은 사연</span>' : '';
 export function openStrip(pins, { startId, onOpenPin, onClose } = {}) {
