@@ -55,6 +55,8 @@ export const store = {
     return newPins.length || newComments.length || newReports.length ? { newPins, newComments, newReports } : null;
   },
   me: () => me,
+  // 친구 수: 서버가 켜져 있으면 서버의 친구 표, 아니면 이 기기에 들어온 초대 코드 수(내 코드 제외)
+  async friendCount() { if (remote && !store.offline) { try { return await remote.friendCount(); } catch { return null; } } return circles.filter((c) => c !== me.code).length; },
   // 익명이 아닐 때 핀에 쓰는 이름: 카카오에서 받은 이름, 없으면 앱 닉네임
   postName: () => (remote && remote.account().name) || me.nick || '동네주민',
   // 카카오 로그인(선택). 서버가 꺼져 있으면 쓸 수 없다.

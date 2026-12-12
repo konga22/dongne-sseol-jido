@@ -57,6 +57,11 @@ input, textarea { font: inherit; color: inherit; }
 #mode button.on { background: var(--ink); color: var(--bg); font-weight: 700; }
 #btn-find { position: absolute; left: 12px; top: 0; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; }
 #btn-fp { position: absolute; right: 12px; top: 0; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; }
+/* 내 정보 버튼: 로그인 전이면 '로그인' 알약, 뒤면 이름 첫 글자 동그라미. 모바일에서는 내 발자국 버튼 자리를 쓰고(발자국은 내 정보 안의 첫 줄) PC에서는 왼쪽 머리줄 오른쪽 끝. */
+#btn-me { position: absolute; z-index: 21; top: 12px; right: 12px; height: 40px; min-width: 40px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 700; color: var(--ink); display: grid; place-items: center; }
+#btn-me.in { width: 40px; padding: 0; background: var(--ink); color: var(--bg); font-size: 16px; }
+#btn-me .dotmark, #btn-fp .dotmark { position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+#btn-fp { display: none; }
 #btn-fp .dotmark { position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
 #chips { position: absolute; top: 48px; left: 0; right: 0; display: flex; gap: 6px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
 #chips::-webkit-scrollbar { display: none; }
@@ -198,6 +203,24 @@ textarea.inp { height: 84px; padding: 12px 16px; border-radius: 16px; resize: no
 .phrow label { cursor: pointer; }
 .err { margin: 0; font-size: 13px; color: var(--danger); }
 
+/* 내 정보 */
+#me .body { flex: 1; overflow-y: auto; padding: 4px 24px max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; }
+#me .who { display: flex; align-items: center; gap: 14px; padding: 8px 0 4px; }
+#me .av { flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--ink); color: var(--bg); display: grid; place-items: center; font-size: 24px; font-weight: 700; }
+#me .av.off { background: var(--soft); color: var(--sub); }
+#me .who b { display: block; font-size: 19px; font-weight: 700; }
+#me .who em { font-style: normal; font-size: 13px; color: var(--sub); }
+#me .hint { margin: 0; font-size: 14px; line-height: 1.5; color: var(--sub); }
+#me .row { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 8px; min-height: 48px; padding: 0; font-size: 15px; font-weight: 500; text-align: left; }
+#me .row em { font-style: normal; font-size: 13px; color: var(--sub); }
+#me .mh { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 0 2px; font-size: 13px; font-weight: 700; color: var(--sub); }
+#me .mh small { font-size: 13px; font-weight: 500; }
+#me .plist button { display: flex; width: 100%; justify-content: space-between; align-items: baseline; gap: 8px; padding: 10px 0; font-size: 15px; font-weight: 500; text-align: left; }
+#me .plist button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#me .plist button em { flex: none; font-style: normal; font-size: 12px; color: var(--sub); white-space: nowrap; }
+#me .empty { padding: 8px 0; font-size: 14px; color: var(--sub); }
+#me .out { align-self: flex-start; height: 44px; padding: 0; margin-top: 8px; font-size: 15px; font-weight: 700; color: var(--danger); }
+
 /* 전체 화면 패널: 찾기·발자국·카드·사라진 썰 */
 .full-panel { position: absolute; z-index: 60; inset: 0; background: var(--bg); display: flex; flex-direction: column; opacity: 0; pointer-events: none; transition: opacity .2s; }
 .full-panel.open { opacity: 1; pointer-events: auto; }
@@ -236,7 +259,7 @@ textarea.inp { height: 84px; padding: 12px 16px; border-radius: 16px; resize: no
 }
 
 /* 핀 꽂기 중에는 홈 위의 버튼을 숨긴다 */
-#phone.composing #topbar, #phone.composing #friendbar, #phone.composing #btn-plus, #phone.composing #handle, #phone.composing #btn-locate { display: none; }
+#phone.composing #topbar, #phone.composing #btn-me, #phone.composing #friendbar, #phone.composing #btn-plus, #phone.composing #handle, #phone.composing #btn-locate { display: none; }
 #handle[disabled] { color: var(--sub); }
 
 /* ---------- Gemini 1차 검토 반영 ---------- */
@@ -256,9 +279,6 @@ textarea.inp { height: 84px; padding: 12px 16px; border-radius: 16px; resize: no
 #fp .mine button { display: flex; width: 100%; justify-content: space-between; align-items: baseline; gap: 8px; padding: 10px 0; font-size: 15px; font-weight: 500; text-align: left; }
 #fp .mine button em { font-style: normal; font-size: 13px; color: var(--sub); white-space: nowrap; }
 #fp .big { margin-top: 4px; flex: none; }
-#fp .acct { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; font-size: 13px; color: var(--sub); }
-#fp .acct b { color: var(--ink); font-weight: 700; }
-#fp .acct button { flex: none; height: 40px; padding: 0 14px; border-radius: 999px; background: var(--soft); color: var(--ink); font-size: 14px; font-weight: 700; }
 #compose .panel { max-height: calc(100% - 64px); overflow-y: auto; }
 
 /* ---------- 지금 모드 ---------- */
@@ -344,6 +364,8 @@ textarea.inp { height: 84px; padding: 12px 16px; border-radius: 16px; resize: no
 
   /* 지도 위 부품은 지도 영역 가운데 기준 */
   #topbar { left: var(--side); }
+  #btn-fp { display: grid; }
+  #btn-me { top: 12px; right: auto; left: calc(var(--side) - 12px); transform: translateX(-100%); z-index: 62; }
   #btn-plus, #handle, #plusmenu, #friendbar, #tilewarn { left: var(--mapx); }
   #handle { display: none; }
   #btn-locate { left: calc(var(--side) + 16px); }

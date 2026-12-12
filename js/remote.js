@@ -101,7 +101,15 @@ export const remote = enabled ? {
     // 내 사용자 행이 없으면 만든다(닉네임은 처음 꽂을 때 정해지므로 임시값으로 먼저 만들고 setNick 때 고친다)
     const have = await rest(`dongne_users?id=eq.${id}&select=id,code,nick`);
     remote.profile = have[0] || null;
-    if (!have.length) await rest('dongne_users', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ id, nick: me.nick || '동네주민', code: me.code }) });
+    if (!have.length) {
+      // 이 기기에 남은 친구 코드가 이미 다른 사용자 것이면(세션이 사라진 뒤 새 익명으로 들어온 경우) 서버가 중복(409)으로 거절한다. 새 코드로 다시 만든다.
+      let code = me.code;
+      for (let i = 0; ; i++) {
+        try { await rest('dongne_users', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ id, nick: me.nick || '동네주민', code }) }); break; }
+        catch (e) { if (i >= 3 || e.message !== 'HTTP 409') throw e; code = Math.random().toString(36).slice(2, 10).toUpperCase(); }
+      }
+      if (code !== me.code) remote.profile = { id, code, nick: null };
+    }
     return id;
   },
   async pull() {
@@ -132,6 +140,7 @@ export const remote = enabled ? {
   },
   // 초대 코드 수락: 서버 함수만 친구 표에 양쪽 행을 넣는다(로그인한 사용자만)
   acceptInvite: (code) => rest('rpc/dongne_accept_invite', { method: 'POST', body: JSON.stringify({ p_code: code }) }),
+  async friendCount() { return (await rest(`dongne_friends?select=friend_id&user_id=eq.${session.user.id}`)).length; },
   async setNick(nick) { await rest(`dongne_users?id=eq.${session.user.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ nick }) }); },
   async uploadPhoto(dataUrl, id, suffix = '') {
     const blob = await (await fetch(dataUrl)).blob();

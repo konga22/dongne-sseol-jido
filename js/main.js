@@ -11,6 +11,7 @@ import { openFind, closeFind } from './find.js';
 import { distM, areaName } from './geo.js';
 import { openLive } from './live.js';
 import { openFootprint } from './footprint.js';
+import { openProfile, drawMeButton, whoName } from './profile.js';
 import { confirmBox } from './actions.js';
 import { needsLogin, askLogin, takeDraft, hasDraft } from './gate.js';
 
@@ -19,7 +20,7 @@ if (store.remote) { $('#locating').textContent = '서버에 연결하는 중'; $
 // 카카오 로그인에서 돌아온 결과를 사용자 말로 알린다(주소 정리는 remote.js 가 이미 했다)
 {
   const r = store.loginResult();
-  if (r.kind === 'ok') toast(r.intent === 'link' ? '카카오와 연결했어요. 다른 폰에서도 같은 카카오로 들어오면 내 핀이 보여요' : '카카오로 들어왔어요', 3600);
+  if (r.kind === 'ok') toast(`카카오로 로그인했어요 · ${whoName()}`, 3600);
   else if (r.kind === 'denied') toast('카카오 로그인을 취소했어요');
   else if (r.kind === 'exists') setTimeout(() => confirmBox({
     title: '이 카카오는 이미 쓰고 있어요', body: hasDraft() ? '그 계정으로 들어가면 이 폰에서 올린 핀은 보이지 않아요. 쓰던 글은 그대로 보관돼요. 계속할까요?' : '그 계정으로 들어가면 이 폰에서 올린 핀은 보이지 않아요. 계속할까요?', ok: '그 계정으로 들어가기', no: '그만두기',
@@ -34,7 +35,7 @@ if (q.get('c')) store.joinCircle(q.get('c'));
 
 /* ---------- 위쪽: 범위 알약 · 찾기 · 감정 칩 (따로 갈아 끼울 수 있는 부품) ---------- */
 const scopeEl = $('#scope'), chipsEl = $('#emos');
-function drawScope() { $('#btn-fp .dotmark').hidden = !(store.newCommentCount() > 0); scopeEl.innerHTML = ['전체', '친구'].map((s) => `<button data-s="${s}" class="sc ${view.scope === s ? 'on' : ''}">${s}</button>`).join(''); $('#friendbar').hidden = view.scope !== '친구'; }
+function drawScope() { $('#btn-fp .dotmark').hidden = !(store.newCommentCount() > 0); drawMeButton(); scopeEl.innerHTML = ['전체', '친구'].map((s) => `<button data-s="${s}" class="sc ${view.scope === s ? 'on' : ''}">${s}</button>`).join(''); $('#friendbar').hidden = view.scope !== '친구'; }
 function drawChips() {
   if (view.mode === '지금') {   // 지금 모드: 감정 칩 대신 핀이 있는 동네 칩(1탭 이동)
     const ar = hotAreas(); chipsEl._areas = ar;
@@ -48,7 +49,9 @@ scopeEl.onclick = (e) => {
   const b = e.target.closest('button'); if (!b) return;
   view.scope = b.dataset.s; drawScope(); closeAll(); render(); updateHandle();
 };
-$('#btn-fp').onclick = () => { closeAll(); openFootprint({ onClose: () => drawScope(), onOpenPin: (p) => { drawScope(); showPin(p); } }); };
+const openFp = () => { closeAll(); openFootprint({ onClose: () => drawScope(), onOpenPin: (p) => { drawScope(); showPin(p); } }); };
+$('#btn-fp').onclick = openFp;
+$('#btn-me').onclick = () => { closeAll(); openProfile({ onClose: () => drawScope(), onOpenPin: (p) => { drawScope(); showPin(p); }, onOpenFootprint: openFp }); };
 // 위쪽 토글: 추억 썰 ↔ 지금. 같은 지도에서 보이는 핀·색·칩·+ 버튼만 바뀐다. 추억 썰 쪽 코드는 이 토글을 안 거치면 그대로다.
 function drawMode() {
   document.documentElement.dataset.mode = view.mode;
