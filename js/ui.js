@@ -1,3 +1,4 @@
+import { config } from './config.js';
 export const $ = (s, r = document) => r.querySelector(s);
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -21,7 +22,10 @@ export function passed(p) {
 export const urgent = (p) => { const ms = (p.expiresAt || 0) - Date.now(); return ms > 0 && ms <= 6 * 3600e3; };
 export const leftText = (p) => { const ms = (p.expiresAt || 0) - Date.now(); return (ms >= 3600e3 ? Math.ceil(ms / 3600e3) + '시간' : Math.max(1, Math.ceil(ms / 60000)) + '분') + ' 남음'; };
 let tt;
-export function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
+export function toast(msg, ms = 2200) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), ms); }
+// 지금 사진은 현장에서 찍은 것만 받는다. 마우스 쓰는 PC에서는 카메라 대신 파일을 고르게 되므로 막고 폰에서 하라고 안내한다.
+export const canShoot = () => !(desk() && matchMedia('(pointer: fine)').matches) || new URLSearchParams(location.search).get('fakecam') === '1';
+export const SHOOT_MSG = '지금은 폰에서 찍어 올려요. 폰으로 같은 주소를 열어 주세요';
 export async function copyText(s) {
   try { await navigator.clipboard.writeText(s); return true; } catch {
     const a = document.createElement('textarea'); a.value = s; document.body.appendChild(a); a.select();
@@ -40,4 +44,9 @@ export function draggable(panel, grab, { onClose, onExpand }) {
   };
   grab.addEventListener('pointerup', end); grab.addEventListener('pointercancel', end);
 }
-export const shareUrl = (id) => `${location.origin}${location.pathname}#/핀/${id}`;
+// 공개 주소로 열려 있을 때(새 주소나 예전 pages.dev 주소)는 공유 링크를 새 주소로 만든다. localhost 같은 시험 주소에서는 지금 주소 그대로.
+const prod = () => config.appHosts.includes(location.hostname);
+export const appBase = () => (prod() ? config.APP_URL + '/' : location.origin + location.pathname);
+export const appLabel = () => (prod() ? config.APP_LABEL : (location.host + location.pathname).replace(/\/$/, '').slice(0, 30));
+export const shareUrl = (id) => `${appBase()}#/핀/${id}`;
+export const desk = () => matchMedia('(min-width: 1024px)').matches;

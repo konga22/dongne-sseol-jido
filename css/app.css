@@ -287,3 +287,75 @@ textarea.inp { height: 84px; padding: 12px 16px; border-radius: 16px; resize: no
 @keyframes mepulse { 0% { box-shadow: 0 1px 6px rgba(17, 19, 23, .45), 0 0 0 0 rgba(17, 19, 23, .35); } 70%, 100% { box-shadow: 0 1px 6px rgba(17, 19, 23, .45), 0 0 0 18px rgba(17, 19, 23, 0); } }
 @media (prefers-reduced-motion: reduce) { .me-dot i { animation: none; } }
 .lv-priv { margin: 0; text-align: center; font-size: 12px; color: rgba(243, 244, 246, .65); }
+
+/* =====================================================================
+   PC 화면(폭 1024 이상): 왼쪽 400px 패널(목록·상세·꽂기·찾기·발자국) + 오른쪽 넓은 지도.
+   폰(768 미만)과 태블릿은 위의 폰 화면 그대로. 색·간격은 토큰만 쓴다.
+   ===================================================================== */
+#deskbar, #sheet .back, .leaflet-control-zoom { display: none; }
+@media (min-width: 1024px) {
+  #stage { --side: 400px; --mapx: calc(var(--side) + (100% - var(--side)) / 2); }
+  #phone { width: 100vw; height: 100dvh; border-radius: 0; box-shadow: none; }
+  #map { left: var(--side); }
+  .leaflet-control-zoom { display: block; border: 0 !important; box-shadow: var(--shadow) !important; border-radius: 12px; overflow: hidden; }
+  .leaflet-control-zoom a { background: var(--glass); color: var(--ink); border: 0; width: 40px; height: 40px; line-height: 40px; font-size: 20px; backdrop-filter: blur(16px); }
+  .leaflet-control-zoom a + a { border-top: 1px solid var(--line); }
+  .leaflet-bottom.leaflet-right { margin-bottom: 8px; }
+  .leaflet-tooltip.tip { background: var(--pop); color: var(--ink); border: 0; border-radius: 12px; box-shadow: var(--shadow); padding: 8px 12px; font: 400 13px/1.45 var(--font); width: max-content; min-width: 120px; max-width: 240px; white-space: normal; }
+  .leaflet-tooltip.tip b { display: block; font-size: 14px; font-weight: 700; }
+  .leaflet-tooltip-top.tip::before { border-top-color: var(--pop); }
+
+  /* 왼쪽 열: 머리 + 목록 */
+  #deskbar { display: flex; align-items: baseline; gap: 10px; position: absolute; z-index: 41; left: 0; top: 0; width: var(--side); height: 64px; padding: 18px 20px 0; background: var(--bg); }
+  #deskbar .wm { font-size: 28px; font-weight: 800; color: var(--accent); line-height: 1; }
+  #deskbar .tagline { font-size: 13px; color: var(--sub); flex: 1; }
+  #deskcap { display: none; }
+  #strip { left: 0; right: auto; top: 64px; bottom: 0; width: var(--side); height: auto; max-height: none; border-radius: 0; transform: none !important; visibility: visible !important; box-shadow: 1px 0 0 var(--line); z-index: 40; display: flex; }
+  #strip .grab { display: none; }
+  #strip .cards { flex-direction: column; padding: 4px 16px 16px; overflow-x: hidden; overflow-y: auto; scroll-snap-type: none; gap: 10px; scrollbar-width: thin; }
+  #strip .card { width: auto; flex: none; cursor: pointer; transition: box-shadow .15s; }
+  #strip .card:hover { box-shadow: inset 0 0 0 2px var(--accent); }
+  #strip .empty { margin: 24px 8px; font-size: 14px; line-height: 1.6; color: var(--sub); }
+  .lv-card { height: 160px; }
+
+  /* 상세는 목록 자리에 덮는다 */
+  #sheet { left: 0; right: auto; top: 0; bottom: 0; width: var(--side); height: auto; max-height: none; border-radius: 0; box-shadow: 1px 0 0 var(--line); z-index: 45; transform: none; transition: opacity .15s; }
+  #sheet:not(.open) { visibility: hidden; opacity: 0; transition: opacity .15s, visibility 0s .15s; }
+  #sheet .grab { display: none; }
+  #sheet .back { display: flex; align-items: center; gap: 4px; height: 56px; padding: 0 16px; font-size: 14px; font-weight: 700; color: var(--sub); flex: none; }
+  #sheet .back:hover { color: var(--ink); }
+  #sheet .photo, #sheet.live .photo { aspect-ratio: 4 / 3; max-height: 42vh; }
+  #sheet.live .photo { aspect-ratio: 4 / 5; max-height: 52vh; }
+  #sheet .photo.orig { max-height: none !important; aspect-ratio: auto; }
+  #sheet .foot { padding-bottom: 12px; }
+
+  /* 지도 위 부품은 지도 영역 가운데 기준 */
+  #topbar { left: var(--side); }
+  #btn-plus, #handle, #plusmenu, #friendbar, #tilewarn { left: var(--mapx); }
+  #handle { display: none; }
+  #btn-locate { left: calc(var(--side) + 16px); }
+  #btn-plus[hidden], #btn-locate[hidden] { display: block !important; }
+  #toast { left: var(--mapx); bottom: 96px; }
+  #phone.composing #deskbar, #phone.composing #strip, #phone.composing #sheet { display: none; }
+
+  /* 꽂기·수정: 왼쪽 열을 쓴다. 지도 가운데에 핀이 서 있다. */
+  #compose { left: var(--side); }
+  #compose .panel { left: calc(var(--side) * -1); right: auto; top: 0; bottom: 0; width: var(--side); max-height: none; border-radius: 0; box-shadow: 1px 0 0 var(--line); }
+  #compose .inner { padding: 24px 20px 24px; align-content: start; }
+  #compose .close { left: 16px; top: 16px; }
+  #compose .panel + .close, #compose #c-x { z-index: 2; }
+
+  /* 찾기·발자국·사라진 썰: 왼쪽 열 전체 */
+  .full-panel:not(#cardview) { right: auto; width: var(--side); box-shadow: 1px 0 0 var(--line); z-index: 60; }
+  #fp .mapbox { height: 38%; }
+
+  /* 9:16 카드: 가운데 창 */
+  #cardview { inset: auto; left: 50%; top: 50%; width: 460px; height: min(900px, calc(100% - 48px)); transform: translate(-50%, -50%); border-radius: 24px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .5); z-index: 70; overflow: hidden; }
+
+  /* …액션시트·삭제 창: 가운데 */
+  .as { left: 50%; right: auto; bottom: auto; top: 50%; width: 360px; padding: 0; transform: translate(-50%, -48%); }
+  #ovl.on .as { transform: translate(-50%, -50%); }
+  .dlg { left: 50%; right: auto; width: 380px; transform: translate(-50%, -50%); }
+  .as-row:hover, .as-cancel:hover { background: var(--soft); }
+  .btn-s:hover, .glass:is(button):hover { filter: brightness(.97); }
+}

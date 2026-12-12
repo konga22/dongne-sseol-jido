@@ -40,6 +40,7 @@ function cmHtml(p) {
 function render() {
   const p = cur, liked = store.isLiked(p.id);
   inner.innerHTML = `
+    <button class="back" id="back"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg>목록으로</button>
     <div class="head"><div class="ttl"><h2>${esc(p.place)}</h2>
       <div class="sub"><span class="tag">${p.kind === '지금' ? passed(p) : esc(normCat(p.emotion))}</span>${p.kind === '지금' && urgent(p) ? `<span class="tag hot">${leftText(p)}</span>` : ''}${tagHtml(p)}<span>${esc(p.nick || '익명')}${p.kind === '지금' ? '' : ' · ' + ago(p.createdAt)}${p.editedAt ? ' <span class="edited">· 수정됨</span>' : ''}</span></div></div>
       <button class="more" id="more" aria-label="더보기">⋯</button></div>
@@ -59,6 +60,7 @@ function bind() {
   const p = cur;
   $('#like', inner).onclick = () => { store.toggleLike(p.id); $('#like', inner).classList.toggle('on', store.isLiked(p.id)); $('#lc', inner).textContent = store.likeCount(p); };
   const sh = $('#share', inner); if (sh) sh.onclick = () => openCard(p.kind === '지금' ? 'live' : 'story', p);
+  $('#back', inner).onclick = () => closeSheet();
   $('#more', inner).onclick = (e) => { e.stopPropagation(); menu(); };
   $('#more-pins', inner)?.addEventListener('click', () => opts.onMorePins && opts.onMorePins());
   const f = $('#cmf', inner);

@@ -1,5 +1,5 @@
 import { store } from './store.js';
-import { $, esc, toast } from './ui.js';
+import { $, esc, toast, canShoot, SHOOT_MSG } from './ui.js';
 import { BODY, pinSvg } from './pins.js';
 import { CATS, DEFAULT_CAT, guessCat, normCat } from './cats.js';
 import { getMap, centerAt } from './map.js';
@@ -46,6 +46,7 @@ export function openEdit(pin, o, draft) {
     };
     if (rm) rm.onclick = () => { st.photo = null; drawPhoto(); };
     if (rt) rt.onclick = () => {
+      if (!canShoot()) return toast(SHOOT_MSG, 3600);
       const d = { story: $('#c-story').value, emotion: st.emotion, photo: st.photo }; st = null;
       import('./live.js').then((m) => m.openLive({ retake: true,
         onShot: (img) => openEdit(pin, cb, { ...d, photo: img }),

@@ -1,11 +1,11 @@
 import { config } from './config.js';
 import { store } from './store.js';
 import { setMe, myPos, recenter, watch, setFollow } from './me.js';
-import { $, toast, copyText } from './ui.js';
+import { $, toast, copyText, appBase, desk, canShoot, SHOOT_MSG } from './ui.js';
 import { EMOTIONS } from './pins.js';
 import { initMap, getMap, render, current, view, select, centerAt } from './map.js';
 import { openSheet, closeSheet, sheetPin, refreshComments } from './sheet.js';
-import { openStrip, closeStrip } from './strip.js';
+import { openStrip, closeStrip, fillList } from './strip.js';
 import { openCompose, composing } from './compose.js';
 import { openFind } from './find.js';
 import { distM, areaName } from './geo.js';
@@ -40,7 +40,7 @@ $('#btn-fp').onclick = () => { closeAll(); openFootprint({ onClose: () => drawSc
 function drawMode() {
   document.documentElement.dataset.mode = view.mode;
   [...$('#mode').children].forEach((b) => b.classList.toggle('on', b.dataset.m === view.mode));
-  $('#btn-plus').innerHTML = view.mode === '지금' ? '+ 지금 여기 찍기<small>72시간 뒤 사라져요</small>' : '+ 여기에 썰 꽂기';
+  $('#btn-plus').innerHTML = view.mode === '지금' ? `+ 지금 여기 찍기<small>${canShoot() ? '72시간 뒤 사라져요' : '폰에서 찍어 올려요'}</small>` : '+ 여기에 썰 꽂기';
 }
 $('#mode').onclick = (e) => {
   const b = e.target.closest('button'); if (!b || b.dataset.m === view.mode) return;
@@ -54,7 +54,7 @@ chipsEl.onclick = (e) => {
   drawChips(); closeAll(); render(); updateHandle();
 };
 $('#friendbar').textContent = '내 친구 지도 초대 링크 복사';
-$('#friendbar').onclick = async () => toast((await copyText(`${location.origin}${location.pathname}?c=${store.me().code}`)) ? '친구 초대 링크를 복사했어요' : '복사하지 못했어요');
+$('#friendbar').onclick = async () => toast((await copyText(`${appBase()}?c=${store.me().code}`)) ? '친구 초대 링크를 복사했어요' : '복사하지 못했어요');
 
 /* ---------- 아래쪽: 손잡이 칩과 + 버튼 ---------- */
 function inView() { const b = getMap().getBounds(); return current().filter((p) => b.contains([p.lat, p.lng])); }
@@ -62,6 +62,7 @@ function updateHandle() {
   const n = inView().length, h = $('#handle');
   h.textContent = view.mode === '지금' ? (n ? `주변 지금 ${n}곳 보기` : view.scope === '친구' ? '아직 친구 지금이 없어요' : '이 동네 첫 지금을 찍어 보세요') : n ? `주변 썰 ${n}개 보기` : view.scope === '친구' ? '아직 친구 썰이 없어요' : '이 동네 첫 썰을 꽂아 보세요';
   h.disabled = !n;
+  if (desk()) fillList(inView(), { onOpenPin: (p) => { closeStrip(true); showPin(p); } });
 }
 $('#handle').onclick = () => {
   closeSheet(true);
@@ -73,6 +74,7 @@ $('#btn-plus').onclick = () => startCompose(view.mode === '지금' ? '지금' : 
 // 초대 링크로 들어온 사람은 `+`를 눌렀을 때 처음으로 위치를 묻는다(거부해도 지금 보던 자리에서 꽂는다).
 let invited = false, asked = false;
 function startCompose(kind) {
+  if (kind === '지금' && !canShoot()) return toast(SHOOT_MSG, 3600);
   if (invited && !asked && navigator.geolocation) {
     asked = true;
     navigator.geolocation.getCurrentPosition((p) => { setMe(p.coords.latitude, p.coords.longitude, p.coords.accuracy); getMap().setView([p.coords.latitude, p.coords.longitude], 16, { animate: false }); watch(); }, () => {}, { timeout: 4000, maximumAge: 60000 });
@@ -149,6 +151,15 @@ initMap({
   onMove: updateHandle,
 });
 getMap().on('click', () => { if (composing()) return; closeAll(); });
+matchMedia('(min-width: 1024px)').addEventListener('change', () => { getMap().invalidateSize(); updateHandle(); drawMode(); });
+/* PC: Esc로 한 겹씩 닫는다 */
+addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const ov = $('#ovl'); if (ov) return ov.querySelector('.ovl-dim').click();
+  const fp = document.querySelector('.full-panel.open'); if (fp) return fp.querySelector('.bar button')?.click();
+  if (composing()) return $('#c-x')?.click();
+  if (sheetPin()) return closeSheet();
+});
 drawMode(); drawScope(); drawChips();
 if (!route()) { if (store.mockCenter() && !q.get('at')) { /* 이미 와 본 사람도 열자마자 현재 위치를 다시 묻는다 */ } locate(); }
 /* ---------- 주기 읽기: 화면이 보일 때만 4초마다 새로 생긴 핀·댓글·신고만 받아 온다(다른 폰의 핀이 5초 안에 뜬다) ---------- */
