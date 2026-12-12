@@ -78,6 +78,7 @@ export function openEdit(pin, o, draft) {
 }
 function close(cancel) {
   st && st.unstick && st.unstick();
+  st && st.unwatch && st.unwatch();
   root.hidden = true; root.innerHTML = ''; $('#phone').classList.remove('composing'); st = null;
   cb && cb.onClose && cb.onClose(cancel);
 }
@@ -86,10 +87,16 @@ const panel = () => $('#c-panel');
 function step1() {
   panel().innerHTML = `<div class="inner"><h3>핀을 꽂을 자리에 지도를 맞춰 주세요</h3>
     <p class="note">지도를 움직여 가운데 핀을 꽂을 곳에 맞춰요</p><button class="big" id="c-go">여기로 정하기</button></div>`;
+  // 가운데 핀이 한국 밖이면 그 순간 버튼을 흐리게 막고 이유를 보인다(서버도 한국 밖은 거절한다)
+  const m = getMap(), note = panel().querySelector('.note'), go = $('#c-go'), ok = note.textContent;
+  const check = () => { const c = m.getCenter(), inside = store.inKorea(c.lat, c.lng); go.disabled = !inside; note.textContent = inside ? ok : '한국 안에서만 꽂을 수 있어요'; note.classList.toggle('warn', !inside); };
+  m.on('move', check); st.unwatch = () => m.off('move', check); check();
   $('#c-go').onclick = () => {
+    if (go.disabled) return;
     const c = getMap().getCenter();
     st.J = { lat: c.lat, lng: c.lng };               // 추억 썰은 고른 자리 그대로 저장한다(장소가 내용이다)
     reverseName(st.J.lat, st.J.lng).then((n) => { st.place = n; const i = $('#c-place'); if (i && !st.placeEdited) i.value = n; });
+    st.unwatch && st.unwatch(); st.unwatch = null;
     stick(); centerAt(st.J.lat, st.J.lng, 0.3);        // 핀은 고른 자리(지도 좌표)에 붙어 지도와 함께 움직인다
     step3();
   };
@@ -98,7 +105,7 @@ function step1() {
 function stick() {
   const m = getMap(), el = $('#cpin');
   const put = () => { if (!st || !st.J) return; const p = m.latLngToContainerPoint([st.J.lat, st.J.lng]); el.style.transition = 'none'; el.style.top = p.y + 'px'; el.style.left = p.x + 'px'; };
-  put(); m.on('move zoom', put); st.unstick = () => m.off('move zoom', put);
+  put(); m.on('move zoom moveend', put); st.unstick = () => m.off('move zoom moveend', put);   // moveend: 카카오는 멈춘 뒤 한 번 더 맞춘다
 }
 function step3() {
   st.step = 3;

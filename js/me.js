@@ -1,4 +1,4 @@
-// 내 위치 점: 핀과 다른 모양(흰 테두리 동그라미 + 옅은 정확도 원). 핀 아래 층(pane)에 그려 핀·시트를 가리지 않는다.
+// 내 위치 점: 핀과 다른 모양(흰 테두리 동그라미 + 옅은 정확도 원). 핀 아래 층에 그려 핀·시트를 가리지 않는다.
 import { getMap } from './map.js';
 
 const BAD = 1000, STILL = 150; // 정확도 150m 넘으면 자동 이동 멈춤(점·원만 갱신) // 정확도가 이보다 나쁘면 점은 안 그리고 원만 그린다
@@ -7,7 +7,6 @@ let dot = null, ring = null, wid = null, follow = true, last = null, bound = fal
 
 function layers() {
   const m = getMap();
-  if (!m.getPane('mepane')) { m.createPane('mepane').style.zIndex = 590; m.getPane('mepane').style.pointerEvents = 'none'; }
   if (!bound) {
     bound = true;
     m.on('dragstart zoomstart', (e) => { if (e.type === 'dragstart') follow = false; });
@@ -18,13 +17,12 @@ function layers() {
 
 export function setMe(lat, lng, acc) {
   const m = layers(); last = { lat, lng, acc };
-  const ll = [lat, lng];
-  if (!ring) ring = L.circle(ll, { radius: acc || 30, pane: 'mepane', interactive: false, stroke: false, fillColor: '#111317', fillOpacity: 0.10 }).addTo(m);
-  else ring.setLatLng(ll).setRadius(acc || 30);
+  if (!ring) ring = m.addCircle({ lat, lng, radius: acc || 30, color: '#111317', opacity: 0.10, group: 'me' });
+  else ring.set(lat, lng, acc || 30);
   const bad = acc > BAD;
   if (bad) { if (dot) { dot.remove(); dot = null; } return; }
-  if (!dot) dot = L.marker(ll, { pane: 'mepane', interactive: false, keyboard: false, icon: L.divIcon({ className: 'me-dot', html: '<i></i>', iconSize: [22, 22], iconAnchor: [11, 11] }) }).addTo(m);
-  else dot.setLatLng(ll);
+  if (!dot) dot = m.addOverlay({ lat, lng, html: '<div class="me-dot"><i></i></div>', w: 22, h: 22, ax: 11, ay: 11, z: 1, group: 'me' });
+  else dot.setLatLng(lat, lng);
 }
 export const setFollow = (on) => { follow = on; };
 export const myPos = () => last;

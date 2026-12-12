@@ -3,7 +3,7 @@ import { store } from './store.js';
 import { setMe, myPos, recenter, watch, setFollow } from './me.js';
 import { $, toast, copyText, appBase, appLabel, desk, canShoot, SHOOT_MSG } from './ui.js';
 import { EMOTIONS } from './pins.js';
-import { initMap, getMap, render, current, view, select, centerAt } from './map.js';
+import { initMap, getMap, render, current, view, select, centerAt, shield } from './map.js';
 import { openSheet, closeSheet, sheetPin, refreshComments } from './sheet.js';
 import { openStrip, closeStrip, fillList } from './strip.js';
 import { openCompose, composing } from './compose.js';
@@ -176,13 +176,13 @@ $('#gone-go').onclick = () => {
 addEventListener('hashchange', () => { if (!route()) closeAll(); });
 
 /* ---------- 시작 ---------- */
-initMap({
+await initMap({
   onPin: (p) => { if (composing()) return; showPin(p); },
   onBadge: (pins) => { if (composing()) return; closeSheet(true); openStrip(pins, { onOpenPin: (p) => { closeStrip(true); showPin(p); }, onClose: () => hideChrome(false) }) && hideChrome(true); },
   onMove: updateHandle,
 });
-// 지도 위에 얹은 버튼·칩 줄·시트에서 시작한 터치·누름이 지도(Leaflet)로 새어 지도가 같이 움직이지 않게 막는다.
-['#topbar', '#btn-me', '#friendbar', '#btn-locate', '#btn-plus', '#handle', '#strip', '#sheet', '#tilewarn'].forEach((q) => { const e = $(q); if (e) { L.DomEvent.disableClickPropagation(e); L.DomEvent.disableScrollPropagation(e); } });
+// 지도 위에 얹은 버튼·칩 줄·시트에서 시작한 터치·누름이 지도로 새어 지도가 같이 움직이지 않게 막는다.
+['#topbar', '#btn-me', '#friendbar', '#btn-locate', '#btn-plus', '#handle', '#strip', '#sheet', '#tilewarn'].forEach((q) => { const e = $(q); if (e) shield(e); });
 getMap().on('click', () => { if (composing()) return; closeAll(); });
 matchMedia('(min-width: 1024px)').addEventListener('change', () => { getMap().invalidateSize(); updateHandle(); drawMode(); });
 /* PC: Esc로 한 겹씩 닫는다 */

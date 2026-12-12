@@ -5,6 +5,9 @@ export const config = {
   searchUrl: 'https://nominatim.openstreetmap.org',
   koreaGeoUrl: 'vendor/kostat/skorea_municipalities_geo_simple.json',
   maxZoom: 17,
+  // 지도: 'kakao'(기본) | 'leaflet'(OSM 타일). 카카오 JavaScript 키는 공개 키(도메인 제한)라 저장소에 둬도 된다. 등록 도메인 밖에서는 자동으로 leaflet으로 간다.
+  mapEngine: 'kakao',
+  kakaoKey: '1a773572e07f68a59e0d4a9518692745',
   // 실제 공개 주소(한글 주소 얍.kro.kr의 퓨니코드). 공유 링크·9:16 카드 QR·주소 글자에 쓴다. 시험 서버(localhost)에서는 쓰지 않는다.
   APP_URL: 'https://xn--kg5b.kro.kr',
   APP_LABEL: '얍.kro.kr',

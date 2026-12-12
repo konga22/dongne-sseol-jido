@@ -1,0 +1,118 @@
+// 카카오맵 어댑터: 카카오 지도 SDK를 앱이 쓰는 지도 함수 몇 개로만 감싼다. 나머지 코드는 카카오를 모른다.
+// 줌은 Leaflet과 같은 숫자(클수록 확대)로 주고받고 여기서만 카카오 레벨(작을수록 확대)로 바꾼다: 줌 = 20 - 레벨 (실측: 레벨4 ≈ 줌16, 레벨3 ≈ 줌17).
+// 나중에 CARTO·Mapbox를 얹을 때는 같은 함수 모양(map-leaflet.js 참고)으로 어댑터 파일 하나만 더 만들면 된다.
+const BASE = 20;
+const z2l = (z) => Math.max(1, Math.min(14, Math.round(BASE - z)));
+const l2z = (l) => BASE - l;
+
+let sdk = null;
+export function loadKakao(key, ms = 8000) {
+  if (sdk) return sdk;
+  sdk = new Promise((res, rej) => {
+    if (window.kakao && window.kakao.maps && window.kakao.maps.Map) { res(window.kakao.maps); return; }
+    const s = document.createElement('script');
+    const t = setTimeout(() => rej(new Error('kakao sdk timeout')), ms);
+    s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(key)}&autoload=false`;
+    s.onerror = () => { clearTimeout(t); rej(new Error('kakao sdk load failed')); };
+    s.onload = () => { try { window.kakao.maps.load(() => { clearTimeout(t); res(window.kakao.maps); }); } catch (e) { clearTimeout(t); rej(e); } };
+    document.head.appendChild(s);
+  });
+  sdk.catch(() => { sdk = null; });
+  return sdk;
+}
+
+// 앱이 쓰는 이벤트 이름(Leaflet 식)을 카카오 이벤트로 바꾼다. moveend·zoomend는 지도가 멈춘 뒤의 idle 하나로 합친다.
+const EV = { move: 'center_changed', zoom: 'zoom_changed', moveend: 'idle', zoomend: 'idle', click: 'click', dragstart: 'dragstart', zoomstart: 'zoom_start' };
+
+export async function createKakaoMap(el, { key, center, zoom, minZoom, maxZoom, onFail }) {
+  const K = await loadKakao(key);
+  const ll = (lat, lng) => new K.LatLng(lat, lng);
+  const kmap = new K.Map(el, { center: ll(center[0], center[1]), level: z2l(zoom) });
+  kmap.setMaxLevel(z2l(minZoom)); kmap.setMinLevel(z2l(maxZoom));
+  const groups = new Map();                              // 이름 → 올려 둔 것(핀·점) 목록
+  const regs = [];
+
+  const api = {
+    engine: 'kakao',
+    raw: kmap,
+    getCenter() { const c = kmap.getCenter(); return { lat: c.getLat(), lng: c.getLng() }; },
+    getZoom() { return l2z(kmap.getLevel()); },
+    getSize() { return { x: el.clientWidth, y: el.clientHeight }; },
+    latLngToContainerPoint(a) { const p = kmap.getProjection().containerPointFromCoords(ll(a[0], a[1])); return { x: p.x, y: p.y }; },
+    getBounds() {
+      const b = kmap.getBounds(), sw = b.getSouthWest(), ne = b.getNorthEast();
+      const mk = (s, w, n, e) => ({ contains: (a) => a[0] >= s && a[0] <= n && a[1] >= w && a[1] <= e, pad: (r) => mk(s - (n - s) * r, w - (e - w) * r, n + (n - s) * r, e + (e - w) * r) });
+      return mk(sw.getLat(), sw.getLng(), ne.getLat(), ne.getLng());
+    },
+    setView(a, z, o = {}) {
+      const animate = o.animate !== false, want = z == null ? kmap.getLevel() : z2l(z);
+      if (animate && want === kmap.getLevel()) { kmap.panTo(ll(a[0], a[1])); return api; }
+      kmap.setCenter(ll(a[0], a[1]));
+      if (want !== kmap.getLevel()) kmap.setLevel(want, animate ? { animate: true } : undefined);
+      return api;
+    },
+    panTo(a, o = {}) { o.animate === false ? kmap.setCenter(ll(a[0], a[1])) : kmap.panTo(ll(a[0], a[1])); return api; },
+    // (lat,lng) 점이 화면 높이의 yFrac 자리에 오게 한다(시트·카드 띠가 올라와도 핀이 안 가려지게)
+    offsetView(lat, lng, yFrac, z, animate) {
+      const want = z == null ? kmap.getLevel() : z2l(z);
+      kmap.setCenter(ll(lat, lng)); if (want !== kmap.getLevel()) kmap.setLevel(want);
+      const h = el.clientHeight, w = el.clientWidth;
+      const c = kmap.getProjection().coordsFromContainerPoint(new K.Point(w / 2, h / 2 + h * (0.5 - yFrac)));
+      animate ? kmap.panTo(c) : kmap.setCenter(c);
+    },
+    // 점 여러 개가 다 보이게(maxZoom 넘게 확대하지 않음)
+    fitLatLngs(list, { maxZoom = 17, padPx = 70 } = {}) {
+      const b = new K.LatLngBounds(); list.forEach((a) => b.extend(ll(a[0], a[1])));
+      kmap.setBounds(b, padPx, padPx, padPx, padPx);
+      if (api.getZoom() > maxZoom) kmap.setLevel(z2l(maxZoom));
+    },
+    invalidateSize() { kmap.relayout(); },
+    on(types, fn) {
+      const seen = new Set();
+      types.split(/\s+/).forEach((t) => {
+        const kev = EV[t]; if (!kev || seen.has(kev)) return; seen.add(kev);
+        const h = () => fn({ type: t });
+        K.event.addListener(kmap, kev, h); regs.push({ types, fn, kev, h });
+      });
+      return api;
+    },
+    off(types, fn) {
+      for (let i = regs.length - 1; i >= 0; i--) if (regs[i].types === types && regs[i].fn === fn) { K.event.removeListener(kmap, regs[i].kev, regs[i].h); regs.splice(i, 1); }
+      return api;
+    },
+    // HTML 조각을 지도 좌표에 얹는다. w·h는 조각 크기, ax·ay는 좌표가 조각의 어느 점(왼쪽 위 기준 픽셀)에 오는지.
+    addOverlay({ lat, lng, html, w, h, ax, ay, z = 1, group = 'pins', onClick, tip }) {
+      const box = document.createElement('div');
+      box.className = 'pin-wrap'; box.style.cssText = `width:${w}px;height:${h}px;`; box.innerHTML = html;
+      const ov = new K.CustomOverlay({ position: ll(lat, lng), content: box, xAnchor: ax / w, yAnchor: ay / h, zIndex: z });
+      ov.setMap(kmap);
+      let tipOv = null;
+      if (onClick) { box.style.cursor = 'pointer'; box.addEventListener('click', (e) => { e.stopPropagation(); onClick(); }); }
+      if (tip) {
+        box.addEventListener('mouseenter', () => {
+          const t = document.createElement('div'); t.className = 'ktip'; t.innerHTML = tip.html;
+          tipOv = new K.CustomOverlay({ position: ll(lat, lng), content: t, xAnchor: 0.5, yAnchor: 1, zIndex: 999 });
+          t.style.transform = `translateY(-${ay + 6}px)`; tipOv.setMap(kmap);
+        });
+        box.addEventListener('mouseleave', () => { tipOv && tipOv.setMap(null); tipOv = null; });
+      }
+      const handle = {
+        setLatLng(a, b) { ov.setPosition(ll(a, b)); return handle; },
+        remove() { ov.setMap(null); tipOv && tipOv.setMap(null); tipOv = null; const g = groups.get(group); g && g.delete(handle); },
+      };
+      (groups.get(group) || groups.set(group, new Set()).get(group)).add(handle);
+      return handle;
+    },
+    clearGroup(group) { const g = groups.get(group); g && [...g].forEach((h) => h.remove()); },
+    // 반지름(m)이 있는 옅은 원(내 위치 정확도)
+    addCircle({ lat, lng, radius, color = '#111317', opacity = 0.1, group = 'me' }) {
+      const c = new K.Circle({ center: ll(lat, lng), radius, strokeWeight: 0, strokeOpacity: 0, fillColor: color, fillOpacity: opacity });
+      c.setMap(kmap);
+      const handle = { set(a, b, r) { c.setPosition(ll(a, b)); c.setRadius(r); return handle; }, remove() { c.setMap(null); } };
+      return handle;
+    },
+    zoomBy(d) { kmap.setLevel(kmap.getLevel() - d, { animate: true }); },
+  };
+  if (onFail) K.event.addListener(kmap, 'tilesloaded', () => onFail(false));
+  return api;
+}

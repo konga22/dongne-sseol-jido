@@ -24,6 +24,8 @@ input, textarea { font: inherit; color: inherit; }
 /* ---------- 지도 ---------- */
 #map { position: absolute; inset: 0; z-index: 0; background: var(--bg); }
 .leaflet-tile-pane { filter: saturate(0.65) brightness(1.04); transition: filter .3s; }
+[data-map="kakao"] #map img[src*="/api/v1/tile/"] { filter: saturate(0.7) brightness(1.03); }   /* 카카오 타일 */
+.kzoom, .ktip { display: none; }
 .leaflet-container { font-family: var(--font); background: var(--bg); }
 .leaflet-control-attribution { font-size: 10px; background: var(--glass) !important; backdrop-filter: blur(8px); }
 .leaflet-control-attribution, .leaflet-control-attribution a { color: var(--sub) !important; }
@@ -181,6 +183,8 @@ input, textarea { font: inherit; color: inherit; }
 .dlg-no { background: var(--soft); color: var(--ink); }
 .dlg-del { background: var(--danger-btn); color: #fff; }
 .dlg-del:disabled { opacity: .6; }
+#c-panel .note.warn { color: var(--accent); font-weight: 700; }
+#c-go:disabled { opacity: .4; cursor: not-allowed; }
 .colrow { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 6px 0; }
 .colrow b { font-size: 15px; font-weight: 700; }
 .colrow small, .chk small { margin-left: 4px; font-size: 11px; font-weight: 700; color: var(--sub); }
@@ -301,7 +305,7 @@ textarea.inp { height: 84px; padding: 12px 16px; border-radius: 16px; resize: no
 #compose .panel { max-height: calc(100% - 64px); overflow-y: auto; }
 
 /* ---------- 지금 모드 ---------- */
-[data-mode="지금"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) saturate(0.45) brightness(0.88); }
+[data-mode="지금"] .leaflet-tile-pane, [data-mode="지금"][data-map="kakao"] #map img[src*="/api/v1/tile/"] { filter: invert(1) hue-rotate(180deg) saturate(0.45) brightness(0.88); }
 [data-mode="지금"] #btn-plus { color: var(--on-accent); }
 #btn-plus small { display: block; font-size: 11px; font-weight: 500; line-height: 1.1; opacity: .8; }
 [data-mode="지금"] #btn-plus { width: 236px; line-height: 1.15; }
@@ -364,6 +368,11 @@ textarea.inp { height: 84px; padding: 12px 16px; border-radius: 16px; resize: no
   .leaflet-tooltip.tip { background: var(--pop); color: var(--ink); border: 0; border-radius: 12px; box-shadow: var(--shadow); padding: 8px 12px; font: 400 13px/1.45 var(--font); width: max-content; min-width: 120px; max-width: 240px; white-space: normal; }
   .leaflet-tooltip.tip b { display: block; font-size: 14px; font-weight: 700; }
   .leaflet-tooltip-top.tip::before { border-top-color: var(--pop); }
+  .kzoom { display: block; position: absolute; right: 10px; bottom: 18px; z-index: 30; border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); }
+  .kzoom button { display: block; width: 40px; height: 40px; border: 0; background: var(--glass); color: var(--ink); font: 400 20px/40px var(--font); backdrop-filter: blur(16px); cursor: pointer; }
+  .kzoom button + button { border-top: 1px solid var(--line); }
+  .ktip { display: block; pointer-events: none; background: var(--pop); color: var(--ink); border-radius: 12px; box-shadow: var(--shadow); padding: 8px 12px; font: 400 13px/1.45 var(--font); width: max-content; min-width: 120px; max-width: 240px; white-space: normal; }
+  .ktip b { display: block; font-size: 14px; font-weight: 700; }
 
   /* 왼쪽 열: 머리 + 목록 */
   #deskbar { display: flex; align-items: baseline; gap: 10px; position: absolute; z-index: 41; left: 0; top: 0; width: var(--side); height: 64px; padding: 18px 20px 0; background: var(--bg); }

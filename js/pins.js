@@ -40,11 +40,13 @@ export function visiblePins({ mode = '썰', scope = '전체', emotions = [] } = 
 }
 
 // 줌 15 이하: 56px 칸 안의 핀을 숫자 원 하나로 묶는다. 줌 16: 그대로. 최대 줌(17): 24px 안에 모인 핀은 숫자 배지 핀 하나.
+// 위경도 → 줌 z에서의 세계 픽셀(웹 메르카토르). 묶음 칸 나누기에만 쓴다(지도 엔진과 무관).
+const worldPx = (lat, lng, z) => { const s = 256 * 2 ** z, r = Math.sin(lat * Math.PI / 180); return { x: (lng + 180) / 360 * s, y: (0.5 - Math.log((1 + r) / (1 - r)) / (4 * Math.PI)) * s }; };
 export function layout(pins, map) {
   const z = Math.round(map.getZoom());
   if (z === 16) return pins.map((p) => ({ type: 'pin', pin: p }));
   const size = z <= 15 ? 56 : 24, cells = new Map();
-  pins.forEach((p) => { const q = map.project([p.lat, p.lng], z), k = Math.floor(q.x / size) + ':' + Math.floor(q.y / size); (cells.get(k) || cells.set(k, []).get(k)).push(p); });
+  pins.forEach((p) => { const q = worldPx(p.lat, p.lng, z), k = Math.floor(q.x / size) + ':' + Math.floor(q.y / size); (cells.get(k) || cells.set(k, []).get(k)).push(p); });
   const out = [];
   cells.forEach((arr) => {
     if (arr.length === 1) { out.push({ type: 'pin', pin: arr[0] }); return; }
