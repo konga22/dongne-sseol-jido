@@ -7,23 +7,25 @@
   --t-title: 21px; --t-body: 16px; --t-sub: 13px; --t-min: 12px;
   --ease-out: cubic-bezier(.22, 1, .36, 1);
 }
-/* 추억 썰 모드. 2단계의 지금 24시간은 [data-mode="지금"]에서 바탕·글자만 덮어쓴다. */
+/* 추억 썰 모드(흰 바탕 + 체리 로즈 한 가지). 지금 24시간은 [data-mode="지금"]에서 바탕·글자만 어둡게 덮어쓴다. */
 [data-mode="썰"] {
-  --bg: #F2F0EA;
-  --ink: #25221E;
-  --sub: #6B655C;
-  --accent: #FF5A36;
-  --glass: rgba(242, 240, 234, .72);
-  --shadow: 0 2px 10px rgba(37, 34, 30, .12);
-  --soft: #E4E0D6;
+  --bg: #FFFFFF;
+  --ink: #111317;
+  --sub: #6B7280;
+  --accent: #FF2E5B;
+  --on-accent: #111317;      /* 포인트 위 글자: 먹색 5.1:1(흰 글자는 3.6:1이라 안 씀) */
+  --glass: rgba(255, 255, 255, .86);
+  --shadow: 0 2px 10px rgba(17, 19, 23, .12);
+  --soft: #F4F5F7;
 }
-/* 지금 모드: 바탕·글자만 어둡게. 포인트 색(주황)은 그대로다. */
+/* 지금 모드: 바탕·글자만 어둡게. 포인트 색은 그대로다. */
 [data-mode="지금"] {
-  --bg: #1D1B18;
-  --ink: #F2F0EA;
-  --sub: #A39C90;
-  --accent: #FF5A36;
-  --glass: rgba(29, 27, 24, .74);
-  --shadow: 0 2px 10px rgba(0, 0, 0, .4);
-  --soft: #34302A;
+  --bg: #0F1115;
+  --ink: #F3F4F6;
+  --sub: #9CA3AF;
+  --accent: #FF2E5B;
+  --on-accent: #111317;
+  --glass: rgba(15, 17, 21, .82);
+  --shadow: 0 2px 10px rgba(0, 0, 0, .45);
+  --soft: #1A1D24;
 }
