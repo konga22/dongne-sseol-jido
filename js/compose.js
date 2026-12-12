@@ -1,7 +1,7 @@
 import { store } from './store.js';
 import { $, esc, toast } from './ui.js';
 import { BODY, pinSvg } from './pins.js';
-import { CATS, DEFAULT_CAT, guessCat } from './cats.js';
+import { CATS, DEFAULT_CAT, guessCat, normCat } from './cats.js';
 import { getMap, centerAt } from './map.js';
 import { reverseName } from './geo.js';
 import { prepareImage } from './photo.js';
@@ -18,6 +18,54 @@ export function openCompose(kind, o) {
   step1();
 }
 export const composing = () => !!st;
+
+// 내 핀 수정: 꽂기 글쓰기 칸을 다시 쓴다. 위치 단계는 건너뛴다. 추억 썰은 글+종류+사진(바꾸기·빼기·넣기), 지금은 한 줄+사진 다시 찍기(카메라만).
+// draft 는 사진을 다시 찍으러 갔다 돌아올 때 쓰던 글·종류·사진을 그대로 되살리려는 값이다.
+export function openEdit(pin, o, draft) {
+  const live = pin.kind === '지금', max = live ? 40 : 150;
+  cb = o; st = { kind: pin.kind, step: 4, emotion: draft ? draft.emotion : normCat(pin.emotion), catTouched: true, busy: false, photo: draft ? draft.photo : undefined };
+  const shown = () => (st.photo === undefined ? pin.photo : st.photo);
+  root.hidden = false; $('#phone').classList.add('composing');
+  root.innerHTML = `<button class="close glass" id="c-x">닫기</button><section class="panel open" id="c-panel"><div class="inner">
+    <h3>${esc(pin.place)}</h3>
+    <textarea class="inp" id="c-story" maxlength="${max}" placeholder="${live ? '한 줄 (선택, 40자)' : '사연을 적어 주세요 (150자)'}" aria-label="${live ? '한 줄' : '사연'}"${live ? ' style="min-height:64px"' : ''}>${esc(draft ? draft.story : pin.story)}</textarea><div class="cnt"><span id="c-n">${(draft ? draft.story : pin.story).length}</span>/${max}</div>
+    <div class="phrow" id="c-phrow"></div>
+    ${live ? '' : `<div class="cats" id="c-cats" role="group" aria-label="종류">${CATS.map((c) => `<button data-c="${c}" class="${c === st.emotion ? 'on' : ''}">${c}</button>`).join('')}</div>`}
+    <p class="err" id="c-err" hidden></p>
+    <button class="big" id="c-save">수정 저장</button></div></section>`;
+  const drawPhoto = () => {
+    const ph = shown();
+    $('#c-phrow').innerHTML = (ph ? `<img src="${esc(ph)}" alt="">` : '') +
+      (live ? '<button class="btn-s" id="c-retake">사진 다시 찍기</button>'
+        : `<label class="btn-s" for="c-file">${ph ? '사진 바꾸기' : '사진 넣기 (선택)'}</label><input id="c-file" type="file" accept="image/*" hidden>${ph ? '<button class="btn-s" id="c-rm">빼기</button>' : ''}`);
+    const f = $('#c-file'), rm = $('#c-rm'), rt = $('#c-retake');
+    if (f) f.onchange = async (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      try { st.photo = await prepareImage(file); showErr(''); drawPhoto(); }
+      catch { f.value = ''; showErr(/hei[cf]/i.test(file.type + file.name) ? '이 사진 형식(HEIC)은 이 브라우저에서 못 읽어요. JPEG로 저장하거나 화면 캡처로 올려 주세요.' : '사진을 읽지 못했어요. 다른 사진으로 해 보세요.'); }
+    };
+    if (rm) rm.onclick = () => { st.photo = null; drawPhoto(); };
+    if (rt) rt.onclick = () => {
+      const d = { story: $('#c-story').value, emotion: st.emotion, photo: st.photo }; st = null;
+      import('./live.js').then((m) => m.openLive({ retake: true,
+        onShot: (img) => openEdit(pin, cb, { ...d, photo: img }),
+        onClose: (cancel) => { if (cancel) openEdit(pin, cb, d); } }));
+    };
+  };
+  drawPhoto();
+  $('#c-x').onclick = () => close(true);
+  $('#c-story').oninput = (e) => { $('#c-n').textContent = e.target.value.length; };
+  const cats = $('#c-cats'); if (cats) cats.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; st.emotion = b.dataset.c; [...cats.children].forEach((x) => x.classList.toggle('on', x === b)); };
+  $('#c-save').onclick = async () => {
+    const story = $('#c-story').value.trim();
+    if (!story && !live) { showErr('사연을 한 줄 적어 주세요.'); return; }
+    if (st.busy) return; st.busy = true; const b = $('#c-save'); b.disabled = true; b.textContent = '저장 중'; showErr('');
+    let p;
+    try { p = await store.editPin(pin.id, { story, emotion: st.emotion, photo: st.photo }); }
+    catch (e) { st.busy = false; b.disabled = false; b.textContent = '수정 저장'; showErr(e.message === 'storage' ? '저장 공간이 부족해요. 사진을 빼고 다시 해 보세요.' : '저장하지 못했어요. 옛 사진과 글은 그대로예요. 잠시 뒤 다시 해 보세요.'); return; }
+    close(false); cb && cb.onSaved && cb.onSaved(p || pin);
+  };
+}
 function close(cancel) {
   st && st.unstick && st.unstick();
   root.hidden = true; root.innerHTML = ''; $('#phone').classList.remove('composing'); st = null;

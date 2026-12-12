@@ -4,6 +4,8 @@ import { $, esc, ago, toast, copyText, draggable, shareUrl, passed, urgent, left
 import { pinSvg } from './pins.js';
 import { centerAt, select } from './map.js';
 import { openCard } from './card.js';
+import { actionSheet, confirmDelete } from './actions.js';
+import { openEdit } from './compose.js';
 
 const el = $('#sheet');
 el.innerHTML = '<div class="grab"></div><div id="sheet-in" style="display:flex;flex-direction:column;flex:1;min-height:0"></div>';
@@ -39,13 +41,13 @@ function render() {
   const p = cur, liked = store.isLiked(p.id);
   inner.innerHTML = `
     <div class="head"><div class="ttl"><h2>${esc(p.place)}</h2>
-      <div class="sub"><span class="tag">${p.kind === '지금' ? passed(p) : esc(normCat(p.emotion))}</span>${p.kind === '지금' && urgent(p) ? `<span class="tag hot">${leftText(p)}</span>` : ''}${tagHtml(p)}<span>${esc(p.nick || '익명')}${p.kind === '지금' ? '' : ' · ' + ago(p.createdAt)}</span></div></div>
+      <div class="sub"><span class="tag">${p.kind === '지금' ? passed(p) : esc(normCat(p.emotion))}</span>${p.kind === '지금' && urgent(p) ? `<span class="tag hot">${leftText(p)}</span>` : ''}${tagHtml(p)}<span>${esc(p.nick || '익명')}${p.kind === '지금' ? '' : ' · ' + ago(p.createdAt)}${p.editedAt ? ' <span class="edited">· 수정됨</span>' : ''}</span></div></div>
       <button class="more" id="more" aria-label="더보기">⋯</button></div>
     <div class="body">
       ${p.photo ? '<div class="photo" id="phbox"><div class="ld">사진 불러오는 중</div><img alt="" id="ph"><span class="exp glass" id="exp">펼치기</span></div>' : ''}
       <p class="story">${esc(p.story)}</p>
       <div class="acts"><button class="btn-s${liked ? ' on' : ''}" id="like">좋아요 <span id="lc">${store.likeCount(p)}</span></button>
-        <button class="btn-s" id="share">${p.kind === '지금' ? '9:16 지금 카드 공유' : '9:16 썰 카드 공유'}</button></div>
+        <button class="btn-s" id="share">9:16 카드</button></div>
       <ul class="cm" id="cms">${cmHtml(p)}</ul>
     </div>
     <div class="foot" id="foot">${footHtml(p)}</div>`;
@@ -81,17 +83,32 @@ function post(text) {
   $('#cms', inner).innerHTML = cmHtml(cur);
   $('#foot', inner).innerHTML = footHtml(cur); bind();
 }
+async function shareLink(p) {
+  const url = shareUrl(p.id), touch = matchMedia('(pointer: coarse)').matches;
+  if (touch && navigator.share) { try { await navigator.share({ title: p.place, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  toast((await copyText(url)) ? '링크를 복사했어요' : '복사하지 못했어요');
+}
 function menu() {
-  $('.menu', el)?.remove();
-  const m = document.createElement('div'); m.className = 'menu';
-  m.innerHTML = `<button id="m-link">링크 복사</button><button id="m-rep">${store.reported(cur.id) ? '신고함' : '이 썰 신고하기'}</button>`;
-  el.appendChild(m);
-  const off = () => { m.remove(); document.removeEventListener('click', off); };
-  setTimeout(() => document.addEventListener('click', off), 0);
-  $('#m-link', m).onclick = async () => toast((await copyText(shareUrl(cur.id))) ? '링크를 복사했어요' : '복사하지 못했어요');
-  $('#m-rep', m).onclick = () => {
-    if (!store.report(cur.id)) return toast('이미 신고했어요');
-    toast('신고했어요');
-    if (store.isHidden(cur)) { closeSheet(); opts.onChange && opts.onChange(); }
-  };
+  const p = cur, live = p.kind === '지금', mine = store.isMine(p);
+  const rows = [{ label: '링크 공유', onClick: () => shareLink(p) }];
+  if (mine) rows.push({ label: live ? '한 줄 수정' : '수정하기', onClick: () => edit(p) }, 'sep', { label: '삭제하기', danger: true, onClick: () => del(p) });
+  else rows.push('sep', store.reported(p.id) ? { label: '신고함', disabled: true } : { label: '신고하기', onClick: () => report(p) });
+  actionSheet(rows);
+}
+function report(p) {
+  if (!store.report(p.id)) return toast('이미 신고했어요');
+  toast('신고했어요');
+  if (store.isHidden(p)) { closeSheet(); opts.onChange && opts.onChange(); }
+}
+function edit(p) {
+  const o = opts; closeSheet(true);
+  const back = (pin) => { openSheet(store.pin(pin.id) || pin, { ...o, keepView: true }); };
+  openEdit(p, { onSaved: (np) => { toast('수정했어요'); o.onChange && o.onChange(); back(np); }, onClose: (cancel) => { if (cancel) back(p); } });
+}
+function del(p) {
+  const live = p.kind === '지금';
+  confirmDelete({
+    title: live ? '이 사진을 지울까요?' : '이 썰을 지울까요?', body: '달린 댓글도 함께 사라지며 되돌릴 수 없어요.',
+    onConfirm: async () => { await store.deletePin(p.id); closeSheet(); toast('지웠어요'); opts.onChange && opts.onChange(); },
+  });
 }

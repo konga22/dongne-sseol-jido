@@ -31,7 +31,7 @@ const photoUrl = (p) => (p ? `${URL_}/storage/v1/object/public/dongne-photos/${p
 const fromRow = (r) => ({
   id: r.id, authorId: r.author_id, nick: r.nick, kind: r.kind, place: r.place, emotion: r.emotion, story: r.story, photo: photoUrl(r.photo_path),
   lat: r.lat, lng: r.lng, circle: r.circle, visibility: r.visibility, source: r.source, likes: r.like_count ?? r.likes ?? 0,
-  expiresAt: r.expires_at ? Date.parse(r.expires_at) : null, createdAt: Date.parse(r.created_at),
+  editedAt: r.edited_at ? Date.parse(r.edited_at) : null, expiresAt: r.expires_at ? Date.parse(r.expires_at) : null, createdAt: Date.parse(r.created_at),
 });
 
 export const remote = enabled ? {
@@ -71,9 +71,9 @@ export const remote = enabled ? {
     };
   },
   async setNick(nick) { await rest(`dongne_users?id=eq.${session.user.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ nick }) }); },
-  async uploadPhoto(dataUrl, id) {
+  async uploadPhoto(dataUrl, id, suffix = '') {
     const blob = await (await fetch(dataUrl)).blob();
-    const path = `${session.user.id}/${id}.jpg`;
+    const path = `${session.user.id}/${id}${suffix}.jpg`;
     await j(await fetch(`${URL_}/storage/v1/object/dongne-photos/${path}`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'image/jpeg' }, body: blob, signal: to(20000) }));
     return path;
   },
@@ -82,6 +82,26 @@ export const remote = enabled ? {
     await rest('dongne_pins', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({
       id: p.id, nick: p.nick || '동네주민', kind: p.kind, place: p.place, emotion: p.emotion, story: p.story || '', photo_path: path, lat: p.lat, lng: p.lng,
       circle: p.circle, visibility: p.visibility || '모두 공개', source: p.source || '사용자', expires_at: p.expiresAt ? new Date(p.expiresAt).toISOString() : null }) });
+  },
+  // 내 핀 수정(글·종류·사진, 서버 트리거가 나머지 변경을 막는다). 사진을 바꾸면 새 사진을 먼저 올리고, 행 고치기가 성공한 뒤 옛 파일을 지운다.
+  // 행 고치기가 실패하면 새 파일을 도로 지우고 던진다(옛 사진 그대로). photo: undefined=그대로, null=빼기, 'data:'=새 사진. 새 사진 주소(없으면 null)를 돌려준다.
+  async editPin(p, fields, photo) {
+    const patch = { ...fields }; let newPath = null;
+    if (photo) { newPath = await remote.uploadPhoto(photo, p.id, '-' + Date.now().toString(36)); patch.photo_path = newPath; }
+    else if (photo === null) patch.photo_path = null;
+    try { await rest(`dongne_pins?id=eq.${p.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(patch) }); }
+    catch (e) { if (newPath) remote.removeFile(newPath).catch(() => {}); throw e; }
+    if (photo !== undefined && p.photo) { const m = p.photo.match(/dongne-photos\/(.+)$/); if (m) remote.removeFile(m[1]).catch(() => {}); }
+    return newPath ? photoUrl(newPath) : null;
+  },
+  async removeFile(path) {
+    const r = await fetch(`${URL_}/storage/v1/object/dongne-photos/${path}`, { method: 'DELETE', headers: { apikey: KEY, Authorization: `Bearer ${session.access_token}` }, signal: to(10000) });
+    if (!r.ok && r.status !== 404) { const e = new Error('HTTP ' + r.status); e.body = await r.text().catch(() => ''); throw e; }
+  },
+  async deletePin(p) {
+    const m = p.photo && p.photo.match(/dongne-photos\/(.+)$/);
+    if (m) { const r = await fetch(`${URL_}/storage/v1/object/dongne-photos/${m[1]}`, { method: 'DELETE', headers: { apikey: KEY, Authorization: `Bearer ${session.access_token}` }, signal: to(10000) }); if (!r.ok && r.status !== 404) { const e = new Error('HTTP ' + r.status); e.body = await r.text().catch(() => ''); throw e; } }
+    await rest(`dongne_pins?id=eq.${p.id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
   },
   addComment: (c) => rest('dongne_comments', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ id: c.id, pin_id: c.pinId, nick: c.nick || '동네주민', text: c.text }) }),
   like: (pinId, on) => on

@@ -57,6 +57,13 @@ async function capture() {
   stop(); preview();
 }
 function preview() {
+  if (cb && cb.retake) {   // 수정에서 사진 다시 찍기: 한 줄·시간 안내 없이 사진만 돌려준다
+    $('#live').innerHTML = `<img class="lv-pv" src="${shot}" alt="찍은 사진"><button class="close glass" id="lv-x">닫기</button>
+      <div class="lv-sheet"><div class="lv-row"><button class="btn-s" id="lv-again">다시 찍기</button><button class="big" id="lv-save">이 사진으로 바꾸기</button></div></div>`;
+    $('#lv-x').onclick = () => close(true); $('#lv-again').onclick = () => openLive(cb);
+    $('#lv-save').onclick = () => { const d = shot; close(false); cb.onShot && cb.onShot(d); };
+    return;
+  }
   $('#live').innerHTML = `<img class="lv-pv" src="${shot}" alt="찍은 사진">
     <button class="close glass" id="lv-x">닫기</button>
     <div class="lv-sheet"><input class="inp" id="lv-cap" maxlength="40" placeholder="한 줄 (선택, 40자)" aria-label="한 줄">

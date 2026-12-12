@@ -66,6 +66,28 @@ export const store = {
     return pin;
   },
 
+  isMine: (p) => p.authorId === me.id,
+  // 내 핀 수정: 추억 썰은 글+종류+사진, 지금은 한 줄+사진(다시 찍기). 위치는 못 바꾼다. f.photo: undefined=그대로, null=빼기, 'data:…'=새 사진.
+  // 서버가 켜져 있으면 서버에서 먼저 고치고(실패하면 던짐, 화면 데이터는 그대로) 성공한 뒤 메모리·저장을 바꾼다.
+  async editPin(id, f) {
+    const p = pins.find((x) => x.id === id); if (!p || p.authorId !== me.id) return null;
+    const next = p.kind === '지금' ? { story: f.story } : { story: f.story, emotion: f.emotion };
+    let photo = f.photo === undefined ? p.photo : f.photo;
+    if (remote && !store.offline) { const url = await remote.editPin(p, next, f.photo); if (f.photo !== undefined) photo = url; }
+    const old = { story: p.story, emotion: p.emotion, photo: p.photo, editedAt: p.editedAt };
+    Object.assign(p, next, { photo, editedAt: Date.now() });
+    if (!save('pins', pins)) { Object.assign(p, old); throw new Error('storage'); }
+    return p;
+  },
+  // 삭제: 서버가 켜져 있으면 서버(사진 파일 포함)에서 먼저 지우고, 실패하면 화면 데이터는 그대로 둔다(던진 오류를 화면이 보여 준다).
+  async deletePin(id) {
+    const p = pins.find((x) => x.id === id); if (!p || p.authorId !== me.id) return false;
+    if (remote && !store.offline) await remote.deletePin(p);
+    pins = pins.filter((x) => x.id !== id); comments = comments.filter((c) => c.pinId !== id); likes = likes.filter((x) => x !== id); reports = reports.filter((r) => r.pinId !== id);
+    save('pins', pins); save('comments', comments); save('likes', likes); save('reports', reports);
+    return true;
+  },
+
   comments: (pinId) => comments.filter((c) => c.pinId === pinId),
   myComment: (pinId) => comments.find((c) => c.pinId === pinId && c.authorId === me.id) || null,
   addComment(pinId, text) {
