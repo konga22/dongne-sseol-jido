@@ -4,14 +4,16 @@ import { $, esc, toast, copyText } from './ui.js';
 import { getMap } from './map.js';
 import { jitter100, reverseName } from './geo.js';
 import { prepareImage } from './photo.js';
+import { anonRow, bindAnon } from './compose.js';
+import { needsLogin, askLogin } from './gate.js';
 
 export const LIVE_HOURS = 72;
 const root = $('#compose');
-let stream = null, cb = null, busy = false, shot = null;
+let stream = null, cb = null, busy = false, shot = null, anon = true, dJ = null, dPlace = null, dCap = '';
 
 function stop() { if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; } }
 function close(cancel) {
-  stop(); root.hidden = true; root.innerHTML = ''; $('#phone').classList.remove('composing'); shot = null; busy = false;
+  stop(); root.hidden = true; root.innerHTML = ''; $('#phone').classList.remove('composing'); shot = null; busy = false; anon = true; dJ = dPlace = null; dCap = '';
   cb && cb.onClose && cb.onClose(cancel);
 }
 // 시험용: 주소에 ?fakecam=1 을 붙이면 카메라 대신 그림 한 장짜리 화면을 쓴다(카메라 없는 PC 확인용).
@@ -27,9 +29,14 @@ async function getStream() {
   return navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
 }
 
-export async function openLive(o) {
+// draft: 로그인하러 갔다 돌아왔을 때 찍어 둔 사진·한 줄·자리를 되살린다(js/gate.js). 카메라를 다시 켜지 않고 바로 미리보기로 간다.
+export async function openLive(o, draft) {
   cb = o; busy = false; shot = null;
   root.hidden = false; $('#phone').classList.add('composing');
+  if (draft && draft.photo) {
+    shot = draft.photo; anon = draft.anon !== false; dJ = draft.J; dPlace = draft.place; dCap = draft.story || '';
+    root.innerHTML = '<div id="live"></div>'; preview(); return;
+  }
   root.innerHTML = `<div id="live"><video id="lv-v" playsinline muted autoplay></video>
     <button class="close glass" id="lv-x">닫기</button>
     <p class="lv-note glass" id="lv-note">지금 찍은 사진만 올릴 수 있어요. 앨범은 못 골라요</p>
@@ -66,21 +73,29 @@ function preview() {
   }
   $('#live').innerHTML = `<img class="lv-pv" src="${shot}" alt="찍은 사진">
     <button class="close glass" id="lv-x">닫기</button>
-    <div class="lv-sheet"><input class="inp" id="lv-cap" maxlength="40" placeholder="한 줄 (선택, 40자)" aria-label="한 줄">
+    <div class="lv-sheet"><input class="inp" id="lv-cap" maxlength="40" placeholder="한 줄 (선택, 40자)" aria-label="한 줄" value="${esc(dCap)}">
+      ${anonRow(anon)}
       <p class="err" id="lv-err" hidden></p>
       <div class="lv-row"><button class="btn-s" id="lv-again">다시 찍기</button><button class="big" id="lv-save">지금 여기 찍기<small>${LIVE_HOURS}시간 뒤 사라져요</small></button></div>
       <p class="lv-priv">사생활 보호로 100m 안쪽 근처에 표시돼요</p></div>`;
   $('#lv-x').onclick = () => close(true);
   $('#lv-again').onclick = () => openLive(cb);
+  bindAnon((v) => { anon = v; });
   $('#lv-save').onclick = save;
 }
 async function save() {
   if (busy) return; busy = true; $('#lv-save').disabled = true;
-  const c = getMap().getCenter(), J = jitter100(c.lat, c.lng);     // 원래 좌표는 여기서 버린다
-  let place = '이 근처'; try { place = (await Promise.race([reverseName(J.lat, J.lng), new Promise((r) => setTimeout(() => r('이 근처'), 2500))])) || '이 근처'; } catch {}
+  const story = $('#lv-cap').value.trim();
+  let J = dJ, place = dPlace;
+  if (!J) { const c = getMap().getCenter(); J = jitter100(c.lat, c.lng); }     // 원래 좌표는 여기서 버린다
+  if (!place) { place = '이 근처'; try { place = (await Promise.race([reverseName(J.lat, J.lng), new Promise((r) => setTimeout(() => r('이 근처'), 2500))])) || '이 근처'; } catch {} }
+  if (needsLogin()) {   // 로그인 필요: 찍은 사진·한 줄·자리를 보관하고 카카오로 보낸다
+    busy = false; $('#lv-save').disabled = false;
+    askLogin({ why: '지금을 올리려면', draft: { kind: '지금', J, place, story, photo: shot, anon } }); return;
+  }
   if (!store.me().nick) store.setNick(store.suggestNick());
   let pin;
-  try { pin = store.addPin({ kind: '지금', place, emotion: null, lat: J.lat, lng: J.lng, story: $('#lv-cap').value.trim(), photo: shot, visibility: '모두 공개', expiresAt: Date.now() + LIVE_HOURS * 3600e3, source: '사용자' }); }
+  try { pin = store.addPin({ kind: '지금', place, emotion: null, lat: J.lat, lng: J.lng, story, photo: shot, visibility: '모두 공개', anon, expiresAt: Date.now() + LIVE_HOURS * 3600e3, source: '사용자' }); }
   catch { busy = false; $('#lv-save').disabled = false; const e = $('#lv-err'); e.textContent = '저장 공간이 부족해요. 오래된 시험 사진을 지우고 다시 해 보세요.'; e.hidden = false; return; }
   close(false); cb && cb.onSaved && cb.onSaved(pin);
 }

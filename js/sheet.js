@@ -5,6 +5,7 @@ import { pinSvg } from './pins.js';
 import { centerAt, select } from './map.js';
 import { openCard } from './card.js';
 import { actionSheet, confirmDelete } from './actions.js';
+import { needsLogin, askLogin } from './gate.js';
 import { openEdit } from './compose.js';
 import { areaName } from './geo.js';
 
@@ -115,7 +116,8 @@ function shareMenu(p) {
 function menu() {
   const p = cur, live = p.kind === '지금', mine = store.isMine(p);
   const rows = [];
-  if (mine) rows.push({ label: live ? '한 줄 수정' : '수정하기', onClick: () => edit(p) }, 'sep', { label: '삭제하기', danger: true, onClick: () => del(p) });
+  const gate = (why, fn) => () => (needsLogin() ? askLogin({ why }) : fn());   // 로그인 안 된 예전 익명 핀: 카카오를 붙이면 같은 핀을 계속 고칠 수 있다
+  if (mine) rows.push({ label: live ? '한 줄 수정' : '수정하기', onClick: gate('내 핀을 고치려면', () => edit(p)) }, 'sep', { label: '삭제하기', danger: true, onClick: gate('내 핀을 지우려면', () => del(p)) });
   else rows.push(store.reported(p.id) ? { label: '신고함', disabled: true } : { label: '신고하기', onClick: () => report(p) });
   actionSheet(rows);
 }

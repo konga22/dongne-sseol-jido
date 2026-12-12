@@ -37,3 +37,14 @@ export function confirmDelete({ title, body, onConfirm }) {
     catch { busy = false; b.textContent = '삭제'; b.disabled = false; const er = $('#dl-err', o); er.textContent = '지우지 못했어요. 잠시 뒤 다시 해 보세요.'; er.hidden = false; }
   };
 }
+
+// 글과 두 버튼이 있는 확인창(삭제가 아닌 일반 확인). ok 를 누르면 닫고 onOk 를 부른다.
+export function confirmBox({ title, body, ok, no = '취소', onOk, onNo }) {
+  const o = layer(`<div class="ovl-dim"></div><div class="dlg" role="alertdialog" aria-label="${esc(title)}"><h3>${esc(title)}</h3><p>${esc(body)}</p>
+    <div class="dlg-btns"><button class="dlg-no" data-cancel>${esc(no)}</button><button class="dlg-ok" data-ok>${esc(ok)}</button></div></div>`, 'ovl-dlg');
+  o.onclick = (e) => {
+    if (e.target.closest('[data-cancel]') || e.target.classList.contains('ovl-dim')) { closeOverlay(); onNo && onNo(); return; }
+    if (!e.target.closest('[data-ok]')) return;
+    closeOverlay(); onOk && onOk();
+  };
+}

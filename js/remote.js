@@ -2,6 +2,7 @@
 // 공개(publishable) 키와 로그인한 사용자 토큰만 쓴다. service_role·secret 키는 쓰지 않는다.
 // 주의: 서버 값이 아직 없어 실제 서버로는 시험하지 못했다(2026-12-12 기준). 값이 오면 점검표 '서버' 항목을 눌러서 확인한다.
 import { config } from './config.js';
+import { appBase } from './ui.js';
 
 // 주소에 ?local=1 을 붙이면 서버를 끄고 이 기기 저장(가짜 시험 데이터 포함)만 쓴다. 서버가 막힌 발표장 대비·시험용.
 export const enabled = !!(config.supabaseUrl && config.supabasePublishableKey) && !new URLSearchParams(location.search).get('local');
@@ -13,6 +14,43 @@ let session = null;
 const j = async (r) => { if (!r.ok) { const t = await r.text().catch(() => ''); const e = new Error(`HTTP ${r.status}`); e.body = t; throw e; } const t = await r.text(); return t ? JSON.parse(t) : null; };
 const H = (extra = {}) => ({ apikey: KEY, Authorization: `Bearer ${session?.access_token || KEY}`, 'Content-Type': 'application/json', ...extra });
 const to = (ms) => AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined;
+
+/* ---------- 카카오 로그인(선택) ----------
+   익명으로 쓰는 사람이 원하면 같은 사용자(uid)에 카카오를 붙인다(linkIdentity). 이미 다른 사용자에 붙은 카카오면 그 사용자로 들어간다(로그인).
+   카카오로 갔다 돌아오면 주소 조각에 #access_token=… 또는 #error=… 가 붙어 있다. 모듈이 읽히자마자 처리하고 주소를 정리한다(핀 링크는 복구). */
+const RET = 'dss:v1:authret', INT = 'dss:v1:authintent';
+const takeCallback = () => {
+  const out = { intent: null, kind: null };
+  try {
+    const hp = new URLSearchParams(location.hash.replace(/^#/, '')), qp = new URLSearchParams(location.search);
+    const tok = hp.get('access_token'), err = hp.get('error_code') || hp.get('error') || qp.get('error_code') || qp.get('error');
+    if (!tok && !err && !qp.get('code')) return out;
+    out.intent = sessionStorage.getItem(INT) || 'login'; sessionStorage.removeItem(INT);
+    if (tok) {
+      const now = Math.floor(Date.now() / 1000), life = +hp.get('expires_in') || 3600;
+      out.session = { access_token: tok, refresh_token: hp.get('refresh_token'), token_type: 'bearer', expires_in: life, expires_at: +hp.get('expires_at') || now + life };
+      out.kind = 'ok';
+    } else out.kind = /exists|already/i.test(err || '') ? 'exists' : /denied|cancel/i.test(err || qp.get('error_description') || '') ? 'denied' : 'error';
+    const ret = sessionStorage.getItem(RET); sessionStorage.removeItem(RET);
+    ['error', 'error_code', 'error_description', 'code'].forEach((k) => qp.delete(k));
+    history.replaceState(null, '', location.pathname + (qp.toString() ? '?' + qp : '') + (ret || '#/'));
+  } catch { out.kind = out.kind || 'error'; }
+  return out;
+};
+export const callback = enabled ? takeCallback() : { intent: null, kind: null };
+const goAuth = (intent) => {
+  sessionStorage.setItem(INT, intent);
+  if (/^#\/핀\//.test(decodeURIComponent(location.hash))) sessionStorage.setItem(RET, location.hash); else sessionStorage.removeItem(RET);
+};
+const redirect = () => encodeURIComponent(appBase());
+async function finishCallback() {
+  if (!callback.session) return;
+  try {
+    session = callback.session;
+    session.user = await j(await fetch(`${URL_}/auth/v1/user`, { headers: H(), signal: to(8000) }));
+    localStorage.setItem(SK, JSON.stringify(session));
+  } catch { session = null; callback.kind = 'error'; }
+}
 
 async function auth() {
   try { session = JSON.parse(localStorage.getItem(SK) || 'null'); } catch { session = null; }
@@ -30,17 +68,39 @@ const rest = (path, opts = {}) => fetch(`${URL_}/rest/v1/${path}`, { ...opts, he
 const photoUrl = (p) => (p ? `${URL_}/storage/v1/object/public/dongne-photos/${p}` : null);
 const fromRow = (r) => ({
   id: r.id, authorId: r.author_id, nick: r.nick, kind: r.kind, place: r.place, emotion: r.emotion, story: r.story, photo: photoUrl(r.photo_path),
-  lat: r.lat, lng: r.lng, circle: r.circle, visibility: r.visibility, source: r.source, likes: r.like_count ?? r.likes ?? 0,
+  lat: r.lat, lng: r.lng, circle: r.circle, visibility: r.visibility, source: r.source, likes: r.like_count ?? r.likes ?? 0, anon: r.anon !== false,
   editedAt: r.edited_at ? Date.parse(r.edited_at) : null, expiresAt: r.expires_at ? Date.parse(r.expires_at) : null, createdAt: Date.parse(r.created_at),
 });
 
 export const remote = enabled ? {
   userId: () => session?.user?.id,
+  callback,
+  profile: null,   // 서버에 있는 내 사용자 행(다른 기기에서 로그인했을 때 닉네임·친구 코드를 이어받는다)
+  // 로그인 상태: anon=익명, kakao=카카오 연결됨, name=카카오에서 받은 이름(있을 때만)
+  account() {
+    const u = session?.user, um = u?.user_metadata || {};
+    const kakao = !!(u && (u.app_metadata?.providers || []).includes('kakao') || (u?.identities || []).some((i) => i.provider === 'kakao'));
+    return { anon: !u || (u.is_anonymous !== false && !kakao), kakao, name: um.name || um.nickname || um.preferred_username || um.full_name || null };
+  },
+  // 익명 사용자에 카카오를 붙인다(핀·댓글 그대로). 카카오 동의 화면으로 이동한다.
+  async linkKakao() {
+    await auth(); goAuth('link');
+    const r = await j(await fetch(`${URL_}/auth/v1/user/identities/authorize?provider=kakao&redirect_to=${redirect()}&skip_http_redirect=true`, { headers: H(), signal: to(10000) }));
+    location.href = r.url;
+  },
+  // 이미 카카오가 붙은 사용자로 들어간다(다른 기기). 이 기기의 익명 데이터는 보이지 않게 된다.
+  loginKakao() { goAuth('login'); location.href = `${URL_}/auth/v1/authorize?provider=kakao&redirect_to=${redirect()}`; },
+  async logout() {
+    try { await fetch(`${URL_}/auth/v1/logout?scope=local`, { method: 'POST', headers: H(), signal: to(5000) }); } catch { /* 서버가 안 받아도 이 기기에서는 나간다 */ }
+    session = null; localStorage.removeItem(SK);
+  },
   async init(me) {
+    await finishCallback();
     await auth();
     const id = session.user.id;
     // 내 사용자 행이 없으면 만든다(닉네임은 처음 꽂을 때 정해지므로 임시값으로 먼저 만들고 setNick 때 고친다)
-    const have = await rest(`dongne_users?id=eq.${id}&select=id,code`);
+    const have = await rest(`dongne_users?id=eq.${id}&select=id,code,nick`);
+    remote.profile = have[0] || null;
     if (!have.length) await rest('dongne_users', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ id, nick: me.nick || '동네주민', code: me.code }) });
     return id;
   },
@@ -70,10 +130,12 @@ export const remote = enabled ? {
       reports: reports.map((r) => ({ pinId: r.pin_id, by: r.user_id, at: Date.parse(r.created_at) })),
     };
   },
+  // 초대 코드 수락: 서버 함수만 친구 표에 양쪽 행을 넣는다(로그인한 사용자만)
+  acceptInvite: (code) => rest('rpc/dongne_accept_invite', { method: 'POST', body: JSON.stringify({ p_code: code }) }),
   async setNick(nick) { await rest(`dongne_users?id=eq.${session.user.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ nick }) }); },
   async uploadPhoto(dataUrl, id, suffix = '') {
     const blob = await (await fetch(dataUrl)).blob();
-    const path = `${session.user.id}/${id}${suffix}.jpg`;
+    const path = `pins/${crypto.randomUUID()}.jpg`;   // 경로에 사용자 id를 넣지 않는다(지우기는 서버가 올린 사람으로 판단)
     await j(await fetch(`${URL_}/storage/v1/object/dongne-photos/${path}`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'image/jpeg' }, body: blob, signal: to(20000) }));
     return path;
   },
@@ -81,7 +143,7 @@ export const remote = enabled ? {
     const path = p.photo && p.photo.startsWith('data:') ? await remote.uploadPhoto(p.photo, p.id) : null;
     await rest('dongne_pins', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({
       id: p.id, nick: p.nick || '동네주민', kind: p.kind, place: p.place, emotion: p.emotion, story: p.story || '', photo_path: path, lat: p.lat, lng: p.lng,
-      circle: p.circle, visibility: p.visibility || '모두 공개', source: p.source || '사용자', expires_at: p.expiresAt ? new Date(p.expiresAt).toISOString() : null }) });
+      circle: p.circle, anon: p.anon !== false, visibility: p.visibility || '모두 공개', source: p.source || '사용자', expires_at: p.expiresAt ? new Date(p.expiresAt).toISOString() : null }) });
   },
   // 내 핀 수정(글·종류·사진, 서버 트리거가 나머지 변경을 막는다). 사진을 바꾸면 새 사진을 먼저 올리고, 행 고치기가 성공한 뒤 옛 파일을 지운다.
   // 행 고치기가 실패하면 새 파일을 도로 지우고 던진다(옛 사진 그대로). photo: undefined=그대로, null=빼기, 'data:'=새 사진. 새 사진 주소(없으면 null)를 돌려준다.

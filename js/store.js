@@ -31,7 +31,13 @@ export const store = {
   ready: remote ? (async () => {
     try {
       const id = await remote.init(me);
-      if (me.id !== id) { me = { ...me, id }; save('me', me); }
+      if (me.id !== id) {   // 다른 사용자로 바뀜(처음 접속·카카오 로그인·로그아웃 뒤): 이 기기에 남은 좋아요·본 댓글 수는 이전 사용자 것이라 비운다
+        likes = []; seen = {}; save('likes', likes); save('seen', seen);
+        me = { ...me, id }; save('me', me);
+      }
+      const pf = remote.profile;   // 서버에 있는 내 정보를 이어받는다(다른 기기에서 같은 카카오로 들어왔을 때)
+      if (pf) { me = { ...me, nick: pf.nick && pf.nick !== '동네주민' ? pf.nick : me.nick, code: pf.code || me.code }; save('me', me); if (!circles.includes(me.code)) { circles.push(me.code); save('circles', circles); } }
+      store.flushInvite();
       const d = await remote.pull();
       pins = d.pins; comments = d.comments; reports = d.reports; setCursor();
     } catch (e) { console.warn('서버에 연결하지 못했어요. 이 기기 저장으로 계속해요.', e); store.offline = true; }
@@ -49,16 +55,39 @@ export const store = {
     return newPins.length || newComments.length || newReports.length ? { newPins, newComments, newReports } : null;
   },
   me: () => me,
+  // 익명이 아닐 때 핀에 쓰는 이름: 카카오에서 받은 이름, 없으면 앱 닉네임
+  postName: () => (remote && remote.account().name) || me.nick || '동네주민',
+  // 카카오 로그인(선택). 서버가 꺼져 있으면 쓸 수 없다.
+  account: () => (remote && !store.offline ? remote.account() : null),
+  linkKakao: () => remote.linkKakao(),
+  loginKakao: () => remote.loginKakao(),
+  loginResult: () => (remote ? remote.callback : { kind: null }),
+  async logout() {
+    await remote.logout();
+    ['me', 'circles', 'likes', 'seen'].forEach((k) => localStorage.removeItem(K + k));   // 새 익명 사용자로 시작한다
+    location.replace(location.pathname + location.search);
+  },
   suggestNick: () => NICK_A[Math.floor(Math.random() * 8)] + NICK_B[Math.floor(Math.random() * 8)],
   setNick(n) { me.nick = n; save('me', me); sync(() => remote.setNick(n)); },
   circles: () => circles,
-  joinCircle(c) { if (c && !circles.includes(c)) { circles.push(c); save('circles', circles); } },
+  // 초대 코드로 친구 지도에 들어간다. 화면용 목록은 바로, 서버 친구 맺기는 로그인한 뒤에(로그인 전이면 코드를 보관했다가 로그인 후 처리).
+  joinCircle(c) {
+    if (!c) return;
+    if (!circles.includes(c)) { circles.push(c); save('circles', circles); }
+    if (remote && c !== me.code) { save('invite', c); store.flushInvite(); }
+  },
+  flushInvite() {
+    const c = load('invite', null); if (!c || !remote || store.offline) return;
+    const a = remote.account(); if (a.anon) return;
+    sync(async () => { await remote.acceptInvite(c); localStorage.removeItem(K + 'invite'); });
+  },
 
   pins: () => (stress.length ? pins.concat(stress) : pins),
   pin: (id) => store.pins().find((p) => p.id === id) || null,
   isHidden: (p) => reports.filter((r) => r.pinId === p.id).length >= (p.source === '운영진' ? 10 : 3),
   addPin(p) {
-    const pin = { id: nid('p'), authorId: me.id, nick: me.nick, kind: '썰', expiresAt: null, source: '사용자', circle: me.code, createdAt: Date.now(), ...p };
+    const anon = p.anon !== false;   // 익명(기본)이면 작성자는 '익명', 아니면 카카오 닉네임
+    const pin = { id: nid('p'), authorId: me.id, nick: anon ? '익명' : store.postName(), anon, kind: '썰', expiresAt: null, source: '사용자', circle: me.code, createdAt: Date.now(), ...p };
     if (pin.kind === '지금' && !pin.expiresAt) pin.expiresAt = Date.now() + 72 * 3600e3;   // 서버 규칙과 같다: 지금은 만료 시각이 꼭 있다
     pins.push(pin);
     if (!save('pins', pins)) { pins.pop(); throw new Error('storage'); }

@@ -5,17 +5,22 @@ import { CATS, DEFAULT_CAT, guessCat, normCat } from './cats.js';
 import { getMap, centerAt } from './map.js';
 import { reverseName } from './geo.js';
 import { prepareImage } from './photo.js';
+import { needsLogin, askLogin } from './gate.js';
 
 const root = $('#compose');
 let st = null, cb = null;
 
 // kind는 2단계(지금 24시간)에서 '지금'이 더해진다. 지금은 '썰'만.
-export function openCompose(kind, o) {
-  cb = o; st = { kind, step: 1, J: null, emotion: DEFAULT_CAT, catTouched: false, place: '이 근처', placeEdited: false, photo: null, vis: '모두 공개', busy: false };
+// draft: 로그인하러 갔다 돌아왔을 때 쓰던 글·위치·사진·종류를 되살리는 값(js/gate.js). 있으면 위치 단계를 건너뛰고 글 단계로 바로 간다.
+export function openCompose(kind, o, draft) {
+  cb = o; st = { kind, step: 1, J: null, emotion: DEFAULT_CAT, catTouched: false, place: '이 근처', placeEdited: false, photo: null, vis: '모두 공개', anon: true, story: '', busy: false };
   root.hidden = false; $('#phone').classList.add('composing');
   root.innerHTML = `<div id="cpin"><svg width="36" height="44" viewBox="0 0 36 44" aria-hidden="true"><path d="${BODY}" fill="var(--accent)"/><circle cx="18" cy="16" r="5" fill="var(--ink)"/></svg></div><button class="close glass" id="c-x">닫기</button><section class="panel open" id="c-panel"></section>`;
   $('#c-x').onclick = () => close(true);
-  step1();
+  if (draft && draft.J) {
+    Object.assign(st, { J: draft.J, place: draft.place || st.place, placeEdited: true, story: draft.story || '', emotion: draft.emotion || st.emotion, catTouched: true, vis: draft.vis || st.vis, photo: draft.photo || null, anon: draft.anon !== false });
+    stick(); centerAt(st.J.lat, st.J.lng, 0); step3();
+  } else step1();
 }
 export const composing = () => !!st;
 
@@ -95,13 +100,17 @@ function step3() {
   st.step = 3;
   panel().innerHTML = `<div class="inner">
     <input class="inp" id="c-place" maxlength="20" value="${esc(st.place)}" aria-label="장소 이름" style="flex:none">
-    <textarea class="inp" id="c-story" maxlength="150" placeholder="이 자리의 사연을 적어 주세요 (150자)" aria-label="사연"></textarea><div class="cnt"><span id="c-n">0</span>/150</div>
+    <textarea class="inp" id="c-story" maxlength="150" placeholder="이 자리의 사연을 적어 주세요 (150자)" aria-label="사연">${esc(st.story)}</textarea><div class="cnt"><span id="c-n">${st.story.length}</span>/150</div>
     <div class="phrow"><label class="btn-s" for="c-file">사진 넣기 (선택)</label><input id="c-file" type="file" accept="image/*" hidden><span id="c-ph"></span></div>
     <div class="cats" id="c-cats" role="group" aria-label="종류">${CATS.map((c) => `<button data-c="${c}" class="${c === st.emotion ? 'on' : ''}">${c}</button>`).join('')}</div>
-    <div class="seg" id="c-vis"><button data-v="모두 공개" class="on">모두 공개</button><button data-v="친구만">친구만</button></div>
+    <div class="seg" id="c-vis"><button data-v="모두 공개" class="${st.vis === '모두 공개' ? 'on' : ''}">모두 공개</button><button data-v="친구만" class="${st.vis === '친구만' ? 'on' : ''}">친구만</button></div>
+    ${anonRow(st.anon)}
     <p class="err" id="c-err" hidden></p>
     <button class="big" id="c-save">지도에 꽂기</button></div>`;
   $('#c-place').oninput = () => { st.placeEdited = true; };
+  bindAnon((v) => { st.anon = v; });
+  const showPh = () => { $('#c-ph').innerHTML = `<span class="phrow"><img src="${st.photo}" alt=""><button id="c-rm" class="btn-s">빼기</button></span>`; $('#c-rm').onclick = () => { st.photo = null; $('#c-ph').textContent = ''; $('#c-file').value = ''; }; };
+  if (st.photo) showPh();
   const showCat = () => [...$('#c-cats').children].forEach((x) => x.classList.toggle('on', x.dataset.c === st.emotion));
   $('#c-story').oninput = (e) => {
     $('#c-n').textContent = e.target.value.length;
@@ -112,19 +121,35 @@ function step3() {
   $('#c-file').onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
     $('#c-ph').textContent = '사진 줄이는 중';
-    try { st.photo = await prepareImage(f); $('#c-ph').innerHTML = `<span class="phrow"><img src="${st.photo}" alt=""><button id="c-rm" class="btn-s">빼기</button></span>`; $('#c-rm').onclick = () => { st.photo = null; $('#c-ph').textContent = ''; $('#c-file').value = ''; }; }
+    try { st.photo = await prepareImage(f); showPh(); }
     catch { st.photo = null; $('#c-ph').textContent = ''; $('#c-file').value = ''; showErr(/hei[cf]/i.test(f.type + f.name) ? '이 사진 형식(HEIC)은 이 브라우저에서 못 읽어요. 사진 앱에서 JPEG로 저장하거나 화면 캡처로 올려 주세요.' : '사진을 읽지 못했어요. 다른 사진으로 해 보세요.'); }
   };
   $('#c-save').onclick = save;
+}
+// '익명으로 올리기' 한 줄(기본 켬). 끄면 카카오 닉네임이 작성자로 보인다. 글·라이브 화면이 같이 쓴다.
+export function anonRow(on) {
+  return `<label class="chk"><input type="checkbox" id="c-anon"${on ? ' checked' : ''}><span><b>익명으로 올리기</b><em id="c-anon-h">${anonHint(on)}</em></span></label>`;
+}
+export const anonHint = (on) => {
+  if (on) return '작성자가 \'익명\'으로 보여요';
+  const n = store.account()?.name;   // 카카오에서 받은 이름. 로그인 전이거나 이름이 없으면 일반 문구
+  return n ? `작성자가 \'${esc(n)}\'으로 보여요` : '작성자가 카카오 닉네임으로 보여요';
+};
+export function bindAnon(onChange) {
+  const c = $('#c-anon'); if (!c) return;
+  c.onchange = () => { $('#c-anon-h').innerHTML = anonHint(c.checked); onChange(c.checked); };
 }
 function showErr(t) { const e = $('#c-err'); e.textContent = t; e.hidden = !t; }
 function save() {
   const story = $('#c-story').value.trim();
   if (!story) { showErr('사연을 한 줄 적어 주세요.'); $('#c-story').focus(); return; }
-  if (st.busy) return; st.busy = true;
+  if (st.busy) return;
+  const place = $('#c-place').value.trim() || '이 근처';
+  if (needsLogin()) { askLogin({ why: '핀을 올리려면', draft: { kind: st.kind, J: st.J, place, story, emotion: st.emotion, vis: st.vis, photo: st.photo, anon: st.anon } }); return; }
+  st.busy = true;
   if (!store.me().nick) store.setNick(store.suggestNick());
   let pin;
-  try { pin = store.addPin({ kind: st.kind, place: $('#c-place').value.trim() || '이 근처', emotion: st.emotion, lat: st.J.lat, lng: st.J.lng, story, photo: st.photo, visibility: st.vis, source: '사용자' }); }
+  try { pin = store.addPin({ kind: st.kind, place, emotion: st.emotion, lat: st.J.lat, lng: st.J.lng, story, photo: st.photo, visibility: st.vis, anon: st.anon, source: '사용자' }); }
   catch { st.busy = false; showErr('저장 공간이 부족해요. 사진을 빼고 다시 해 보세요.'); return; }
   close(false);
   cb && cb.onSaved && cb.onSaved(pin);

@@ -11,9 +11,22 @@ import { openFind, closeFind } from './find.js';
 import { distM, areaName } from './geo.js';
 import { openLive } from './live.js';
 import { openFootprint } from './footprint.js';
+import { confirmBox } from './actions.js';
+import { needsLogin, askLogin, takeDraft, hasDraft } from './gate.js';
 
 // 서버가 켜져 있으면 연결(익명 로그인·불러오기)을 기다린다. 못 붙으면 이 기기 저장으로 계속한다.
 if (store.remote) { $('#locating').textContent = '서버에 연결하는 중'; $('#locating').hidden = false; await store.ready; if (store.offline) toast('서버에 연결하지 못해 이 기기에만 저장돼요'); $('#locating').textContent = '내 동네 찾는 중'; $('#locating').hidden = true; }
+// 카카오 로그인에서 돌아온 결과를 사용자 말로 알린다(주소 정리는 remote.js 가 이미 했다)
+{
+  const r = store.loginResult();
+  if (r.kind === 'ok') toast(r.intent === 'link' ? '카카오와 연결했어요. 다른 폰에서도 같은 카카오로 들어오면 내 핀이 보여요' : '카카오로 들어왔어요', 3600);
+  else if (r.kind === 'denied') toast('카카오 로그인을 취소했어요');
+  else if (r.kind === 'exists') setTimeout(() => confirmBox({
+    title: '이 카카오는 이미 쓰고 있어요', body: hasDraft() ? '그 계정으로 들어가면 이 폰에서 올린 핀은 보이지 않아요. 쓰던 글은 그대로 보관돼요. 계속할까요?' : '그 계정으로 들어가면 이 폰에서 올린 핀은 보이지 않아요. 계속할까요?', ok: '그 계정으로 들어가기', no: '그만두기',
+    onOk: () => store.loginKakao(), onNo: () => resumeDraft(),
+  }), 400);
+  else if (r.kind === 'error') toast('카카오 로그인이 되지 않았어요. 잠시 뒤 다시 해 보세요', 3600);
+}
 store.onSyncError = (k) => toast(k === 'limit' ? '오늘은 더 꽂을 수 없어요(하루 상한)' : '서버에 저장하지 못했어요. 이 기기에는 남아 있어요');
 const q = new URLSearchParams(location.search);
 if (q.get('clear') === 'mock') store.clearMocks();
@@ -54,7 +67,7 @@ chipsEl.onclick = (e) => {
   drawChips(); closeAll(); render(); updateHandle();
 };
 $('#friendbar').textContent = '내 친구 지도 초대 링크 복사';
-$('#friendbar').onclick = async () => toast((await copyText(`${appBase()}?c=${store.me().code}`)) ? '친구 초대 링크를 복사했어요' : '복사하지 못했어요');
+$('#friendbar').onclick = async () => needsLogin() ? askLogin({ why: '친구와 지도를 나누려면' }) : toast((await copyText(`${appBase()}?c=${store.me().code}`)) ? '친구 초대 링크를 복사했어요' : '복사하지 못했어요');
 
 /* ---------- 아래쪽: 손잡이 칩과 + 버튼 ---------- */
 function inView() { const b = getMap().getBounds(); return current().filter((p) => b.contains([p.lat, p.lng])); }
@@ -73,7 +86,7 @@ function hideChrome(on) { $('#handle').hidden = on; $('#btn-plus').hidden = on; 
 $('#btn-plus').onclick = () => startCompose(view.mode === '지금' ? '지금' : '썰');
 // 초대 링크로 들어온 사람은 `+`를 눌렀을 때 처음으로 위치를 묻는다(거부해도 지금 보던 자리에서 꽂는다).
 let invited = false, asked = false;
-function startCompose(kind) {
+function startCompose(kind, draft) {
   if (kind === '지금' && !canShoot()) return toast(SHOOT_MSG, 3600);
   if (invited && !asked && navigator.geolocation) {
     asked = true;
@@ -88,7 +101,7 @@ function startCompose(kind) {
       setTimeout(() => { render({ dropId: pin.id }); updateHandle(); drawChips(); setTimeout(() => showPin(pin, { keepView: pin.kind !== '지금' }), 750); }, 60);
     },
   };
-  kind === '지금' ? openLive(handlers) : openCompose(kind, handlers);
+  kind === '지금' ? openLive(handlers, draft) : openCompose(kind, handlers, draft);
 }
 
 /* ---------- 핀과 시트 ---------- */
@@ -164,6 +177,17 @@ addEventListener('keydown', (e) => {
   if (sheetPin()) return closeSheet();
 });
 drawMode(); drawScope(); drawChips();
+// 로그인하러 갔다 돌아왔으면(성공이든 취소든) 쓰던 글·사진을 되살려 이어서 올릴 수 있게 한다. 충돌(exists)은 확인창에서 고른 뒤 이어진다.
+async function resumeDraft() {
+  const d = await takeDraft(); if (!d) return;
+  if (d.J) getMap().setView([d.J.lat, d.J.lng], 16, { animate: false });
+  if (d.kind === '지금' && !canShoot()) return toast(SHOOT_MSG, 3600);
+  const a = store.account();
+  toast(a && a.kakao ? '로그인했어요. 쓰던 내용이 그대로 있어요. 올리기를 눌러 주세요' : '로그인하지 못했어요. 쓰던 내용은 남아 있어요', 3600);
+  if (d.kind === '지금' && view.mode !== '지금') { view.mode = '지금'; view.emotions = []; drawMode(); drawChips(); render(); }
+  startCompose(d.kind, d);
+}
+if (['ok', 'denied', 'error'].includes(store.loginResult().kind)) setTimeout(resumeDraft, 600);
 if (!route()) { if (store.mockCenter() && !q.get('at')) { /* 이미 와 본 사람도 열자마자 현재 위치를 다시 묻는다 */ } locate(); }
 /* ---------- 주기 읽기: 화면이 보일 때만 4초마다 새로 생긴 핀·댓글·신고만 받아 온다(다른 폰의 핀이 5초 안에 뜬다) ---------- */
 const POLL_MS = 4000; let polling = false;
