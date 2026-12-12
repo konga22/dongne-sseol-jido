@@ -18,7 +18,7 @@ function close(cancel) {
 function fakeStream() {
   const c = document.createElement('canvas'); c.width = 720; c.height = 960; const g = c.getContext('2d');
   const t0 = Date.now();
-  const draw = () => { g.fillStyle = '#6B655C'; g.fillRect(0, 0, 720, 960); g.fillStyle = '#F2F0EA'; g.font = '48px sans-serif'; g.fillText('시험용 카메라 ' + Math.round((Date.now() - t0) / 1000) + 's', 80, 480); };
+  const draw = () => { g.fillStyle = '#6B7280'; g.fillRect(0, 0, 720, 960); g.fillStyle = '#F3F4F6'; g.font = '48px sans-serif'; g.fillText('시험용 카메라 ' + Math.round((Date.now() - t0) / 1000) + 's', 80, 480); };
   draw(); setInterval(draw, 500); return c.captureStream(2);
 }
 async function getStream() {
@@ -61,7 +61,8 @@ function preview() {
     <button class="close glass" id="lv-x">닫기</button>
     <div class="lv-sheet"><input class="inp" id="lv-cap" maxlength="40" placeholder="한 줄 (선택, 40자)" aria-label="한 줄">
       <p class="err" id="lv-err" hidden></p>
-      <div class="lv-row"><button class="btn-s" id="lv-again">다시 찍기</button><button class="big" id="lv-save">지금 여기 찍기<small>${LIVE_HOURS}시간 뒤 사라져요</small></button></div></div>`;
+      <div class="lv-row"><button class="btn-s" id="lv-again">다시 찍기</button><button class="big" id="lv-save">지금 여기 찍기<small>${LIVE_HOURS}시간 뒤 사라져요</small></button></div>
+      <p class="lv-priv">사생활 보호로 100m 안쪽 근처에 표시돼요</p></div>`;
   $('#lv-x').onclick = () => close(true);
   $('#lv-again').onclick = () => openLive(cb);
   $('#lv-save').onclick = save;
