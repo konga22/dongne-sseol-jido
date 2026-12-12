@@ -5,5 +5,9 @@ export const config = {
   searchUrl: 'https://nominatim.openstreetmap.org',
   koreaGeoUrl: 'vendor/kostat/skorea_municipalities_geo_simple.json',
   maxZoom: 17,
+  // 실제 공개 주소(한글 주소 얍.kro.kr의 퓨니코드). 공유 링크·9:16 카드 QR·주소 글자에 쓴다. 시험 서버(localhost)에서는 쓰지 않는다.
+  APP_URL: 'https://xn--kg5b.kro.kr',
+  APP_LABEL: '얍.kro.kr',
+  appHosts: ['xn--kg5b.kro.kr', '얍.kro.kr', 'dongne-sseol-jido.pages.dev'],
 };
 try { const m = await import('./config.local.js'); Object.assign(config, m.default || {}); } catch { /* 없으면 기본값 */ }

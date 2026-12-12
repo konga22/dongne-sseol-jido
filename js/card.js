@@ -1,5 +1,5 @@
 import { store } from './store.js';
-import { $, toast, copyText, shareUrl, passed } from './ui.js';
+import { $, toast, copyText, shareUrl, passed, appBase, appLabel } from './ui.js';
 import { BODY, GLYPHS } from './pins.js';
 import { normCat } from './cats.js';
 import { KOREA_VIEW } from './geo.js';
@@ -15,22 +15,22 @@ const touch = () => matchMedia('(pointer: coarse)').matches;
 $('#cv-save').onclick = async () => {
   if (!blob) return;
   if (inApp()) { copyText(link); toast('카드를 길게 눌러 사진에 저장하세요. 링크는 복사했어요'); return; }
-  const f = new File([blob], '동네썰지도.png', { type: 'image/png' });
+  const f = new File([blob], '얍.png', { type: 'image/png' });
   if (touch() && navigator.canShare && navigator.canShare({ files: [f] })) {
     try { await navigator.share({ files: [f] }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
   }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '동네썰지도.png'; a.click(); copyText(link); toast('저장했어요. 링크도 복사했어요');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '얍.png'; a.click(); copyText(link); toast('저장했어요. 링크도 복사했어요');
 };
 $('#cv-share').onclick = async () => {
   if (!blob) return; copyText(link);
-  const f = new File([blob], '동네썰지도.png', { type: 'image/png' });
+  const f = new File([blob], '얍.png', { type: 'image/png' });
   try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], url: link }); return; } } catch { return; }
   $('#cv-save').click();
 };
 
 export async function openCard(kind, data) {
   $('#cv-pic').innerHTML = '<span style="color:#F3F4F6">카드 만드는 중</span>'; blob = null; el.classList.add('open');
-  link = kind === 'story' || kind === 'live' ? shareUrl(data.id) : location.origin + location.pathname;
+  link = kind === 'story' || kind === 'live' ? shareUrl(data.id) : appBase();
   try {
     const c = kind === 'story' ? await storyCard(data) : kind === 'live' ? await liveCard(data) : await trailCard(data);
     blob = await new Promise((r) => c.toBlob(r, 'image/png'));
@@ -62,8 +62,8 @@ function lines(g, text, maxW, maxLines) {
 }
 const FONT = "'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', sans-serif";
 function footer(g) {
-  g.fillStyle = INK; g.font = `700 48px ${FONT}`; g.textBaseline = 'alphabetic'; g.fillText('동네 썰 지도', 80, 1440);
-  g.fillStyle = SUB; g.font = `500 36px ${FONT}`; g.fillText((location.host + location.pathname).replace(/\/$/, '').slice(0, 30), 80, 1500);
+  g.fillStyle = INK; g.font = `800 80px ${FONT}`; g.textBaseline = 'alphabetic'; g.fillText('얍', 80, 1440);
+  g.fillStyle = SUB; g.font = `500 36px ${FONT}`; g.fillText(appLabel(), 80, 1500);
   try {
     const q = qrcode(0, 'M'); q.addData(link); q.make(); const n = q.getModuleCount(), px = Math.floor(150 / n);
     g.fillStyle = '#fff'; g.fillRect(846, 1366, 168, 168); g.fillStyle = INK;
@@ -115,8 +115,8 @@ async function liveCard(p) {
   g.textBaseline = 'alphabetic'; g.fillStyle = T; g.font = `700 52px ${FONT}`; g.fillText(lines(g, p.place, 920, 1)[0], 80, 1408);
   g.font = `500 44px ${FONT}`; lines(g, p.story || '', 920, 2).forEach((l, i) => g.fillText(l, 80, 1486 + i * 66));
   g.fillStyle = ACC; g.font = `700 40px ${FONT}`; g.fillText(passed(p) === '방금' ? '방금 찍음' : passed(p).replace(' 전', ' 전 찍음'), 80, 1640);
-  g.fillStyle = T; g.font = `700 44px ${FONT}`; g.fillText('동네 썰 지도 · 지금', 80, 1760);
-  g.fillStyle = S; g.font = `500 32px ${FONT}`; g.fillText((location.host + location.pathname).replace(/\/$/, '').slice(0, 30), 80, 1815);
+  g.fillStyle = T; g.font = `800 64px ${FONT}`; g.fillText('얍 · 지금', 80, 1760);
+  g.fillStyle = S; g.font = `500 32px ${FONT}`; g.fillText(appLabel(), 80, 1815);
   try {
     const q = qrcode(0, 'M'); q.addData(link); q.make(); const n = q.getModuleCount(), px = Math.floor(150 / n);
     g.fillStyle = '#fff'; g.fillRect(826, 1680, 174, 174); g.fillStyle = '#0F1115';
