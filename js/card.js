@@ -10,7 +10,17 @@ el.innerHTML = '<div class="bar" style="color:#F3F4F6"><h2>공유 카드</h2><bu
 let blob = null, link = '';
 $('#cv-x').onclick = () => { el.classList.remove('open'); };
 const inApp = () => /KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(inapp|DaumApps|Line\/|; wv\)|FB_IAB/i.test(navigator.userAgent);
-$('#cv-save').onclick = () => { if (!blob) return; if (inApp()) { copyText(link); toast('카드를 길게 눌러 사진에 저장하세요. 링크는 복사했어요'); return; } const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '동네썰지도.png'; a.click(); copyText(link); toast('저장했어요. 링크도 복사했어요'); };
+// 저장: 카톡 인앱은 길게 눌러 저장 안내, 터치 기기는 시스템 공유창을 이미지만(url 없이) 열어 '이미지 저장'으로 사진첩에 넣고, PC는 파일로 내려받는다.
+const touch = () => matchMedia('(pointer: coarse)').matches;
+$('#cv-save').onclick = async () => {
+  if (!blob) return;
+  if (inApp()) { copyText(link); toast('카드를 길게 눌러 사진에 저장하세요. 링크는 복사했어요'); return; }
+  const f = new File([blob], '동네썰지도.png', { type: 'image/png' });
+  if (touch() && navigator.canShare && navigator.canShare({ files: [f] })) {
+    try { await navigator.share({ files: [f] }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '동네썰지도.png'; a.click(); copyText(link); toast('저장했어요. 링크도 복사했어요');
+};
 $('#cv-share').onclick = async () => {
   if (!blob) return; copyText(link);
   const f = new File([blob], '동네썰지도.png', { type: 'image/png' });
@@ -73,7 +83,7 @@ async function drawTiles(g, lat, lng) {
   const got = await Promise.all(jobs); let ok = 0;
   g.save(); g.beginPath(); g.rect(0, 270, 1080, 560); g.clip();
   got.forEach((t) => { if (t.im) { g.drawImage(t.im, t.x, t.y); ok++; } });
-  if (ok) { g.fillStyle = 'rgba(242,240,234,.4)'; g.fillRect(0, 270, 1080, 560); }
+  if (ok) { g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(0, 270, 1080, 560); }
   g.restore(); return ok > 0;
 }
 async function storyCard(p) {
@@ -84,7 +94,7 @@ async function storyCard(p) {
     const im = await loadImg(p.photo, /^https?:/.test(p.photo));
     if (im) { g.save(); g.beginPath(); g.rect(0, 270, 1080, 560); g.clip(); const k = Math.max(1080 / im.width, 560 / im.height); g.drawImage(im, (1080 - im.width * k) / 2, 270 + (560 - im.height * k) / 2, im.width * k, im.height * k); g.restore(); tag = true; }
   } else tag = await drawTiles(g, p.lat, p.lng);
-  if (tag) { const gr = g.createLinearGradient(0, 690, 0, 830); gr.addColorStop(0, 'rgba(242,240,234,0)'); gr.addColorStop(1, PAPER); g.fillStyle = gr; g.fillRect(0, 690, 1080, 141); }
+  if (tag) { const gr = g.createLinearGradient(0, 690, 0, 830); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, PAPER); g.fillStyle = gr; g.fillRect(0, 690, 1080, 141); }
   drawPin(g, p.photo && tag ? 1000 : 540, p.photo && tag ? 810 : 550, p.photo && tag ? 2 : 3.2, p.emotion);
   g.fillStyle = INK; g.textBaseline = 'alphabetic'; g.font = `700 32px ${FONT}`;
   g.fillText(lines(g, `${normCat(p.emotion)} · ${p.place}`, 920, 1)[0], 80, 918);
