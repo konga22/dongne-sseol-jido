@@ -22,6 +22,10 @@ input, textarea { font: inherit; color: inherit; }
 @media (max-width: 499px) {
   #phone { position: fixed; inset: 0; width: auto; height: auto; }
 }
+/* 홈 화면 앱(standalone): 상태바를 투명하게 두고(black-translucent) 지도가 그 뒤까지 보이게 한다. 시계·배터리 글자(흰색)가 밝은 지도에서도 읽히게 맨 위에만 아주 얕은 어두운 그림자를 깐다. */
+@media (display-mode: standalone) and (max-width: 499px) {
+  #phone::before { content: ""; position: absolute; z-index: 90; left: 0; right: 0; top: 0; height: calc(var(--st, 0px) + 20px); pointer-events: none; background: linear-gradient(rgba(17, 19, 23, .30), rgba(17, 19, 23, 0)); }
+}
 @media (min-width: 500px) {
   #phone { width: 390px; height: min(844px, 100dvh); border-radius: 40px; box-shadow: 0 24px 70px rgba(17, 19, 23, .28); }
 }
