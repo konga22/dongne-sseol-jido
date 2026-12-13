@@ -43,17 +43,7 @@ const svg = (inner) => `<svg class="t-svg" viewBox="0 0 320 300" role="img" aria
 const frame = `<rect x="80" y="8" width="160" height="284" rx="26" fill="${GF}" stroke="${G}" stroke-width="2"/>`;
 const bars = (y) => [0, 1, 2].map((i) => `<rect x="100" y="${y + i * 16}" width="${i === 1 ? 90 : 120}" height="8" rx="4" fill="${GB}"/>`).join('');
 const ring = (x, y, w, h, r) => `<rect class="ac" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/>`;
-const sheetRow = (y, label) => label
-  ? `<rect x="102" y="${y + 8}" width="24" height="24" rx="6" fill="${GF}" stroke="${G}" stroke-width="2"/><path d="M114 ${y + 14}v12M108 ${y + 20}h12" stroke="#111317" stroke-width="2.4" stroke-linecap="round"/><text x="132" y="${y + 25}" font-size="12.5" font-weight="700" fill="#111317">${label}</text>`
-  : `<rect x="104" y="${y + 6}" width="28" height="28" rx="7" fill="${GF}"/><rect x="144" y="${y + 16}" width="${60 + (y % 3) * 14}" height="8" rx="4" fill="${GB}"/>`;
 const ART = {
-  iosShare: svg(`${frame}${bars(40)}<rect x="100" y="104" width="120" height="70" rx="12" fill="#E3EBDD"/><rect x="88" y="238" width="144" height="42" rx="21" fill="#fff" stroke="${G}" stroke-width="2"/>
-    <path d="M110 259l-6 6 6 6" fill="none" stroke="${GB}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M153 262v11h14v-11M160 267v-14M155 258l5-5 5 5" fill="none" stroke="#111317" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-    <rect x="192" y="254" width="12" height="12" rx="3" fill="none" stroke="${GB}" stroke-width="2.4"/><rect x="212" y="254" width="12" height="12" rx="3" fill="none" stroke="${GB}" stroke-width="2.4"/>
-    <circle class="ac" cx="160" cy="259" r="19"/>`),
-  iosMenu: svg(`${frame}<rect x="92" y="60" width="136" height="224" rx="20" fill="#fff" stroke="${G}" stroke-width="2"/><rect x="144" y="68" width="32" height="5" rx="2.5" fill="${GB}"/>
-    ${sheetRow(84)}${sheetRow(126)}${sheetRow(168, '홈 화면에 추가')}${sheetRow(210)}${ring(98, 166, 124, 44, 12)}`),
   home: svg(`${frame}${[0, 1, 2].map((r) => [0, 1, 2].map((c) => (r === 1 && c === 1) ? '' : `<rect x="${100 + c * 44}" y="${48 + r * 62}" width="36" height="36" rx="9" fill="${G}"/>`).join('')).join('')}
     <rect x="144" y="110" width="36" height="36" rx="9" class="icon"/><text x="162" y="135" text-anchor="middle" font-size="18" font-weight="800" class="icont">얍</text><circle class="ac" cx="162" cy="128" r="30"/>
     <rect x="100" y="238" width="120" height="38" rx="19" fill="#fff" stroke="${G}" stroke-width="2"/>`),
@@ -62,12 +52,15 @@ const ART = {
   chromeMenu: svg(`${frame}<rect x="108" y="18" width="126" height="168" rx="14" fill="#fff" stroke="${G}" stroke-width="2"/>
     ${[0, 1, 3, 4].map((i) => `<rect x="120" y="${36 + i * 30}" width="${70 + (i % 2) * 20}" height="8" rx="4" fill="${GB}"/>`).join('')}<text x="120" y="${36 + 2 * 30 + 8}" font-size="13" font-weight="700" fill="#111317">홈 화면에 추가</text>${ring(112, 86, 118, 34, 10)}`),
 };
+const shot = (n, alt) => `<img class="t-shot" src="img/a2hs-ios-${n}.jpg" width="373" height="820" alt="${alt}" decoding="async" ${n > 1 ? 'loading="lazy"' : ''}>`;
 function installSlides() {
   const k = installKind(); if (!k) return [];
   const home = { art: ART.home, h: '홈 화면에 얍이 생겨요', p: '앱처럼 바로 열려요. 설치도 가입도 필요 없어요.' };
-  if (k === 'ios') return [
-    { art: ART.iosShare, h: '공유 버튼을 눌러요', p: '사파리 아래 막대에 있어요. ⋯ 버튼 안에 있을 수도 있어요.' },
-    { art: ART.iosMenu, h: '홈 화면에 추가를 골라요', p: '메뉴를 위로 올리면 나와요. 추가를 누르면 끝이에요.' }, home];
+  if (k === 'ios') return [   // 아이폰 사파리(iOS 26): 실제 화면을 찍은 사진 4장(img/, 개인정보 가림·포인트색 동그라미). 사진은 늦게 불러온다(첫 장만 바로).
+    { photo: 1, art: shot(1, '사파리 아래 주소창의 왼쪽 ≡ 버튼에 동그라미'), h: '주소창 왼쪽 ≡ 를 눌러요', p: '공유 버튼이 바로 보이면 그걸 눌러도 돼요.' },
+    { photo: 1, art: shot(2, '메뉴에서 공유 줄에 동그라미'), h: '공유를 눌러요', p: '메뉴 가운데쯤에 있어요.' },
+    { photo: 1, art: shot(3, '공유 창에서 홈 화면에 추가 줄에 동그라미'), h: '더 보기를 펼쳐 ‘홈 화면에 추가’', p: '공유 창을 위로 올리거나 더 보기를 누르면 아래에 나와요.' },
+    { photo: 1, art: shot(4, '웹 앱으로 열기를 켜고 오른쪽 위 추가에 동그라미'), h: '‘웹 앱으로 열기’를 켠 채 추가', p: '오른쪽 위 추가를 누르면 끝이에요.' }];
   return [
     { art: ART.chrome, h: '⋮ 버튼을 눌러요', p: '크롬 오른쪽 위에 있어요.' },
     { art: ART.chromeMenu, h: '홈 화면에 추가를 골라요', p: '추가를 누르면 끝이에요.' }, home];
@@ -102,7 +95,7 @@ function close(finished) {
 }
 function openDeck(key, slides, done, next) {
   build(); deck = slides; deckKey = key; onDone = done || null; then = next || null; el.classList.add('open');
-  $('#tut-sl').innerHTML = slides.map((s, i) => `<article aria-label="${i + 1}/${slides.length}"><div class="t-art">${s.art}</div><h2>${s.h}</h2><p>${esc(s.p)}</p></article>`).join('');
+  $('#tut-sl').innerHTML = slides.map((s, i) => `<article${s.photo ? ' class="ph"' : ''} aria-label="${i + 1}/${slides.length}"><div class="t-art">${s.art}</div><h2>${s.h}</h2><p>${esc(s.p)}</p></article>`).join('');
   $('#tut-dots').innerHTML = slides.map(() => '<i></i>').join('');
   const sl = $('#tut-sl'); sl.scrollLeft = 0; show(0); setTimeout(() => $('#tut-next').focus({ preventScroll: true }), 50);
 }

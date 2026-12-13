@@ -480,6 +480,8 @@ textarea.inp { height: 84px; padding: 12px 16px; border-radius: 16px; resize: no
 .t-live { position: absolute; left: 50%; top: 20%; transform: translateX(-50%); width: 112px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .t-live b { width: 84px; height: 84px; border-radius: 18px; background: #3A4150 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 84 84'%3E%3Cpath d='M0 62l24-22 18 16 14-10 28 22v16H0z' fill='%23525B6D'/%3E%3Ccircle cx='58' cy='24' r='8' fill='%23525B6D'/%3E%3C/svg%3E") center / cover; box-shadow: 0 0 0 3px var(--accent); }
 .t-live em { font-style: normal; font-size: 13px; font-weight: 700; padding: 5px 12px; border-radius: 999px; background: var(--accent); color: var(--on-accent); white-space: nowrap; }
+#tut article.ph .t-art { height: min(470px, 57dvh); margin-bottom: 8px; }
+.t-shot { display: block; height: 100%; width: auto; max-width: 100%; margin: 0 auto; border-radius: 24px; object-fit: contain; }
 .t-svg { width: 100%; height: 100%; display: block; }
 .t-svg .ac { fill: none; stroke: var(--accent); stroke-width: 4; }
 .t-svg .icon { fill: var(--accent); }
