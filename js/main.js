@@ -1,8 +1,8 @@
 import { config } from './config.js';
 import { store } from './store.js';
 import { setMe, myPos, recenter, watch, setFollow } from './me.js';
-import { $, toast, toastOk, copyText, appBase, appLabel, desk, canShoot, SHOOT_MSG } from './ui.js';
-import { openTutorial, tutorialSeen, tutorialOpen } from './tutorial.js';
+import { $, toast, toastOk, LIVE_NAME, copyText, appBase, appLabel, desk, canShoot, SHOOT_MSG } from './ui.js';
+import { openTutorial, tutorialSeen, tutorialOpen, openSnapTutorial, snapTutorialSeen, showSnapHint } from './tutorial.js';
 import { openFriends, openInviteCard, inviteName } from './friends.js';
 import { EMOTIONS } from './pins.js';
 import { initMap, getMap, render, current, view, select, centerAt, shield } from './map.js';
@@ -58,7 +58,7 @@ function drawScope() { $('#btn-fp .dotmark').hidden = !(store.newCommentCount() 
 function drawChips() {
   if (view.mode === '지금') {   // 지금 모드: 감정 칩 대신 핀이 있는 동네 칩(1탭 이동)
     const ar = hotAreas(); chipsEl._areas = ar;
-    chipsEl.innerHTML = ar.length ? ar.map((a, i) => `<button class="chip glass" data-a="${i}">${a.n}곳 모인 동네</button>`).join('') : '<span class="chip glass">아직 올라온 지금이 없어요</span>';
+    chipsEl.innerHTML = ar.length ? ar.map((a, i) => `<button class="chip glass" data-a="${i}">${a.n}곳 모인 동네</button>`).join('') : `<span class="chip glass">아직 올라온 ${LIVE_NAME}이 없어요</span>`;
     ar.forEach((a, i) => areaName(a.lat, a.lng).then((n) => { const b = chipsEl.querySelector(`[data-a="${i}"]`); if (n && b) b.textContent = `${n} · ${a.n}`; }));
     return;
   }
@@ -76,11 +76,13 @@ function drawMode() {
   document.documentElement.dataset.mode = view.mode;
   document.querySelector('meta[name=theme-color]').content = view.mode === '지금' ? '#1B1E24' : '#F2EFE9';   // 지도 땅색(라이트)·어두운 지도(지금)
   [...$('#mode').children].forEach((b) => b.classList.toggle('on', b.dataset.m === view.mode));
-  $('#btn-plus').innerHTML = view.mode === '지금' ? `+ 지금 여기 찍기<small>${store.isAdmin() ? '어디서든 · 72시간 뒤 사라져요' : canShoot() ? '내 위치에 · 72시간 뒤 사라져요' : '폰에서 찍어 올려요'}</small>` : '+ 여기에 썰 꽂기';
+  $('#mode [data-m="지금"]').textContent = LIVE_NAME;
+  $('#btn-plus').innerHTML = view.mode === '지금' ? `+ ${LIVE_NAME} 찍기<small>${store.isAdmin() ? '어디서든 · 72시간 뒤 사라져요' : canShoot() ? '내 위치에 · 72시간 뒤 사라져요' : '폰에서 찍어 올려요'}</small>` : '+ 여기에 썰 꽂기';
 }
 $('#mode').onclick = (e) => {
   const b = e.target.closest('button'); if (!b || b.dataset.m === view.mode) return;
   view.mode = b.dataset.m; view.emotions = []; closeAll(); drawMode(); drawChips(); render(); updateHandle();
+  if (view.mode === '지금' && !snapTutorialSeen()) setTimeout(() => openSnapTutorial(), 350);   // 스냅을 처음 누르면 스냅 사용법(한 번)
 };
 chipsEl.onclick = (e) => {
   const b = e.target.closest('button'); if (!b) return;
@@ -96,7 +98,7 @@ $('#friendbar').onclick = async () => needsLogin() ? askLogin({ why: '친구와 
 function inView() { const b = getMap().getBounds(); return current().filter((p) => b.contains([p.lat, p.lng])); }
 function updateHandle() {
   const n = inView().length, h = $('#handle');
-  h.textContent = view.mode === '지금' ? (n ? `주변 지금 ${n}곳 보기` : view.scope === '친구' ? '아직 친구 지금이 없어요' : '이 동네 첫 지금을 찍어 보세요') : n ? `주변 썰 ${n}개 보기` : view.scope === '친구' ? '아직 친구 썰이 없어요' : '이 동네 첫 썰을 꽂아 보세요';
+  h.textContent = view.mode === '지금' ? (n ? `주변 ${LIVE_NAME} ${n}곳 보기` : view.scope === '친구' ? `아직 친구 ${LIVE_NAME}이 없어요` : `이 동네 첫 ${LIVE_NAME}을 찍어 보세요`) : n ? `주변 썰 ${n}개 보기` : view.scope === '친구' ? '아직 친구 썰이 없어요' : '이 동네 첫 썰을 꽂아 보세요';
   h.disabled = !n;
   if (desk()) fillList(inView(), { onOpenPin: (p) => { closeStrip(true); showPin(p); } });
 }
@@ -115,7 +117,7 @@ function desktopNote() {
   let qr = '';
   try { const q = qrcode(0, 'M'); q.addData(appBase()); q.make(); qr = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch { /* QR 실패해도 안내 글은 나온다 */ }
   root.hidden = false; $('#phone').classList.add('composing');
-  root.innerHTML = `<div id="live"><div class="lv-err"><h3>폰에서 바로 찍을 수 있어요</h3><p>지금 사진은 폰 카메라로 내 위치에서 찍어 올려요. 폰으로 이 주소를 열어 주세요.</p>
+  root.innerHTML = `<div id="live"><div class="lv-err"><h3>폰에서 바로 찍을 수 있어요</h3><p>${LIVE_NAME}은 폰 카메라로 내 위치에서 찍어 올려요. 폰으로 이 주소를 열어 주세요.</p>
     ${qr ? `<div class="lv-qr" aria-label="이 주소의 QR 코드">${qr}</div>` : ''}<p class="lv-url">${appLabel()}</p><button class="btn-s" id="lv-x3">닫기</button></div></div>`;
   $('#lv-x3').onclick = () => { root.hidden = true; root.innerHTML = ''; $('#phone').classList.remove('composing'); hideChrome(false); };
 }
@@ -231,7 +233,7 @@ if (['ok', 'denied', 'error'].includes(store.loginResult().kind)) {
 // 사용법: 처음 연 사람에게 한 번만. 초대 링크로 핀을 바로 연 사람은 핀 시트를 닫은 뒤(showPin 의 onClose)에 뜬다.
 function maybeTutorial() {
   if (inviteWait || inviteOpen || tutorialSeen() || tutorialOpen() || composing() || sheetPin() || hasDraft() || $('#gone').classList.contains('open')) return;
-  openTutorial();
+  openTutorial((finished) => { if (finished) setTimeout(showSnapHint, 400); });   // 끝까지 본 사람에게만 스냅 버튼을 알려 준다(건너뛴 사람은 그대로 둔다)
 }
 if (!route()) { if (store.mockCenter() && !q.get('at')) { /* 이미 와 본 사람도 열자마자 현재 위치를 다시 묻는다 */ } locate(); }
 if (invited) inviteWait = false;   // 핀 링크로 연 사람은 핀이 먼저. 보관된 코드는 다음에 연 때 카드로

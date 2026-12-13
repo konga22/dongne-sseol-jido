@@ -1,6 +1,6 @@
 // 지금 모드: 웹 안 카메라로 그 자리에서 찍은 한 장만 올린다(사진첩 선택 없음). 72시간 뒤 지도에서 사라진다.
 import { store } from './store.js';
-import { $, esc, toast, copyText } from './ui.js';
+import { $, esc, toast, copyText, LIVE_NAME } from './ui.js';
 import { getMap } from './map.js';
 import { jitter100, reverseName } from './geo.js';
 import { prepareImage } from './photo.js';
@@ -42,7 +42,7 @@ export async function openLive(o, draft) {
   }
   root.innerHTML = `<div id="live"><video id="lv-v" playsinline muted autoplay></video>
     <button class="close glass" id="lv-x">닫기</button>
-    <p class="lv-note glass" id="lv-note">지금 찍은 사진만 올릴 수 있어요. 앨범은 못 골라요</p>
+    <p class="lv-note glass" id="lv-note">${LIVE_NAME}은 지금 찍은 사진만 올릴 수 있어요. 앨범은 못 골라요</p>
     <button class="shutter" id="lv-shot" aria-label="사진 찍기" disabled></button>${admin && !o.retake ? albumBtn() : ''}</div>`;
   if (admin && !o.retake) bindAlbum();
   $('#lv-x').onclick = () => close(true);
@@ -67,8 +67,8 @@ export async function openLive(o, draft) {
 function block(why) {
   stop();
   const denied = why === 'denied';
-  $('#live').innerHTML = `<div class="lv-err"><h3>${denied ? '위치 권한을 켜야 지금 여기 사진을 꽂을 수 있어요' : '내 위치를 잡지 못했어요'}</h3>
-    <p>${denied ? '브라우저 설정에서 이 사이트의 위치를 허용해 주세요. 추억 썰은 위치 없이도 어디든 꽂을 수 있어요.' : '지금 사진은 내 위치에만 꽂혀요. 창가나 밖에서 다시 해 보세요.'}</p>
+  $('#live').innerHTML = `<div class="lv-err"><h3>${denied ? `위치 권한을 켜야 ${LIVE_NAME}을 찍을 수 있어요` : '내 위치를 잡지 못했어요'}</h3>
+    <p>${denied ? '브라우저 설정에서 이 사이트의 위치를 허용해 주세요. 추억 썰은 위치 없이도 어디든 꽂을 수 있어요.' : `${LIVE_NAME}은 내 위치에만 꽂혀요. 창가나 밖에서 다시 해 보세요.`}</p>
     <button class="big" id="lv-sw">추억 썰로 바꾸기</button>
     ${denied ? '' : '<button class="btn-s" id="lv-rt">다시 시도</button>'}
     <button class="btn-s" id="lv-x2">닫기</button></div>`;
@@ -107,7 +107,7 @@ function preview() {
     <div class="lv-sheet"><input class="inp" id="lv-cap" maxlength="40" placeholder="한 줄 (선택, 40자)" aria-label="한 줄" value="${esc(dCap)}">
       ${anonRow(anon)}${store.isAdmin() ? teamRow(team) : ''}
       <p class="err" id="lv-err" hidden></p>
-      <div class="lv-row"><button class="btn-s" id="lv-again">다시 찍기</button><button class="big" id="lv-save">지금 여기 찍기<small>${LIVE_HOURS}시간 뒤 사라져요</small></button></div>
+      <div class="lv-row"><button class="btn-s" id="lv-again">다시 찍기</button><button class="big" id="lv-save">${LIVE_NAME} 올리기<small>${LIVE_HOURS}시간 뒤 사라져요</small></button></div>
       <p class="lv-priv">사생활 보호로 100m 안쪽 근처에 표시돼요</p></div>`;
   $('#lv-x').onclick = () => close(true);
   $('#lv-again').onclick = () => openLive(cb);
@@ -128,12 +128,12 @@ async function save() {
   if (!place) { place = '이 근처'; try { place = (await Promise.race([reverseName(J.lat, J.lng), new Promise((r) => setTimeout(() => r('이 근처'), 2500))])) || '이 근처'; } catch {} }
   if (needsLogin()) {   // 로그인 필요: 찍은 사진·한 줄·자리를 보관하고 카카오로 보낸다
     busy = false; $('#lv-save').disabled = false;
-    askLogin({ why: '지금을 올리려면', draft: { kind: '지금', J, place, story, photo: shot, anon } }); return;
+    askLogin({ why: `${LIVE_NAME}을 올리려면`, draft: { kind: '지금', J, place, story, photo: shot, anon } }); return;
   }
   if (!store.me().nick) store.setNick(store.suggestNick());
   let pin;
   $('#lv-save').firstChild.textContent = '올리는 중'; const es = $('#lv-err'); es.hidden = true;
   try { pin = await store.addPin({ kind: '지금', place, emotion: null, lat: J.lat, lng: J.lng, story, photo: shot, visibility: '모두 공개', anon, expiresAt: Date.now() + LIVE_HOURS * 3600e3, source: store.isAdmin() && team ? '운영진' : '사용자' }); }
-  catch (er) { busy = false; const sv = $('#lv-save'); sv.disabled = false; sv.firstChild.textContent = '지금 여기 찍기'; es.textContent = store.errText(er); es.hidden = false; return; }   // 찍은 사진·한 줄은 그대로 남아 다시 누를 수 있다
+  catch (er) { busy = false; const sv = $('#lv-save'); sv.disabled = false; sv.firstChild.textContent = `${LIVE_NAME} 올리기`; es.textContent = store.errText(er); es.hidden = false; return; }   // 찍은 사진·한 줄은 그대로 남아 다시 누를 수 있다
   close(false); cb && cb.onSaved && cb.onSaved(pin);
 }

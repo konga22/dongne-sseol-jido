@@ -1,6 +1,6 @@
 import { normCat } from './cats.js';
 import { store } from './store.js';
-import { $, esc, ago, toast, copyText, draggable, shareUrl, passed, urgent, leftText } from './ui.js';
+import { $, esc, ago, toast, copyText, draggable, shareUrl, passed, urgent, leftText, LIVE_NAME } from './ui.js';
 import { pinSvg } from './pins.js';
 import { centerAt, centerBand, select } from './map.js';
 import { openCard } from './card.js';
@@ -111,7 +111,7 @@ export function clip(t) {
 }
 export function shareText(p, area) {
   const where = '[' + (area || '우리 동네') + ']';
-  if (p.kind === '지금') return where + ' 지금 방금 올라온 사진';
+  if (p.kind === '지금') return where + ' ' + LIVE_NAME + ' 방금 올라온 사진';
   if (p.visibility === '친구만') return where + ' 친구에게만 열린 썰이에요';
   const c = clip(p.story);
   return c ? `${where} "${c}"` : where + ' 추억 썰이 올라왔어요';

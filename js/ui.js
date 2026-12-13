@@ -8,6 +8,8 @@ export function ago(t) {
   const h = Math.round(m / 60); if (h < 24) return h + '시간 전';
   return Math.round(h / 24) + '일 전';
 }
+// 화면에 보이는 '지금' 모드 이름(한 곳). 코드 키·서버 kind 는 '지금' 그대로 둔다.
+export const LIVE_NAME = '스냅';
 // 지금 핀 남은 시간: 1시간 이상이면 '71시간', 아니면 '25분'
 export function left(p) {
   const ms = (p.expiresAt || 0) - Date.now(); if (ms <= 0) return '사라짐';
@@ -34,7 +36,7 @@ export function toastOk(msg, ms = 3000) {
 }
 // 지금 사진은 현장에서 찍은 것만 받는다. 마우스 쓰는 PC에서는 카메라 대신 파일을 고르게 되므로 막고 폰에서 하라고 안내한다.
 export const canShoot = () => !(desk() && matchMedia('(pointer: fine)').matches) || new URLSearchParams(location.search).get('fakecam') === '1';
-export const SHOOT_MSG = '지금은 폰에서 찍어 올려요. 폰으로 같은 주소를 열어 주세요';
+export const SHOOT_MSG = `${LIVE_NAME}은 폰에서 찍어 올려요. 폰으로 같은 주소를 열어 주세요`;
 export async function copyText(s) {
   try { await navigator.clipboard.writeText(s); return true; } catch {
     const a = document.createElement('textarea'); a.value = s; document.body.appendChild(a); a.select();

@@ -1,5 +1,5 @@
 import { store } from './store.js';
-import { $, toast, copyText, shareUrl, passed, appBase, appLabel } from './ui.js';
+import { $, toast, copyText, shareUrl, passed, appBase, appLabel, LIVE_NAME } from './ui.js';
 import { BODY, GLYPHS } from './pins.js';
 import { normCat } from './cats.js';
 import { KOREA_VIEW } from './geo.js';
@@ -129,7 +129,7 @@ async function liveCard(p) {
   g.textBaseline = 'alphabetic'; g.fillStyle = T; g.font = `700 52px ${FONT}`; g.fillText(lines(g, p.place, 920, 1)[0], 80, 1408);
   g.font = `500 44px ${FONT}`; lines(g, p.story || '', 920, 2).forEach((l, i) => g.fillText(l, 80, 1486 + i * 66));
   g.fillStyle = ACC; g.font = `700 40px ${FONT}`; g.fillText(passed(p) === '방금' ? '방금 찍음' : passed(p).replace(' 전', ' 전 찍음'), 80, 1640);
-  g.fillStyle = T; g.font = `800 64px ${FONT}`; g.fillText('얍 · 지금', 80, 1760);
+  g.fillStyle = T; g.font = `800 64px ${FONT}`; g.fillText('얍 · ' + LIVE_NAME, 80, 1760);
   g.fillStyle = S; g.font = `500 32px ${FONT}`; g.fillText(appLabel(), 80, 1815);
   try {
     const q = qrcode(0, 'M'); q.addData(link); q.make(); const n = q.getModuleCount(), px = Math.floor(150 / n);

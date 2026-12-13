@@ -247,13 +247,13 @@ export const store = {
     const cols = ['#D1D5DB', '#E5E7EB', '#CBD5C0', '#D8C4B8', '#C9CED6', '#E3CFA8'];
     [[-300, 150, '정문 앞 줄', 70], [120, 250, '붕어빵 트럭', 44], [-80, -200, '비 온 뒤 골목', 20], [260, -60, '옥상 노을', 9], [-420, -120, '도서관 불 켜짐', 2], [60, 40, '공사 가림막', 0.4]].forEach(([dx, dy, cap, hLeft], i) => {
       const [lat, lng] = M(dx, dy), exp = Date.now() + hLeft * 3600e3;
-      pins.push({ id: 'p_live' + i, authorId: 'u_mock', nick: '동네주민', kind: '지금', expiresAt: exp, source: '시험용', circle: me.code, place: '지금 ' + (i + 1), emotion: null, lat, lng, story: cap, likes: 0,
+      pins.push({ id: 'p_live' + i, authorId: 'u_mock', nick: '동네주민', kind: '지금', expiresAt: exp, source: '시험용', circle: me.code, place: '스냅 ' + (i + 1), emotion: null, lat, lng, story: cap, likes: 0,
         photo: ph('시험용 사진 ' + (i + 1), cols[i]), visibility: '모두 공개', createdAt: exp - 72 * 3600e3 });
     });
     [[2, 14], [2, 18], [4, 9], [7, 12], [9, 20]].forEach(([daysAgo, hour], i) => {
       const t = Date.now() - daysAgo * 86400e3; const d = new Date(t); d.setHours(hour, 10, 0, 0); const created = d.getTime();
       const [lat, lng] = M(-200 + i * 90, 300 - i * 40);
-      pins.push({ id: 'p_gone' + i, authorId: me.id, nick: me.nick, kind: '지금', expiresAt: created + 72 * 3600e3, source: '시험용', circle: me.code, place: '지난 지금 ' + (i + 1), emotion: null, lat, lng, story: '',
+      pins.push({ id: 'p_gone' + i, authorId: me.id, nick: me.nick, kind: '지금', expiresAt: created + 72 * 3600e3, source: '시험용', circle: me.code, place: '지난 스냅 ' + (i + 1), emotion: null, lat, lng, story: '',
         likes: 0, photo: ph('시험용 사진', cols[(i + 2) % 6]), visibility: '모두 공개', createdAt: created });
     });
     save('pins', pins);

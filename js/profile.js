@@ -1,6 +1,6 @@
 // 내 정보: 계정(로그인 상태·이름·올린 핀·친구·로그아웃). 내 발자국은 지도 기록이라 따로 두고, 여기서는 들어가는 줄만 둔다.
 import { store } from './store.js';
-import { $, esc, toast, copyText, appBase, ago } from './ui.js';
+import { $, esc, toast, copyText, appBase, ago, LIVE_NAME } from './ui.js';
 import { normCat } from './cats.js';
 import { confirmBox } from './actions.js';
 import { needsLogin, askLogin } from './gate.js';
@@ -33,7 +33,7 @@ async function draw() {
     : `<div class="who"><span class="av off">?</span><div><b>로그인하지 않았어요</b><em>${a ? '지금은 이름 없이 둘러보는 중' : '이 기기에만 저장돼요'}</em></div></div>`
       + (a ? '<p class="hint">로그인하면 핀을 올리고, 다른 폰에서도 내 핀을 이어 볼 수 있어요. 올릴 때 익명으로도 올릴 수 있어요.</p><button class="big" id="me-in">카카오로 로그인</button>' : '');
   const list = mine.length
-    ? mine.map((p) => `<button data-id="${p.id}"><span>${esc(p.place)}</span><em>${p.kind === '지금' ? '지금' : esc(normCat(p.emotion))} · ${p.anon !== false ? '익명' : '이름 공개'} · ${ago(p.createdAt)}</em></button>`).join('')
+    ? mine.map((p) => `<button data-id="${p.id}"><span>${esc(p.place)}</span><em>${p.kind === '지금' ? LIVE_NAME : esc(normCat(p.emotion))} · ${p.anon !== false ? '익명' : '이름 공개'} · ${ago(p.createdAt)}</em></button>`).join('')
     : '<div class="empty">아직 올린 핀이 없어요</div>';
   body.innerHTML = `${head}
     <button class="row" id="me-fp"><span>내 발자국</span><em>다녀온 동네 지도 ›</em></button>
@@ -44,7 +44,7 @@ async function draw() {
     <button class="row" id="me-tut"><span>사용법 다시 보기</span><em>›</em></button>
     ${kakao ? '<button class="out" id="me-out">로그아웃</button>' : ''}`;
   $('#me-fl').onclick = () => needsLogin() ? askLogin({ why: '친구 목록을 보려면' }) : onFriends && (el.classList.remove('open'), onFriends());
-  $('#me-tut').onclick = () => { el.classList.remove('open'); onClose && onClose(); openTutorial(); };
+  $('#me-tut').onclick = () => { el.classList.remove('open'); onClose && onClose(); openTutorial(null, true); };
   $('#me-fp').onclick = () => { el.classList.remove('open'); onFoot && onFoot(); };
   $('#me-list').onclick = (e) => { const b = e.target.closest('button'); if (b && onOpen) { el.classList.remove('open'); onOpen(store.pin(b.dataset.id)); } };
   $('#me-inv').onclick = async () => needsLogin() ? askLogin({ why: '친구와 지도를 나누려면' }) : toast((await copyText(`${appBase()}?c=${store.me().code}`)) ? '친구 초대 링크를 복사했어요' : '복사하지 못했어요');
