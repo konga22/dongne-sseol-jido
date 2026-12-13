@@ -82,3 +82,11 @@ b, strong { font-weight: 700; color: var(--ink); }
   .alley .txt { max-width: none; }
   .rows > div { grid-template-columns: 1fr; gap: 2px; }
 }
+
+/* 같은 것 둘을 나란히(조건 변경) */
+.two { margin-top: clamp(20px, 2.6vw, 44px); display: grid; grid-template-columns: 1fr 1fr; gap: clamp(16px, 2.4vw, 44px); max-width: 1400px; }
+.two figure { margin: 0; }
+.two .og { width: 100%; }
+.two figcaption { margin-top: 10px; font-size: clamp(13px, 1vw, 18px); color: var(--sub); line-height: 1.5; }
+.count { white-space: pre; }
+.rows > div { grid-template-columns: minmax(7em, 12em) 1fr; }

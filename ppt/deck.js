@@ -1,5 +1,6 @@
 // 얍 발표 자료. 슬라이드 내용은 아래 SLIDES 한 곳에만 쓴다.
-// 숫자 출처(2026-12-13 22시 실측): 핀·댓글·지역 수는 Supabase dongne_pins·dongne_comments 집계, 커밋 수는 git log(12/12 41개 + 12/13 80개).
+// 숫자 출처(2026-12-13 22시 실측): 핀 89·댓글 294(예시 85·291 제외 실제 핀 4·댓글 3·좋아요 2)는 Supabase 집계, 커밋 121·버그 18은 git log.
+// 장마다 tag = 기말 발표 평가지 문항 이름(오른쪽 위에 작게 보인다).
 const APP = 'https://yapmap.kro.kr';
 
 const SLIDES = [
@@ -9,97 +10,92 @@ const SLIDES = [
     <p class="lead">매일 지나치는 골목과 벤치에 남은 진짜 이야기를, 지도에서 꺼내 보는 앱</p>
     <p class="by">김민상 · 2026년 12월</p>` },
 
-  { cls: 'alley', html: `<div class="txt">
+  { tag: '사용자의 불편', cls: 'alley', html: `<div class="txt">
     <h2>이야기는 장소에서 생기는데,<br>남는 곳에는 장소가 없다</h2>
-    <p class="lead">소개팅을 한 공원, 시험기간에 숨던 카페, 헤어진 골목. 이런 썰은 에브리타임 글이나 단톡방에 흘러가 버리고, 그 자리를 다시 지나는 사람은 아무것도 모른다.</p>
+    <p class="lead">자취하는 대학생이 소개팅을 한 공원, 시험기간에 숨던 카페를 지나칠 때 떠오르는 썰. 친구에게 들려주려면 단톡방에 길게 쓰고 위치를 따로 보내야 하고, 그 자리를 지나는 다른 사람은 아무것도 모른다.</p>
     <div class="rows">
       <div><span class="k">커뮤니티 글</span><span class="v">학교 단위, 시간 순서. 어디서 생긴 일인지 금방 묻힌다</span></div>
       <div><span class="k">인스타 스토리</span><span class="v">아는 사람만, 24시간 뒤 사라진다</span></div>
       <div><span class="k">지도 앱 리뷰</span><span class="v">가게 평가뿐. 사람 이야기를 쓸 자리가 없다</span></div>
     </div></div>` },
 
-  { html: `
-    <h2>그래서 <span class="hl">장소에 썰을 꽂는다</span></h2>
-    <p class="lead">지도를 움직여 자리를 고르고, 한 줄을 쓰고, 꽂는다. 이름 없이 올려도 된다.</p>
-    <div class="flow"><span>자리 고르기</span><i></i><span>종류 고르기</span><i></i><span>한 줄 쓰기</span><i></i><span>지도에 꽂기</span></div>
-    <p class="note">종류는 썰 · 꿀팁 · 흑역사 · 설렘·이별 · 힐링 · 잡담 여섯 가지. 같은 지도에서 남의 썰을 구경하고, 한 사람이 한 핀에 댓글을 딱 한 번만 남긴다.</p>` },
-
-  { html: `
-    <h2>누가, 언제 열까</h2>
+  { tag: '기존 방식 대비 효용', html: `
+    <h2>같은 일을 얍으로 하면</h2>
+    <p class="lead">“망원 한강공원에서 있었던 소개팅 썰을 친구에게 들려주기”</p>
     <div class="rows">
-      <div><span class="k">처음 타깃</span><span class="v">19~26세 대학생·자취생. 내 학교, 내 자취 동네의 썰이 궁금한 사람</span></div>
-      <div><span class="k">여는 순간</span><span class="v">통학 지하철, 동네 카페, 도서관에서 심심할 때 “지금 내가 앉은 여기”를 열어 본다</span></div>
-      <div><span class="k">넓혀 갈 타깃</span><span class="v">여행·데이트를 다니며 내 발자국을 전국 지도에 모으는 커플과 친구 무리</span></div>
-      <div><span class="k">붙잡는 심리</span><span class="v">남의 비밀 엿보기(대나무숲), 우리 학교·우리 동네 소속감, 한 번뿐인 댓글의 진심</span></div>
+      <div><span class="k">지금까지</span><span class="v">단톡방에 길게 쓰고, 지도 앱에서 위치를 찾아 따로 보내고, 친구는 둘을 맞춰 읽는다. 한 달 뒤엔 대화에 묻힌다</span></div>
+      <div><span class="k">얍에서는</span><span class="v">그 자리에 한 줄 꽂고 공유 한 번. 카톡에 그 동네 지도와 첫 문장이 담긴 카드가 가고, 누르면 그 핀이 바로 열린다</span></div>
+      <div><span class="k">남는 것</span><span class="v">썰이 그 자리에 계속 남아, 나중에 그 공원을 지나는 모르는 사람도 읽고 댓글을 단다</span></div>
     </div>` },
 
-  { cls: 'split', html: `<div>
-    <h2>링크 하나로 바로 열린다</h2>
-    <p class="lead">설치도 가입도 없이 첫 화면이 지도다. 처음 온 사람에게는 사용법 네 장만 보여 주고, 공유받은 링크로 왔다면 그 핀이 바로 열린다.</p>
-    <div class="rows">
-      <div><span class="k">휴대폰 브라우저</span><span class="v">앱처럼 꽉 찬 화면, 홈 화면에 추가하면 아이콘으로</span></div>
-      <div><span class="k">로그인</span><span class="v">구경은 그냥, 쓰고 댓글 달 때만 카카오 로그인</span></div>
-    </div></div>
-    <div class="fig"><div><img class="phone sm" src="img/app-first.jpg" alt="얍 첫 사용법 화면"><p class="figcap">처음 열면</p></div><div><img class="phone" src="img/app-pin.jpg" alt="공유받은 핀을 연 화면: 망원 한강공원 썰과 댓글 4개"><p class="figcap">공유 링크로 열면</p></div></div>` },
-
-  { html: `
-    <h2>네 가지로 계속 열게 만든다</h2>
-    <div class="rows">
-      <div><span class="k">추억 썰</span><span class="v">익명 또는 이름으로 남기는 장소 이야기. 사라지지 않고 그 자리에 쌓인다</span></div>
-      <div><span class="k">스냅</span><span class="v">지금 여기서 찍은 사진 한 장이 지도에 떴다가 72시간 뒤 사라진다. 사진첩이 아니라 그 자리에서 찍은 것만</span></div>
-      <div><span class="k">친구만</span><span class="v">친구 초대 코드로 이어진 사람에게만 보이는 핀. 친구 핀은 먹색으로 구분</span></div>
-      <div><span class="k">내 발자국</span><span class="v">내가 핀을 꽂은 동네가 전국 지도에 칠해지고, 9:16 카드 한 장으로 스토리에 올린다</span></div>
-    </div>` },
-
-  { cls: 'split', html: `<div>
-    <h2>썰 하나가 <span class="hl">다음 사람을 데려온다</span></h2>
-    <p class="lead">핀을 카톡으로 보내면 링크 글자 대신 그 동네 지도와 첫 문장이 담긴 카드가 간다.</p>
-    <div class="flow"><span>핀 공유</span><i></i><span>지도 카드</span><i></i><span>받은 썰 읽기</span><i></i><span>다른 썰은 로그인</span><i></i><span>친구 초대</span></div>
-    <p class="note">로그인 전에는 받은 핀 하나만 끝까지 보이고, 지도는 움직일 수 있지만 다른 썰을 누르면 로그인 안내가 뜬다. 친구 초대도 [친구 되기] 버튼이 달린 카톡 카드로 보낸다.</p></div>
-    <div class="fig"><div><img class="og" src="img/og-pin.jpg" alt="핀 링크 미리보기 그림: 망원 한강공원 지도와 첫 문장"><p class="figcap">핀마다 자동으로 그리는 링크 미리보기 그림</p></div></div>` },
-
-  { cls: 'split', html: `<div>
-    <h2>익명이라서 더 조심한다</h2>
-    <div class="rows">
-      <div><span class="k">신고</span><span class="v">신고 3번이면 자동으로 숨김. 운영자는 신고 목록을 따로 보고 어느 핀이든 지운다</span></div>
-      <div><span class="k">친구만 핀</span><span class="v">링크 미리보기에 본문·장소 이름 없이 넓은 동네와 동그라미만. 내용은 로그인한 친구만</span></div>
-      <div><span class="k">위치</span><span class="v">스냅 사진은 100m 안에서 흔들어 저장, 작성자·좌표는 공개 미리보기에 안 나간다</span></div>
-      <div><span class="k">하루 제한</span><span class="v">한 사람이 하루 핀 5개, 댓글 20개까지 (서버에서 막는다)</span></div>
-    </div></div>
-    <div class="fig"><div><img class="og" src="img/og-friend.jpg" alt="친구만 핀의 미리보기 그림: 넓은 지도에 동그라미와 '친구에게만 보이는 썰'"><p class="figcap">친구만 핀의 미리보기</p></div></div>` },
-
-  { html: `
-    <h2>가볍게, 링크 하나로 돌아가게</h2>
-    <div class="rows">
-      <div><span class="k">화면</span><span class="v">빌드 없는 바닐라 JS 웹 앱. 휴대폰에서는 꽉 차게, PC에서는 가운데 폰 틀로</span></div>
-      <div><span class="k">지도·로그인</span><span class="v">카카오 지도, 카카오 로그인, 카카오톡 공유</span></div>
-      <div><span class="k">서버</span><span class="v">Supabase: 데이터베이스, 행 단위 권한 정책, 사진·미리보기 그림 저장소</span></div>
-      <div><span class="k">배포</span><span class="v">Cloudflare Pages, 핀별 링크 미리보기(/p/핀번호)는 Pages Functions가 그때그때 만든다</span></div>
-    </div>` },
-
-  { html: `
-    <h2>이틀 동안 만든 것</h2>
-    <div class="stats">
-      <div><div class="n">121<small>개</small></div><div class="l">커밋 (12월 12일 41개, 13일 80개)</div></div>
-      <div><div class="n">89<small>개</small></div><div class="l">지도에 꽂힌 썰</div></div>
-      <div><div class="n">294<small>개</small></div><div class="l">달린 댓글</div></div>
-      <div><div class="n">38<small>곳</small></div><div class="l">썰이 있는 지역 (서울에서 제주까지)</div></div>
-    </div>
-    <p class="note">89개 가운데 85개는 첫 화면이 비지 않도록 운영진이 미리 채운 예시 썰이다(기획 단계의 ‘캠퍼스 한 곳에 시드 핀 먼저’ 전략). 댓글도 대부분 예시다.</p>` },
-
-  { cls: 'demo', html: `<div>
-    <h2>직접 열어 보세요</h2>
-    <p class="lead">오른쪽은 지금 돌아가는 실제 앱이다. 휴대폰으로 QR을 찍으면 같은 지도가 열린다.</p>
+  { tag: '핵심 작업 완료', cls: 'demo', html: `<div>
+    <h2>처음 연 사람이 썰 하나를 꽂기까지</h2>
+    <div class="flow"><span>링크 열기</span><i></i><span>사용법 네 장</span><i></i><span>카카오 로그인</span><i></i><span>자리·종류·한 줄</span><i></i><span>꽂고 공유</span></div>
+    <p class="lead">설치 없이 빈 상태에서 시작한다. 오른쪽은 지금 돌아가는 실제 앱이고, QR을 찍으면 같은 화면이 휴대폰에서 열린다.</p>
     <div class="qr"><span id="qr"></span><div><p class="url">yapmap.kro.kr</p><p>설치 없이 바로</p></div></div></div>
     <div class="live" id="live"><iframe title="얍 실제 앱" data-src="/"></iframe></div>` },
 
-  { html: `
-    <h2>다음 한 달</h2>
+  { tag: '조건 변경', cls: 'pair', html: `
+    <h2>같은 핀, 공개 범위 하나만 바꾸면</h2>
+    <p class="lead">핀을 공유하면 카톡·인스타에 이 그림이 미리보기로 붙는다. ‘모두 공개’를 ‘친구만’으로 바꾸면 그림과 제목이 바뀌고, 친구가 아닌 사람은 링크를 열어도 내용을 못 본다.</p>
+    <div class="two">
+      <figure><img class="og" src="img/og-pin.jpg" alt="모두 공개 핀의 미리보기: 장소와 첫 문장, 지도와 핀"><figcaption><b>모두 공개</b> · 제목 “[망원 한강공원 잔디밭] 주선자가 추천해 준…”</figcaption></figure>
+      <figure><img class="og" src="img/og-friend.jpg" alt="친구만 핀의 미리보기: 넓은 지도에 동그라미와 '친구에게만 보이는 썰'"><figcaption><b>친구만</b> · 제목 “친구만 볼 수 있는 썰이 왔어요”, 본문·장소 이름 없음</figcaption></figure>
+    </div>` },
+
+  { tag: '예외 상황 대응', html: `
+    <h2>잘못 누르거나, 아무것도 없을 때</h2>
     <div class="rows">
-      <div><span class="k">한 곳에 몰기</span><span class="v">캠퍼스 한 곳과 홍대·신촌 한 곳에 진짜 썰 30개를 먼저 채운다</span></div>
-      <div><span class="k">첫 100명</span><span class="v">에브리타임에 “우리 학교 썰 지도” 캡처와 링크로 한 동네에 모은다</span></div>
-      <div><span class="k">재방문</span><span class="v">내 핀에 달린 새 댓글 알림, 스냅이 사라지기 전 다시 보기</span></div>
-      <div><span class="k">재는 것</span><span class="v">공유 링크로 온 사람 중 로그인까지 간 비율, 첫 핀까지 걸린 시간</span></div>
+      <div><span class="k">로그인 전에 다른 썰</span><span class="v">공유받은 핀 하나만 끝까지 읽힌다. 다른 썰을 누르면 “카카오로 로그인해 주세요”, 로그인하고 오면 누르려던 썰이 열린다</span></div>
+      <div><span class="k">썰이 없는 동네</span><span class="v">“이 동네 첫 썰을 꽂아 보세요” 한 줄로 바뀐다</span></div>
+      <div><span class="k">지워졌거나 기한이 지난 썰</span><span class="v">링크를 열면 “사라진 썰이에요”와 그 동네 보기 버튼</span></div>
+      <div><span class="k">위치 권한 거부</span><span class="v">“위치를 받지 못했어요. 가고 싶은 동네를 찾아 주세요.”와 동네 찾기</span></div>
+      <div><span class="k">하루에 너무 많이</span><span class="v">여섯 번째 핀은 서버가 막고 “오늘은 핀을 5개까지 꽂을 수 있어요”</span></div>
+    </div>` },
+
+  { tag: 'AI 제안에 대한 판단', html: `
+    <h2>AI 말을 그대로 쓰지 않았다</h2>
+    <div class="rows">
+      <div><span class="k">받아들임</span><span class="v">Gemini 검토: “공유 링크로 온 사람에게 시트를 닫자마자 위치 권한을 물으면 떠난다.” 첫 화면 흐름을 다시 눌러 확인하고, 권한은 <b>+ 여기에 썰 꽂기</b>를 누를 때 처음 묻게 바꿨다</span></div>
+      <div><span class="k">고침</span><span class="v">Claude가 만든 핀 링크(주소 뒤 #/핀/번호)는 카톡에서 모든 핀이 같은 미리보기로 나왔다. 카톡이 # 뒤를 읽지 않는 것을 확인하고, 서버가 핀마다 제목·그림을 만드는 /p/핀번호로 바꿨다</span></div>
+      <div><span class="k">버림</span><span class="v">Claude 조언 “첫 화면에 카드 한 장을 걸쳐 두자”는 게시판처럼 보인다는 사용자 판단으로 버리고, 지도만 꽉 채운 첫 화면을 택했다</span></div>
+    </div>` },
+
+  { tag: 'Git으로 확인한 개선', html: `
+    <h2>써 보다 찾은 문제, 커밋 하나로 고친 기록</h2>
+    <div class="rows">
+      <div><span class="k">문제</span><span class="v">로그인 안 한 사람이 공유 링크에서 ‘이 동네 다른 썰 보기’를 누르면 지도가 회색으로 비었다 (휴대폰 실사용 중 발견)</span></div>
+      <div><span class="k">원인</span><span class="v">지도 중심을 {lat, lng} 객체로 넘겼는데 카카오 지도 어댑터는 [위도, 경도] 배열만 읽어 중심이 빈 값이 됐다</span></div>
+      <div><span class="k">커밋 4625eb0</span><span class="v">js/map-kakao.js 3줄 추가 1줄 삭제. 배열과 객체를 둘 다 받게 고친 뒤 실제 사이트에서 지도 타일 33장이 정상으로 그려지는 것을 확인</span></div>
+    </div>
+    <p class="note">12월 12일부터 이틀 동안 커밋 121개, 그중 실제로 써 보며 찾은 버그 수정이 18개다. 로그인 안 한 사용자가 서버에 직접 핀을 올릴 수 있던 구멍도 커밋 0fc37a7로 막았다.</p>` },
+
+  { tag: '팀의 설계 결정', html: `
+    <h2>왜 이렇게 만들었나</h2>
+    <div class="rows">
+      <div><span class="k">앱 대신 웹</span><span class="v">썰은 링크로 퍼진다. 받은 사람이 설치 없이 바로 읽어야 해서 웹으로, 자주 쓰면 홈 화면에 추가</span></div>
+      <div><span class="k">구경은 그냥, 쓰기는 로그인</span><span class="v">처음 온 사람은 받은 썰을 바로 읽고, 더 보려면 카카오 로그인. 쓰는 사람은 익명이 기본이라 부담이 적다</span></div>
+      <div><span class="k">댓글은 한 번</span><span class="v">한 사람이 한 핀에 딱 한 줄. 싸움판 대신 한 줄씩 아껴 쓰게</span></div>
+      <div><span class="k">링크마다 그림</span><span class="v">핀을 올리면 동네 지도와 첫 문장을 그린 미리보기 그림을 만들어, 카톡 카드만 봐도 눌러 보고 싶게</span></div>
+      <div><span class="k">빈 지도 막기</span><span class="v">첫 사용자가 빈 지도를 보지 않게 예시 썰 85개를 대학가·핫플에 미리 꽂았다(운영진 표시)</span></div>
+    </div>` },
+
+  { tag: '실제 사용 사례', html: `
+    <h2>시연 밖에서 실제로 쓴 것</h2>
+    <div class="rows">
+      <div><span class="k">12월 12~13일</span><span class="v">발표자가 아이폰 홈 화면에 추가해 쓰며 핀 4개, 댓글 3개, 좋아요 2개를 남겼다</span></div>
+      <div><span class="k">친구와</span><span class="v">초대 링크로 친구 1명과 친구를 맺고, 친구만 핀이 서로 보이는지 확인했다</span></div>
+      <div><span class="k">공유</span><span class="v">카톡과 인스타 DM으로 핀 링크를 보내 미리보기가 붙는지, ‘카카오톡으로 보내기’ 카드가 열리는지 직접 받아 봤다</span></div>
+      <div><span class="k">그래서 고친 것</span><span class="v">친구 이름이 ‘동네 친구’로 나옴, 아이폰 상단 흐림, 첫 카카오 로그인 뒤 안 돌아옴, 다른 썰 지도 안 뜸</span></div>
+    </div>
+    <p class="note">지도에 있는 썰 89개 중 85개, 댓글 294개 중 291개는 빈 지도를 막으려 운영진이 넣은 예시다. 위 숫자는 그것을 뺀 실제 사용이다.</p>` },
+
+  { tag: '외부 공개 판단', html: `
+    <h2>오늘 처음 쓰는 사람에게 맡길 수 있는 것</h2>
+    <div class="rows">
+      <div><span class="k">맡길 수 있다</span><span class="v">링크로 썰 읽기, 카카오 로그인, 썰 꽂기와 공유, 댓글, 친구 맺기, 스냅 사진 올리기</span></div>
+      <div><span class="k">아직 아니다</span><span class="v">새 댓글 알림(웹이라 아이폰은 홈 화면에 추가해야 받을 수 있는데 아직 안 붙임), 위젯, 신고가 많아질 때 운영자 혼자 보는 구조</span></div>
+      <div><span class="k">다음 한 달</span><span class="v">캠퍼스 한 곳과 홍대·신촌 한 곳에 진짜 썰 30개, 에브리타임으로 첫 100명. 공유 링크로 온 사람 중 로그인까지 간 비율을 잰다</span></div>
     </div>` },
 
   { cls: 'cover end', html: `
@@ -125,7 +121,7 @@ function show(i) {
   at = Math.max(0, Math.min(total - 1, i));
   const s = SLIDES[at];
   stage.innerHTML = `<section class="slide ${s.cls || ''}" aria-label="${at + 1}번째 장">${s.html}</section>`;
-  document.getElementById('count').textContent = `${at + 1} / ${total}`;
+  document.getElementById('count').textContent = `${s.tag ? s.tag + '   ' : ''}${at + 1} / ${total}`;
   document.getElementById('bar').style.width = `${((at + 1) / total) * 100}%`;
   document.getElementById('prev').disabled = at === 0;
   document.getElementById('next').disabled = at === total - 1;
