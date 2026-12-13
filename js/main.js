@@ -159,7 +159,12 @@ function startCompose(kind, draft) {
 }
 
 /* ---------- 핀과 시트 ---------- */
-function showPin(p, o = {}) { closeStrip(true); hideChrome(true); openSheet(p, { onClose: () => { hideChrome(false); clearHash(); setTimeout(maybeTutorial, 500); }, onChange: () => { render(); updateHandle(); }, ...o }); }
+// 비로그인(카카오 로그인 전)은 공유 링크로 받은 핀 하나만 열 수 있다. 다른 핀은 열지 않고 로그인 안내를 띄운다(로그인하고 돌아오면 그 핀이 열린다).
+let got = null, routed = false; try { got = sessionStorage.getItem('dss:v1:recv'); } catch {}
+const locked = (p) => needsLogin() && p.id !== got;
+function showPin(p, o = {}) {
+  if (locked(p)) return askLogin({ why: '다른 썰을 보려면', back: p.id });
+  closeStrip(true); hideChrome(true); openSheet(p, { onClose: () => { hideChrome(false); clearHash(); setTimeout(maybeTutorial, 500); }, onChange: () => { render(); updateHandle(); }, ...o }); }
 // 핀 링크로 열린 주소(#/핀/…)는 상세를 닫으면 #/로 돌려, 새로고침해도 상세가 다시 열리지 않게 한다
 const clearHash = () => { if (/^#\/핀\//.test(decodeURIComponent(location.hash))) history.replaceState(null, '', location.pathname + location.search + '#/'); };
 function closeAll() { closeStrip(true); closeSheet(true); select(null); hideChrome(false); clearHash(); }
@@ -194,6 +199,7 @@ function route() {
   const m = decodeURIComponent(location.hash).match(/^#\/핀\/(.+)$/);
   if (!m) return false;
   const p = store.pin(m[1]);
+  if (needsLogin() && !routed && p) { routed = true; got = p.id; try { sessionStorage.setItem('dss:v1:recv', got); } catch {} }   // 비로그인: 공유 링크로 받은 첫 핀만 열린다
   invited = true; setFollow(false); // 초대 링크로 열면 핀에 머문다
   closeFind(); $('#fp').classList.remove('open');   // 먼저 떠 있던 동네 찾기·발자국이 상세를 덮지 않게
   $('#locating').hidden = true;
@@ -203,7 +209,7 @@ function route() {
   if (view.mode !== want) { view.mode = want; view.emotions = []; drawMode(); drawChips(); }   // 지금 핀 링크면 지금 모드로 열린다
   getMap().setView([p.lat, p.lng], 16, { animate: false }); render(); updateHandle();
   const nearby = current().filter((q) => q.id !== p.id && distM(q, p) < 1000).length;
-  setTimeout(() => showPin(p, { invite: true, nearby, onMorePins: () => { closeSheet(true); select(null); hideChrome(false); history.replaceState(null, '', location.pathname + location.search); getMap().setView(getMap().getCenter(), 15); updateHandle(); } }), 200);
+  setTimeout(() => showPin(p, { invite: true, nearby, onMorePins: () => { closeSheet(true); select(null); hideChrome(false); history.replaceState(null, '', location.pathname + location.search); const c = getMap().getCenter(); getMap().setView([c.lat, c.lng], 15); updateHandle(); if (needsLogin()) toast('다른 썰은 로그인하면 볼 수 있어요', 3200); } }), 200);
   return true;
 }
 // 초대 링크로 온 사람에게는 위치 권한을 묻지 않는다. 와 본 동네가 있으면 거기로, 없으면 동네 찾기로 보낸다.
@@ -217,7 +223,7 @@ addEventListener('hashchange', () => { if (!route()) closeAll(); });
 /* ---------- 시작 ---------- */
 await initMap({
   onPin: (p) => { if (composing()) return; showPin(p); },
-  onBadge: (pins) => { if (composing()) return; closeSheet(true); openStrip(pins, { onOpenPin: (p) => { closeStrip(true); showPin(p); }, onClose: () => hideChrome(false) }) && hideChrome(true); },
+  onBadge: (pins) => { if (composing()) return; if (needsLogin()) return askLogin({ why: '이 동네 썰 목록을 보려면' }); closeSheet(true); openStrip(pins, { onOpenPin: (p) => { closeStrip(true); showPin(p); }, onClose: () => hideChrome(false) }) && hideChrome(true); },
   onMove: updateHandle,
 });
 // 지도 위에 얹은 버튼·칩 줄·시트에서 시작한 터치·누름이 지도로 새어 지도가 같이 움직이지 않게 막는다.
