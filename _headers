@@ -1,0 +1,11 @@
+# Cloudflare Pages 응답 머리말. 배포할 때마다 사파리가 옛 파일을 들고 있지 않게 화면 파일은 매번 서버에 물어본다(바뀐 게 없으면 304 로 가볍게 끝난다).
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/js/*
+  Cache-Control: no-cache
+/css/*
+  Cache-Control: no-cache
+/vendor/*
+  Cache-Control: public, max-age=604800
