@@ -32,6 +32,7 @@ export function closeSheet(silent) {
 
 const tagHtml = (p) => p.source === '시험용' ? '<span class="tag test">시험용</span>' : p.source === '운영진' ? '<span class="tag team">운영진이 받은 사연</span>' : '';
 function footHtml(p) {
+  if (needsLogin()) return '<button type="button" class="inp cm-lock" id="cm-lock">로그인하면 댓글을 달 수 있어요</button>' + extra();   // 익명은 댓글·좋아요 불가(사용자 결정 2026-12-13): 누르면 카카오 로그인 창
   if (store.myComment(p.id)) return '<div class="stamp">내 댓글 완료 · 1/1</div>' + extra();
   return `<form id="cmf"><input class="inp" id="cmi" maxlength="80" placeholder="${p.kind === '지금' ? '이 순간에 딱 1번 남기기' : '이 추억에 딱 1번 남기기'}" aria-label="댓글"><button class="btn-p">남기기</button></form>` + extra();
 }
@@ -64,7 +65,8 @@ function render() {
 }
 function bind() {
   const p = cur;
-  $('#like', inner).onclick = () => { store.toggleLike(p.id); $('#like', inner).classList.toggle('on', store.isLiked(p.id)); $('#like svg', inner).setAttribute('fill', store.isLiked(p.id) ? 'currentColor' : 'none'); $('#lc', inner).textContent = store.likeCount(p); };
+  const lock = $('#cm-lock', inner); if (lock) lock.onclick = () => askLogin({ why: '댓글을 달려면', back: p.id });
+  $('#like', inner).onclick = () => { if (needsLogin()) return askLogin({ why: '좋아요를 하려면', back: p.id }); store.toggleLike(p.id); $('#like', inner).classList.toggle('on', store.isLiked(p.id)); $('#like svg', inner).setAttribute('fill', store.isLiked(p.id) ? 'currentColor' : 'none'); $('#lc', inner).textContent = store.likeCount(p); };
   const sh = $('#share', inner); if (sh) sh.onclick = () => shareMenu(p);
   $('#back', inner).onclick = () => closeSheet();
   $('#more', inner).onclick = (e) => { e.stopPropagation(); menu(); };

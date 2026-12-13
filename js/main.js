@@ -13,7 +13,7 @@ import { openLive } from './live.js';
 import { openFootprint } from './footprint.js';
 import { openProfile, drawMeButton, whoName } from './profile.js';
 import { confirmBox } from './actions.js';
-import { needsLogin, askLogin, takeDraft, hasDraft } from './gate.js';
+import { needsLogin, askLogin, takeDraft, hasDraft, takeBackPin } from './gate.js';
 
 // 서버가 켜져 있으면 연결(익명 로그인·불러오기)을 기다린다. 못 붙으면 이 기기 저장으로 계속한다.
 if (store.remote) { $('#locating').textContent = '서버에 연결하는 중'; $('#locating').hidden = false; await store.ready; if (store.offline) toast('서버에 연결하지 못해 이 기기에만 저장돼요'); $('#locating').textContent = '내 동네 찾는 중'; $('#locating').hidden = true; }
@@ -204,7 +204,11 @@ async function resumeDraft() {
   if (d.kind === '지금' && view.mode !== '지금') { view.mode = '지금'; view.emotions = []; drawMode(); drawChips(); render(); }
   startCompose(d.kind, d);
 }
-if (['ok', 'denied', 'error'].includes(store.loginResult().kind)) setTimeout(resumeDraft, 600);
+if (['ok', 'denied', 'error'].includes(store.loginResult().kind)) {
+  setTimeout(resumeDraft, 600);
+  const bp = takeBackPin();   // 댓글·좋아요 때문에 로그인했으면 그 핀으로 돌아온다
+  if (bp) setTimeout(() => { const p = store.pins().find((x) => x.id === bp); if (p && !composing()) { getMap().setView([p.lat, p.lng], 16, { animate: false }); showPin(p); } }, 800);
+}
 if (!route()) { if (store.mockCenter() && !q.get('at')) { /* 이미 와 본 사람도 열자마자 현재 위치를 다시 묻는다 */ } locate(); }
 /* ---------- 주기 읽기: 화면이 보일 때만 4초마다 새로 생긴 핀·댓글·신고만 받아 온다(다른 폰의 핀이 5초 안에 뜬다) ---------- */
 const POLL_MS = 4000; let polling = false;
