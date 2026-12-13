@@ -14,6 +14,7 @@ import { openFind, closeFind } from './find.js';
 import { distM, areaName } from './geo.js';
 import { openLive } from './live.js';
 import { openFootprint } from './footprint.js';
+import { inviteKakao } from './invite.js';
 import { openProfile, drawMeButton, whoName } from './profile.js';
 import { confirmBox } from './actions.js';
 import { needsLogin, askLogin, takeDraft, hasDraft, takeBackPin } from './gate.js';
@@ -102,8 +103,8 @@ chipsEl.onclick = (e) => {
   view.emotions = view.emotions.includes(v) ? view.emotions.filter((x) => x !== v) : view.emotions.concat(v);
   drawChips(); closeAll(); render(); updateHandle();
 };
-$('#friendbar').textContent = '내 친구 지도 초대 링크 복사';
-$('#friendbar').onclick = async () => needsLogin() ? askLogin({ why: '친구와 지도를 나누려면' }) : toast((await copyText(`${shareBase()}?c=${store.me().code}`)) ? '친구 초대 링크를 복사했어요' : '복사하지 못했어요');
+$('#friendbar').textContent = '카카오톡으로 친구 초대하기';
+$('#friendbar').onclick = () => needsLogin() ? askLogin({ why: '친구와 지도를 나누려면' }) : inviteKakao();
 
 /* ---------- 아래쪽: 손잡이 칩과 + 버튼 ---------- */
 function inView() { const b = getMap().getBounds(); return current().filter((p) => b.contains([p.lat, p.lng])); }
