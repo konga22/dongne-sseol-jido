@@ -10,6 +10,8 @@ export const config = {
   kakaoKey: '1a773572e07f68a59e0d4a9518692745',
   // 실제 공개 주소(한글 주소 얍.kro.kr의 퓨니코드). 공유 링크·9:16 카드 QR·주소 글자에 쓴다. 시험 서버(localhost)에서는 쓰지 않는다.
   APP_URL: 'https://xn--kg5b.kro.kr',
+  // 사람에게 보이는·복사되는 공유 링크용 한글 주소(브라우저가 같은 사이트의 퓨니코드로 바꿔 연다). 로그인 되돌아오기 주소·QR·링크 미리보기(og)는 APP_URL(퓨니코드)을 그대로 쓴다.
+  SHARE_URL: 'https://얍.kro.kr',
   APP_LABEL: '얍.kro.kr',
   appHosts: ['xn--kg5b.kro.kr', '얍.kro.kr', 'dongne-sseol-jido.pages.dev'],
 };

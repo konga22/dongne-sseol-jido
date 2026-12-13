@@ -1,7 +1,7 @@
 import { config } from './config.js';
 import { store } from './store.js';
 import { setMe, myPos, recenter, watch, setFollow } from './me.js';
-import { $, toast, toastOk, LIVE_NAME, copyText, appBase, appLabel, desk, canShoot, SHOOT_MSG } from './ui.js';
+import { $, toast, toastOk, LIVE_NAME, copyText, appBase, shareBase, appLabel, desk, canShoot, SHOOT_MSG } from './ui.js';
 import { openTutorial, tutorialSeen, tutorialOpen, openSnapTutorial, snapTutorialSeen, showSnapHint } from './tutorial.js';
 import { openFriends, openInviteCard, inviteName } from './friends.js';
 import { openReports } from './adminreports.js';
@@ -103,7 +103,7 @@ chipsEl.onclick = (e) => {
   drawChips(); closeAll(); render(); updateHandle();
 };
 $('#friendbar').textContent = '내 친구 지도 초대 링크 복사';
-$('#friendbar').onclick = async () => needsLogin() ? askLogin({ why: '친구와 지도를 나누려면' }) : toast((await copyText(`${appBase()}?c=${store.me().code}`)) ? '친구 초대 링크를 복사했어요' : '복사하지 못했어요');
+$('#friendbar').onclick = async () => needsLogin() ? askLogin({ why: '친구와 지도를 나누려면' }) : toast((await copyText(`${shareBase()}?c=${store.me().code}`)) ? '친구 초대 링크를 복사했어요' : '복사하지 못했어요');
 
 /* ---------- 아래쪽: 손잡이 칩과 + 버튼 ---------- */
 function inView() { const b = getMap().getBounds(); return current().filter((p) => b.contains([p.lat, p.lng])); }

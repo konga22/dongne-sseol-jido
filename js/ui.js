@@ -59,5 +59,6 @@ export function draggable(panel, grab, { onClose, onExpand }) {
 const prod = () => config.appHosts.includes(location.hostname);
 export const appBase = () => (prod() ? config.APP_URL + '/' : location.origin + location.pathname);
 export const appLabel = () => (prod() ? config.APP_LABEL : (location.host + location.pathname).replace(/\/$/, '').slice(0, 30));
-export const shareUrl = (id) => `${appBase()}#/핀/${id}`;
+export const shareBase = () => (prod() ? config.SHARE_URL + '/' : appBase());   // 보이는·복사되는 링크(한글 주소)
+export const shareUrl = (id) => `${shareBase()}#/핀/${id}`;
 export const desk = () => matchMedia('(min-width: 1024px)').matches;

@@ -1,6 +1,6 @@
 // 친구 목록 화면 + 친구 신청 카드(초대 링크를 연 사람에게). 서버 함수는 supabase/migrations/20261213180000_*.sql.
 import { store } from './store.js';
-import { $, esc, toast, copyText, appBase } from './ui.js';
+import { $, esc, toast, copyText, shareBase } from './ui.js';
 import { confirmBox, layer, closeOverlay } from './actions.js';
 
 const ini = (name) => Array.from(name || '친')[0];
@@ -29,7 +29,7 @@ export async function openFriends({ onOpenPin } = {}) {
   try { list = await store.friends(); } catch { body.innerHTML = '<div class="empty">친구 목록을 불러오지 못했어요. 잠시 뒤 다시 해 보세요.</div>'; return; }
   if (!list.length) {
     body.innerHTML = '<div class="empty">아직 친구가 없어요<br>초대 링크를 보내 보세요</div><button class="big" id="fl-inv">친구 초대 링크 복사</button>';
-    $('#fl-inv').onclick = async () => toast((await copyText(`${appBase()}?c=${store.me().code}`)) ? '친구 초대 링크를 복사했어요' : '복사하지 못했어요');
+    $('#fl-inv').onclick = async () => toast((await copyText(`${shareBase()}?c=${store.me().code}`)) ? '친구 초대 링크를 복사했어요' : '복사하지 못했어요');
     return;
   }
   body.innerHTML = `<div class="flist">${list.map((f, i) => `<div class="frow"><button class="fmain" data-m="${i}">${av(f.name, f.avatar_url)}<span class="fi"><b>${esc(f.name)}</b><em>${day(f.since)}에 친구가 됐어요</em></span></button><button class="fend" data-i="${i}">끊기</button></div>`).join('')}</div>`;

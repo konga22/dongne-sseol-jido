@@ -1,5 +1,5 @@
 import { store } from './store.js';
-import { $, toast, copyText, shareUrl, passed, appBase, appLabel, LIVE_NAME } from './ui.js';
+import { $, toast, copyText, shareUrl, shareBase, passed, appBase, appLabel, LIVE_NAME } from './ui.js';
 import { BODY, GLYPHS } from './pins.js';
 import { normCat } from './cats.js';
 import { KOREA_VIEW } from './geo.js';
@@ -8,7 +8,7 @@ import { textOn } from './admin.js';
 const INK = '#111317', PAPER = '#FFFFFF', ACC = '#FF2E5B', SUB = '#6B7280', SOFT = '#F4F5F7';
 const el = $('#cardview');
 el.innerHTML = '<div class="bar" style="color:#F3F4F6"><h2>공유 카드</h2><button id="cv-x" style="color:#F3F4F6">닫기</button></div><div class="pic" id="cv-pic"></div><div class="btns"><button class="sec" id="cv-save">저장</button><button class="big" id="cv-share">공유하기</button></div>';
-let blob = null, link = '';
+let blob = null, link = '', qrLink = '';   // link: 사람에게 보이는·복사되는(한글) 링크, qrLink: QR 안 주소(퓨니코드가 카메라 인식에 확실)
 // 카드가 열려 있는 동안 상태바 색(theme-color)을 카드 바탕과 같게 해서, 사파리가 위쪽에 깔아 주는 막이 회색→검정 띠로 보이지 않게 한다.
 const tc = () => document.querySelector('meta[name=theme-color]');
 let tcPrev = '';
@@ -35,7 +35,8 @@ $('#cv-share').onclick = async () => {
 
 export async function openCard(kind, data) {
   $('#cv-pic').innerHTML = '<span style="color:#F3F4F6">카드 만드는 중</span>'; blob = null; el.classList.add('open'); if (!tcPrev) { tcPrev = tc().content; tc().content = '#111317'; }
-  link = kind === 'story' || kind === 'live' ? shareUrl(data.id) : appBase();
+  link = kind === 'story' || kind === 'live' ? shareUrl(data.id) : shareBase();
+  qrLink = kind === 'story' || kind === 'live' ? appBase() + '#/핀/' + data.id : appBase();
   try {
     const c = kind === 'story' ? await storyCard(data) : kind === 'live' ? await liveCard(data) : await trailCard(data);
     blob = await new Promise((r) => c.toBlob(r, 'image/png'));
@@ -71,7 +72,7 @@ function footer(g) {
   g.fillStyle = INK; g.font = `800 80px ${FONT}`; g.textBaseline = 'alphabetic'; g.fillText('얍', 80, 1440);
   g.fillStyle = SUB; g.font = `500 36px ${FONT}`; g.fillText(appLabel(), 80, 1500);
   try {
-    const q = qrcode(0, 'M'); q.addData(link); q.make(); const n = q.getModuleCount(), px = Math.floor(150 / n);
+    const q = qrcode(0, 'M'); q.addData(qrLink); q.make(); const n = q.getModuleCount(), px = Math.floor(150 / n);
     g.fillStyle = '#fff'; g.fillRect(846, 1366, 168, 168); g.fillStyle = INK;
     const ox = 855 + (150 - px * n) / 2, oy = 1375 + (150 - px * n) / 2;
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) g.fillRect(ox + c * px, oy + r * px, px, px);
@@ -147,7 +148,7 @@ async function liveCard(p) {
   g.fillStyle = T; g.font = `800 64px ${FONT}`; g.fillText('얍 · ' + LIVE_NAME, 80, 1760);
   g.fillStyle = S; g.font = `500 32px ${FONT}`; g.fillText(appLabel(), 80, 1815);
   try {
-    const q = qrcode(0, 'M'); q.addData(link); q.make(); const n = q.getModuleCount(), px = Math.floor(150 / n);
+    const q = qrcode(0, 'M'); q.addData(qrLink); q.make(); const n = q.getModuleCount(), px = Math.floor(150 / n);
     g.fillStyle = '#fff'; g.fillRect(826, 1680, 174, 174); g.fillStyle = '#0F1115';
     const ox = 838 + (150 - px * n) / 2, oy = 1692 + (150 - px * n) / 2;
     for (let r = 0; r < n; r++) for (let cc = 0; cc < n; cc++) if (q.isDark(r, cc)) g.fillRect(ox + cc * px, oy + r * px, px, px);

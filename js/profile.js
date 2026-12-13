@@ -1,6 +1,6 @@
 // 내 정보: 계정(로그인 상태·이름·올린 핀·친구·로그아웃). 내 발자국은 지도 기록이라 따로 두고, 여기서는 들어가는 줄만 둔다.
 import { store } from './store.js';
-import { $, esc, toast, copyText, appBase, ago, LIVE_NAME } from './ui.js';
+import { $, esc, toast, copyText, shareBase, ago, LIVE_NAME } from './ui.js';
 import { normCat } from './cats.js';
 import { confirmBox } from './actions.js';
 import { needsLogin, askLogin } from './gate.js';
@@ -50,7 +50,7 @@ async function draw() {
   $('#me-tut').onclick = () => { el.classList.remove('open'); onClose && onClose(); openTutorial(null, true); };
   $('#me-fp').onclick = () => { el.classList.remove('open'); onFoot && onFoot(); };
   $('#me-list').onclick = (e) => { const b = e.target.closest('button'); if (b && onOpen) { el.classList.remove('open'); onOpen(store.pin(b.dataset.id)); } };
-  $('#me-inv').onclick = async () => needsLogin() ? askLogin({ why: '친구와 지도를 나누려면' }) : toast((await copyText(`${appBase()}?c=${store.me().code}`)) ? '친구 초대 링크를 복사했어요' : '복사하지 못했어요');
+  $('#me-inv').onclick = async () => needsLogin() ? askLogin({ why: '친구와 지도를 나누려면' }) : toast((await copyText(`${shareBase()}?c=${store.me().code}`)) ? '친구 초대 링크를 복사했어요' : '복사하지 못했어요');
   const inn = $('#me-in'); if (inn) inn.onclick = () => { inn.disabled = true; inn.textContent = '카카오로 가는 중'; store.linkKakao().catch(() => { toast('카카오로 가지 못했어요. 잠시 뒤 다시 해 보세요', 3600); inn.disabled = false; inn.textContent = '카카오로 로그인'; }); };
   const out = $('#me-out'); if (out) out.onclick = () => confirmBox({
     title: '로그아웃할까요?', body: '로그아웃하면 이 폰에서는 내 핀이 보이지 않아요. 같은 카카오로 다시 들어오면 그대로 돌아와요.', ok: '로그아웃',
