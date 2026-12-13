@@ -487,3 +487,16 @@ textarea.inp { height: 84px; padding: 12px 16px; border-radius: 16px; resize: no
 .dlg.inv { justify-items: center; text-align: center; }
 .dlg.inv .fv { width: 64px; height: 64px; font-size: 24px; margin-bottom: 4px; }
 .dlg.inv .dlg-btns { width: 100%; }
+
+/* 스냅 사용법 그림 + 상단 스냅 버튼 강조 */
+.t-cam { position: absolute; left: 50%; top: 50%; width: 150px; height: 190px; transform: translate(-50%, -50%); border-radius: 22px; background: #2A2F3A; box-shadow: 0 0 0 3px #3A4150; }
+.t-cam b { position: absolute; left: 50%; bottom: 18px; width: 46px; height: 46px; margin-left: -23px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px #fff3; }
+.t-tabs { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); display: flex; padding: 3px; border-radius: 999px; background: #2A2F3A; }
+.t-tabs u { text-decoration: none; padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 500; color: #AEB4C0; white-space: nowrap; }
+.t-tabs u.on { background: #fff; color: #111317; font-weight: 700; }
+#snaphint { position: absolute; inset: 0; z-index: 75; opacity: 0; transition: opacity .2s var(--ease-out); cursor: pointer; }
+#snaphint.on { opacity: 1; }
+#snaphint .ring { position: absolute; border-radius: 999px; box-shadow: 0 0 0 9999px rgba(17, 19, 23, .55), 0 0 0 3px var(--accent); pointer-events: none; }
+#snaphint .say { position: absolute; transform: translateX(-50%); padding: 10px 16px; border-radius: 14px; background: var(--bg); color: var(--ink); font-size: 14px; font-weight: 700; white-space: nowrap; box-shadow: var(--shadow); pointer-events: none; }
+#snaphint .say::before { content: ''; position: absolute; left: 50%; top: -6px; width: 12px; height: 12px; margin-left: -6px; transform: rotate(45deg); background: var(--bg); border-radius: 2px; }
+@media (prefers-reduced-motion: reduce) { #snaphint { transition: none; } }
