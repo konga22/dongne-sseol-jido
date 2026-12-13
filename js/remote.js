@@ -160,10 +160,12 @@ export const remote = enabled ? {
   // 카카오에서 받은 이름·사진을 서버에 올린다(친구 목록·신청 카드에 보이는 값). 바뀌었을 때만.
   async syncProfile() {
     const u = session?.user, um = u?.user_metadata || {}, a = remote.account(); if (a.anon || !a.kakao) return;
-    const name = a.name || '', av = um.avatar_url || um.picture || '', key = name + '|' + av;
-    if (localStorage.getItem('dss:v1:pf') === u.id + key) return;
+    // 카카오가 http:// 주소를 줄 때가 있다. 카카오 사진 서버(kakaocdn.net)는 https 도 되므로 https 로 바꿔 올린다(서버는 https 만 받는다).
+    const name = a.name || '', av = String(um.avatar_url || um.picture || '').replace(/^http:\/\//i, 'https://'), key = u.id + '|' + name + '|' + av;
+    let last = null; try { last = JSON.parse(localStorage.getItem('dss:v1:pf') || 'null'); } catch { /* 옛 형식이면 다시 올린다 */ }
+    if (last && last.key === key && Date.now() - last.at < 24 * 3600e3) return;   // 같은 값이면 하루에 한 번만(서버 값이 비었을 때 스스로 채워지게 하루 뒤엔 다시)
     await rest('rpc/dongne_set_profile', { method: 'POST', body: JSON.stringify({ p_name: name, p_avatar: av }) });
-    localStorage.setItem('dss:v1:pf', u.id + key);
+    localStorage.setItem('dss:v1:pf', JSON.stringify({ key, at: Date.now() }));
   },
   acceptInvite: (code) => rest('rpc/dongne_accept_invite', { method: 'POST', body: JSON.stringify({ p_code: code }) }),
   async friendCount() { return (await rest(`dongne_friends?select=friend_id&user_id=eq.${session.user.id}`)).length; },
