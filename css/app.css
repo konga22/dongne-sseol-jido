@@ -129,7 +129,7 @@ input, textarea { font: inherit; color: inherit; }
 /* 핀 시트 */
 /* 처음 열면 제목·사진·본문·좋아요·입력칸이 스크롤 없이 한 화면에 보이게: 시트는 내용만큼 자라되 86%까지, 넘치면 사진이 먼저 줄고(커버로 잘림) 그다음 댓글 목록이 시트 안에서 스크롤된다. */
 #sheet { height: auto; max-height: 86%; }
-#sheet.big { max-height: 94%; }   /* 사진을 펼치면 위로 더 커진다(아래는 바닥에 붙고, 넘치면 본문만 스크롤되고 입력칸은 바닥에 고정) */
+#sheet.xl { max-height: calc(100% - 100px); }   /* 사진을 펼치면(주의: 클래스 이름을 .big 으로 쓰면 아래 큰 버튼 규칙(빨간 둥근 바탕)이 시트에 씌워진다)  위로 더 커진다(아래는 바닥에 붙고, 넘치면 본문만 스크롤되고 입력칸은 바닥에 고정) */
 #sheet.full { height: 92%; max-height: 92%; }
 #sheet .head { flex: none; padding: 0 16px 8px; display: flex; gap: 8px; align-items: flex-start; }
 #sheet .head .ttl { flex: 1; min-width: 0; }

@@ -125,12 +125,14 @@ export const remote = enabled ? {
     return id;
   },
   async pull() {
-    const [pins, comments, reports] = await Promise.all([
+    const [pins, comments, reports, mine] = await Promise.all([
       rest('dongne_visible_pins?select=*&order=created_at.desc&limit=1000'),
       rest('dongne_comments?select=*&order=created_at.asc&limit=3000'),
       rest('dongne_reports?select=pin_id,user_id,created_at&limit=3000'),
+      rest(`dongne_likes?select=pin_id&user_id=eq.${session.user.id}&limit=3000`),   // 내가 좋아요 한 핀: 하트 상태는 서버 값이 기준(이 기기 저장값은 지워지거나 사용자가 바뀌면 사라진다)
     ]);
     return {
+      myLikes: mine.map((x) => x.pin_id),
       pins: pins.map(fromRow),
       comments: comments.map((c) => ({ id: c.id, pinId: c.pin_id, authorId: c.author_id, nick: c.nick, text: c.text, createdAt: Date.parse(c.created_at) })),
       reports: reports.map((r) => ({ pinId: r.pin_id, by: r.user_id, at: Date.parse(r.created_at) })),

@@ -9,6 +9,8 @@ const rid = (p) => p + '_' + Math.random().toString(36).slice(2, 8);
 let pins = load('pins', []);
 let comments = load('comments', []);
 let likes = load('likes', []);       // 내가 좋아요 한 핀 id
+let serverLikes = new Set();         // 마지막으로 서버에서 받은 내 좋아요(핀 like_count에 이미 들어 있는 몫)
+const takeLikes = (d) => { if (!d.myLikes) return; likes = d.myLikes.slice(); serverLikes = new Set(likes); save('likes', likes); };
 let reports = load('reports', []);   // [{pinId, by}]
 let me = load('me', null) || { id: rid('u'), nick: null, code: rid('c').toUpperCase() };
 let circles = load('circles', [me.code]);
@@ -43,11 +45,11 @@ export const store = {
       if (pf) { me = { ...me, nick: pf.nick && pf.nick !== '동네주민' ? pf.nick : me.nick, code: pf.code || me.code }; save('me', me); if (!circles.includes(me.code)) { circles.push(me.code); save('circles', circles); } }
       store.flushInvite();
       const d = await remote.pull();
-      pins = d.pins; comments = d.comments; reports = d.reports; setCursor();
+      pins = d.pins; comments = d.comments; reports = d.reports; takeLikes(d); setCursor();
     } catch (e) { console.warn('서버에 연결하지 못했어요. 이 기기 저장으로 계속해요.', e); store.offline = true; }
   })() : Promise.resolve(),
   offline: false,
-  async refresh() { if (!remote || store.offline) return; const d = await remote.pull(); pins = d.pins; comments = d.comments; reports = d.reports; setCursor(); },
+  async refresh() { if (!remote || store.offline) return; const d = await remote.pull(); pins = d.pins; comments = d.comments; reports = d.reports; takeLikes(d); setCursor(); },
   // 주기 읽기: 새로 생긴 핀·댓글·신고만 받아 메모리에 합친다. 반환: 바뀐 것(없으면 null).
   async poll() {
     if (!remote || store.offline) return null;
@@ -155,7 +157,7 @@ export const store = {
   },
 
   isLiked: (pinId) => likes.includes(pinId),
-  likeCount: (p) => (p.likes || 0) + (likes.includes(p.id) ? 1 : 0),
+  likeCount: (p) => (p.likes || 0) + (likes.includes(p.id) ? 1 : 0) - (serverLikes.has(p.id) ? 1 : 0),   // 서버 숫자에 이미 든 내 좋아요는 두 번 세지 않는다
   toggleLike(pinId) {
     const before = likes;
     likes = likes.includes(pinId) ? likes.filter((x) => x !== pinId) : likes.concat(pinId);

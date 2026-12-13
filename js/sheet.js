@@ -17,7 +17,7 @@ draggable(el, $('.grab', el), { onClose: () => closeSheet(), onExpand: () => el.
 
 export const sheetPin = () => cur;
 export function openSheet(pin, o = {}) {
-  cur = pin; opts = o; el.classList.remove('full', 'big'); el.classList.toggle('live', pin.kind === '지금');
+  cur = pin; opts = o; el.classList.remove('full', 'xl'); el.classList.toggle('live', pin.kind === '지금');
   render(); prefetchArea(pin); el.classList.add('open'); select(pin.id);
   if (!o.keepView) centerAt(pin.lat, pin.lng, pin.photo ? 0.2 : 0.3, o.zoom);   // 방금 꽂은 핀은 지도를 다시 옮기지 않는다(keepView)
 }
@@ -26,7 +26,7 @@ store.onRevert = () => { if (cur) render(); };   // 좋아요·신고 서버 저
 export function refreshComments() { if (!cur) return; const ul = $('#cms', inner); if (ul) ul.innerHTML = cmHtml(cur); }
 export function closeSheet(silent) {
   if (!cur) return;
-  el.classList.remove('open', 'full', 'big'); cur = null;
+  el.classList.remove('open', 'full', 'xl'); cur = null;
   if (!silent) { select(null); opts.onClose && opts.onClose(); }
 }
 
@@ -57,7 +57,7 @@ function render() {
     </div>
     <div class="foot" id="foot">${footHtml(p)}</div>`;
   if (p.photo) { const im = $('#ph', inner); im.onload = () => { im.classList.add('ok'); $('.ld', inner)?.remove(); }; im.onerror = () => { $('.ld', inner).textContent = '사진을 불러오지 못했어요'; }; im.src = p.photo; }
-  if (p.photo) $('#phbox', inner).onclick = () => { const o = $('#phbox', inner).classList.toggle('orig'); el.classList.toggle('big', o); $('#exp', inner).textContent = o ? '접기' : '펼치기'; };
+  if (p.photo) $('#phbox', inner).onclick = () => { const o = $('#phbox', inner).classList.toggle('orig'); el.classList.toggle('xl', o); $('#exp', inner).textContent = o ? '접기' : '펼치기'; };
   const st = $('#story', inner), tm = $('#tmore', inner);
   requestAnimationFrame(() => { if (st.scrollHeight > st.clientHeight + 1) tm.hidden = false; });
   tm.onclick = () => { st.classList.remove('clamp'); tm.hidden = true; };
