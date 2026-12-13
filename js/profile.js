@@ -4,6 +4,7 @@ import { $, esc, toast, copyText, appBase, ago } from './ui.js';
 import { normCat } from './cats.js';
 import { confirmBox } from './actions.js';
 import { needsLogin, askLogin } from './gate.js';
+import { openTutorial } from './tutorial.js';
 
 const el = $('#me'), btn = $('#btn-me');
 let onClose = null, onOpen = null, onFoot = null;
@@ -40,7 +41,9 @@ async function draw() {
     <div class="plist" id="me-list">${list}</div>
     <div class="mh">친구<small id="me-fc">세는 중</small></div>
     <button class="row" id="me-inv"><span>친구 초대 링크 복사</span><em>›</em></button>
+    <button class="row" id="me-tut"><span>사용법 다시 보기</span><em>›</em></button>
     ${kakao ? '<button class="out" id="me-out">로그아웃</button>' : ''}`;
+  $('#me-tut').onclick = () => { el.classList.remove('open'); onClose && onClose(); openTutorial(); };
   $('#me-fp').onclick = () => { el.classList.remove('open'); onFoot && onFoot(); };
   $('#me-list').onclick = (e) => { const b = e.target.closest('button'); if (b && onOpen) { el.classList.remove('open'); onOpen(store.pin(b.dataset.id)); } };
   $('#me-inv').onclick = async () => needsLogin() ? askLogin({ why: '친구와 지도를 나누려면' }) : toast((await copyText(`${appBase()}?c=${store.me().code}`)) ? '친구 초대 링크를 복사했어요' : '복사하지 못했어요');
