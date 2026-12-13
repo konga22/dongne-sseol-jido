@@ -19,12 +19,16 @@ input, textarea { font: inherit; color: inherit; }
 }
 /* 폰 폭: 화면 전체(상태바 뒤까지)를 fixed 로 덮는다. 지도가 맨 위까지 깔리고, 위쪽 버튼·칩은 --st(상단 안전 영역)만큼 내려 시계와 안 겹친다.
    사파리가 상단 안전 영역을 주지 않으면 --st 는 0 이라 예전과 같다. */
-@media (max-width: 499px) {
+@media (max-width: 499px) and (not (display-mode: standalone)) {
   #phone { position: fixed; inset: 0; width: auto; height: auto; }
+}
+/* 홈 화면 앱: #phone 을 fixed 로 두면 iOS 가 위쪽 가장자리에 붙은 고정 요소로 보고 상태바 뒤에 흰 안개(흐림 막)를 깔아 지도가 뿌옇게 번졌다. 원래대로 일반 배치(상단 100dvh)로 두고, 바탕은 투명으로 해서 html·body 의 지도 땅색(지금 모드는 어두운색)이 비치게 한다. */
+@media (max-width: 499px) and (display-mode: standalone) {
+  #phone { background: transparent; }
 }
 /* 홈 화면 앱(standalone): 상태바를 투명하게 두고(black-translucent) 지도가 그 뒤까지 보이게 한다. 시계·배터리 글자(흰색)가 밝은 지도에서도 읽히게 맨 위에만 아주 얕은 어두운 그림자를 깐다. */
 @media (display-mode: standalone) and (max-width: 499px) {
-  #phone::before { content: ""; position: absolute; z-index: 90; left: 0; right: 0; top: 0; height: calc(var(--st, 0px) + 20px); pointer-events: none; background: linear-gradient(rgba(17, 19, 23, .30), rgba(17, 19, 23, 0)); }
+  #phone::before { content: ""; position: absolute; z-index: 90; left: 0; right: 0; top: 0; height: calc(var(--st, 0px) + 20px); pointer-events: none; background: linear-gradient(rgba(17, 19, 23, .22), rgba(17, 19, 23, 0)); }
 }
 @media (min-width: 500px) {
   #phone { width: 390px; height: min(844px, 100dvh); border-radius: 40px; box-shadow: 0 24px 70px rgba(17, 19, 23, .28); }
