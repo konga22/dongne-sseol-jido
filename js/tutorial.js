@@ -29,6 +29,50 @@ const SNAP = [
     h: `내 근처 ${LIVE_NAME}은 위에서 봐요`, p: `위쪽 ${LIVE_NAME} 탭에서 근처 사진을 보고, 아래 버튼으로 내가 찍어요.` },
 ];
 
+// ---------- 홈 화면에 추가(앱처럼 쓰기) 안내: 직접 그린 선 그림 + 포인트색 동그라미. 이미 홈 화면 앱이거나 PC·인앱 브라우저면 넣지 않는다 ----------
+const UA = () => navigator.userAgent, INAPP = /KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(inapp|DaumApps|Line\/|; wv\)|FB_IAB/i;
+export function installKind() {
+  if (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) return null;
+  const u = UA(); if (INAPP.test(u)) return null;
+  if (/iPhone|iPod/.test(u) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(u)) return 'ios';
+  if (/Android/.test(u) && /Chrome\//.test(u) && !/SamsungBrowser|EdgA|OPR\//.test(u)) return 'android';
+  return null;
+}
+const G = '#D5D8DE', GF = '#F4F5F7', GB = '#C4C8D0';
+const svg = (inner) => `<svg class="t-svg" viewBox="0 0 320 300" role="img" aria-hidden="true">${inner}</svg>`;
+const frame = `<rect x="80" y="8" width="160" height="284" rx="26" fill="${GF}" stroke="${G}" stroke-width="2"/>`;
+const bars = (y) => [0, 1, 2].map((i) => `<rect x="100" y="${y + i * 16}" width="${i === 1 ? 90 : 120}" height="8" rx="4" fill="${GB}"/>`).join('');
+const ring = (x, y, w, h, r) => `<rect class="ac" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/>`;
+const sheetRow = (y, label) => label
+  ? `<rect x="102" y="${y + 8}" width="24" height="24" rx="6" fill="${GF}" stroke="${G}" stroke-width="2"/><path d="M114 ${y + 14}v12M108 ${y + 20}h12" stroke="#111317" stroke-width="2.4" stroke-linecap="round"/><text x="132" y="${y + 25}" font-size="12.5" font-weight="700" fill="#111317">${label}</text>`
+  : `<rect x="104" y="${y + 6}" width="28" height="28" rx="7" fill="${GF}"/><rect x="144" y="${y + 16}" width="${60 + (y % 3) * 14}" height="8" rx="4" fill="${GB}"/>`;
+const ART = {
+  iosShare: svg(`${frame}${bars(40)}<rect x="100" y="104" width="120" height="70" rx="12" fill="#E3EBDD"/><rect x="88" y="238" width="144" height="42" rx="21" fill="#fff" stroke="${G}" stroke-width="2"/>
+    <path d="M110 259l-6 6 6 6" fill="none" stroke="${GB}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M153 262v11h14v-11M160 267v-14M155 258l5-5 5 5" fill="none" stroke="#111317" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="192" y="254" width="12" height="12" rx="3" fill="none" stroke="${GB}" stroke-width="2.4"/><rect x="212" y="254" width="12" height="12" rx="3" fill="none" stroke="${GB}" stroke-width="2.4"/>
+    <circle class="ac" cx="160" cy="259" r="19"/>`),
+  iosMenu: svg(`${frame}<rect x="92" y="60" width="136" height="224" rx="20" fill="#fff" stroke="${G}" stroke-width="2"/><rect x="144" y="68" width="32" height="5" rx="2.5" fill="${GB}"/>
+    ${sheetRow(84)}${sheetRow(126)}${sheetRow(168, '홈 화면에 추가')}${sheetRow(210)}${ring(98, 166, 124, 44, 12)}`),
+  home: svg(`${frame}${[0, 1, 2].map((r) => [0, 1, 2].map((c) => (r === 1 && c === 1) ? '' : `<rect x="${100 + c * 44}" y="${48 + r * 62}" width="36" height="36" rx="9" fill="${G}"/>`).join('')).join('')}
+    <rect x="144" y="110" width="36" height="36" rx="9" class="icon"/><text x="162" y="135" text-anchor="middle" font-size="18" font-weight="800" class="icont">얍</text><circle class="ac" cx="162" cy="128" r="30"/>
+    <rect x="100" y="238" width="120" height="38" rx="19" fill="#fff" stroke="${G}" stroke-width="2"/>`),
+  chrome: svg(`${frame}<rect x="90" y="20" width="140" height="34" rx="17" fill="#fff" stroke="${G}" stroke-width="2"/><rect x="104" y="33" width="70" height="8" rx="4" fill="${GB}"/>
+    <circle cx="211" cy="31" r="2.6" fill="#111317"/><circle cx="211" cy="37" r="2.6" fill="#111317"/><circle cx="211" cy="43" r="2.6" fill="#111317"/>${bars(80)}<rect x="100" y="146" width="120" height="70" rx="12" fill="#E3EBDD"/><circle class="ac" cx="211" cy="37" r="20"/>`),
+  chromeMenu: svg(`${frame}<rect x="108" y="18" width="126" height="168" rx="14" fill="#fff" stroke="${G}" stroke-width="2"/>
+    ${[0, 1, 3, 4].map((i) => `<rect x="120" y="${36 + i * 30}" width="${70 + (i % 2) * 20}" height="8" rx="4" fill="${GB}"/>`).join('')}<text x="120" y="${36 + 2 * 30 + 8}" font-size="13" font-weight="700" fill="#111317">홈 화면에 추가</text>${ring(112, 86, 118, 34, 10)}`),
+};
+function installSlides() {
+  const k = installKind(); if (!k) return [];
+  const home = { art: ART.home, h: '홈 화면에 얍이 생겨요', p: '앱처럼 바로 열려요. 설치도 가입도 필요 없어요.' };
+  if (k === 'ios') return [
+    { art: ART.iosShare, h: '공유 버튼을 눌러요', p: '사파리 아래 막대에 있어요. ⋯ 버튼 안에 있을 수도 있어요.' },
+    { art: ART.iosMenu, h: '홈 화면에 추가를 골라요', p: '메뉴를 위로 올리면 나와요. 추가를 누르면 끝이에요.' }, home];
+  return [
+    { art: ART.chrome, h: '⋮ 버튼을 눌러요', p: '크롬 오른쪽 위에 있어요.' },
+    { art: ART.chromeMenu, h: '홈 화면에 추가를 골라요', p: '추가를 누르면 끝이에요.' }, home];
+}
+
 let el = null, idx = 0, onDone = null, deck = BASE, deckKey = 'base', then = null;
 function build() {
   el = $('#tut');
@@ -63,7 +107,7 @@ function openDeck(key, slides, done, next) {
   const sl = $('#tut-sl'); sl.scrollLeft = 0; show(0); setTimeout(() => $('#tut-next').focus({ preventScroll: true }), 50);
 }
 // done(finished): 닫힌 뒤 부른다. all=true 면 기본을 끝까지 본 뒤 스냅 사용법도 이어서 보여 준다(내 정보 '사용법 다시 보기').
-export const openTutorial = (done, all) => openDeck('base', BASE, done, all ? () => openDeck('snap', SNAP, done) : null);
+export const openTutorial = (done, all) => openDeck('base', BASE.concat(installSlides()), done, all ? () => openDeck('snap', SNAP, done) : null);
 export const openSnapTutorial = (done) => openDeck('snap', SNAP, done);
 export const tutorialOpen = () => !!el && el.classList.contains('open');
 
