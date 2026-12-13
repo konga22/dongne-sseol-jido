@@ -46,6 +46,8 @@ const goAuth = (intent) => {
   if (/^#\/핀\//.test(decodeURIComponent(location.hash))) sessionStorage.setItem(RET, location.hash); else sessionStorage.removeItem(RET);
 };
 // 로그인에서 되돌아올 주소: 지금 열린 주소가 등록된 로그인 주소면 그 주소(같은 주소로 돌아와야 로그인 저장소가 같다), 아니면(pages.dev·시험 주소 등) 기본 APP_URL. 시험 주소(localhost)는 지금 주소 그대로.
+// 카카오 로그인 화면은 다른 페이지 안(iframe, 예: 발표 자료 4장)에서 열리지 않는다(카카오가 막음). 그 안이면 바깥 창을 통째로 보낸다.
+const goTop = (url) => { try { if (window.top !== window) { window.top.location.href = url; return; } } catch { /* 다른 주소에 끼워졌으면 그냥 이 창에서 */ } location.href = url; };
 const redirect = () => encodeURIComponent((config.loginHosts || []).includes(location.hostname) ? location.origin + '/' : appBase());
 // 홈 화면 앱(standalone)에서 카카오로 나가면 카카오톡·사파리로 넘어갔다가 홈 화면 앱으로 못 돌아오는 일이 있다.
 // 나가기 전에 한 번만 안내하고, 나간 시각(AW)을 적어 둔다. 다시 앱이 보일 때 저장소에 카카오 세션이 생겨 있으면 로그인된 것으로 이어 간다.
@@ -111,10 +113,10 @@ export const remote = enabled ? {
   async linkKakao() {
     await auth(); goAuth('link'); await beforeAuth();
     const r = await j(await fetch(`${URL_}/auth/v1/user/identities/authorize?provider=kakao&redirect_to=${redirect()}&skip_http_redirect=true`, { headers: H(), signal: to(10000) }));
-    location.href = r.url;
+    goTop(r.url);
   },
   // 이미 카카오가 붙은 사용자로 들어간다(다른 기기). 이 기기의 익명 데이터는 보이지 않게 된다.
-  async loginKakao() { goAuth('login'); await beforeAuth(); location.href = `${URL_}/auth/v1/authorize?provider=kakao&redirect_to=${redirect()}`; },
+  async loginKakao() { goAuth('login'); await beforeAuth(); goTop(`${URL_}/auth/v1/authorize?provider=kakao&redirect_to=${redirect()}`); },
   // 앱이 다시 보일 때: 로그인하러 나갔다 온 뒤(1시간 안) 저장소에 카카오 세션이 생겼는데 이 화면은 아직 모르면 true
   loginReturned() {
     const a = waitAge(); if (a < 0) return false;
