@@ -31,6 +31,7 @@ export async function createKakaoMap(el, { key, center, zoom, minZoom, maxZoom, 
   kmap.setMaxLevel(z2l(minZoom)); kmap.setMinLevel(z2l(maxZoom));
   const groups = new Map();                              // 이름 → 올려 둔 것(핀·점) 목록
   const regs = [];
+  let lastW = el.clientWidth, lastH = el.clientHeight;      // invalidateSize 가 크기 변화를 가려내는 기준
 
   const api = {
     engine: 'kakao',
@@ -66,7 +67,11 @@ export async function createKakaoMap(el, { key, center, zoom, minZoom, maxZoom, 
       kmap.setBounds(b, padPx, padPx, padPx, padPx);
       if (api.getZoom() > maxZoom) kmap.setLevel(z2l(maxZoom));
     },
-    invalidateSize() { kmap.relayout(); },
+    // 크기가 실제로 바뀐 때만 다시 맞추고, 중심은 그대로 둔다(아이폰은 주소창이 접힐 때마다 resize 가 오는데, 그때마다 지도가 밀리면 안 된다)
+    invalidateSize() {
+      const w = el.clientWidth, h = el.clientHeight; if (w === lastW && h === lastH) return;
+      lastW = w; lastH = h; const c = kmap.getCenter(); kmap.relayout(); kmap.setCenter(c);
+    },
     on(types, fn) {
       const seen = new Set();
       types.split(/\s+/).forEach((t) => {
@@ -84,21 +89,30 @@ export async function createKakaoMap(el, { key, center, zoom, minZoom, maxZoom, 
     addOverlay({ lat, lng, html, w, h, ax, ay, z = 1, group = 'pins', onClick, tip }) {
       const box = document.createElement('div');
       box.className = 'pin-wrap'; box.style.cssText = `width:${w}px;height:${h}px;`; box.innerHTML = html;
-      const ov = new K.CustomOverlay({ position: ll(lat, lng), content: box, xAnchor: ax / w, yAnchor: ay / h, zIndex: z });
+      const ov = new K.CustomOverlay({ position: ll(lat, lng), content: box, xAnchor: ax / w, yAnchor: ay / h, zIndex: z });   // clickable: 내용을 누르면 지도가 드래그·클릭으로 받지 않게 한다(카카오 공식 옵션)
       ov.setMap(kmap);
-      let tipOv = null;
-      if (onClick) { box.style.cursor = 'pointer'; box.addEventListener('click', (e) => { e.stopPropagation(); onClick(); }); }
+      let tipEl = null; const hideTip = () => { tipEl && tipEl.remove(); tipEl = null; };
+      if (onClick) {
+        box.style.cursor = 'pointer';
+        // 핀을 누르는 동작이 지도로 새면 카카오가 그 자리에 가로채기 덮개를 깔아 mouseup 이 핀이 아닌 곳으로 가고(click 이 안 생김), 지도 click 이 되어 시트를 닫아 버린다.
+        // 그래서 누르기 시작(마우스·터치·포인터)은 핀에서 끊고, click 만 핀이 받는다.
+        ['mousedown', 'touchstart', 'pointerdown', 'dblclick'].forEach((t) => box.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
+        box.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
+      }
       if (tip) {
+        // 말풍선은 카카오 오버레이로 만들지 않고 지도 상자 안의 평범한 요소로 띄운다. 호버 때 오버레이를 새로 얹으면 카카오가 오버레이 층을 다시 만지면서
+        // 누르는 중이던 핀이 바뀌어 mouseup 이 핀을 벗어나 click 이 안 생겼다(데스크톱에서 핀이 안 눌림).
         box.addEventListener('mouseenter', () => {
+          hideTip(); const pt = api.latLngToContainerPoint([lat, lng]);
           const t = document.createElement('div'); t.className = 'ktip'; t.innerHTML = tip.html;
-          tipOv = new K.CustomOverlay({ position: ll(lat, lng), content: t, xAnchor: 0.5, yAnchor: 1, zIndex: 999 });
-          t.style.transform = `translateY(-${ay + 6}px)`; tipOv.setMap(kmap);
+          t.style.cssText = `position:absolute;z-index:5;left:${pt.x}px;top:${pt.y - ay - 6}px;transform:translate(-50%,-100%);pointer-events:none`;
+          el.appendChild(t); tipEl = t;
         });
-        box.addEventListener('mouseleave', () => { tipOv && tipOv.setMap(null); tipOv = null; });
+        box.addEventListener('mouseleave', hideTip);
       }
       const handle = {
         setLatLng(a, b) { ov.setPosition(ll(a, b)); return handle; },
-        remove() { ov.setMap(null); tipOv && tipOv.setMap(null); tipOv = null; const g = groups.get(group); g && g.delete(handle); },
+        remove() { ov.setMap(null); hideTip(); const g = groups.get(group); g && g.delete(handle); },
       };
       (groups.get(group) || groups.set(group, new Set()).get(group)).add(handle);
       return handle;

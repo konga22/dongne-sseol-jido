@@ -13,6 +13,8 @@ const el = $('#sheet');
 el.innerHTML = '<div class="grab"></div><div id="sheet-in" style="display:flex;flex-direction:column;flex:1 1 auto;min-height:0"></div>';
 const inner = $('#sheet-in');
 let cur = null, opts = {};
+// 시트 위 손가락 움직임이 아래 지도(카카오 SDK의 문서 단위 터치 처리)로 새지 않게 한다. 시트 안 스크롤은 그대로 된다.
+['touchstart', 'touchmove', 'touchend', 'touchcancel', 'pointerdown', 'wheel'].forEach((t) => el.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
 draggable(el, $('.grab', el), { onClose: () => closeSheet(), onExpand: () => el.classList.add('full') });
 
 export const sheetPin = () => cur;
