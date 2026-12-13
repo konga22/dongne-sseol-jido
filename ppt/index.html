@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>얍 — 우리 동네 썰 지도 · 발표</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="deck.css">
+</head>
+<body data-mode="썰">
+<div class="deck">
+  <header class="top">
+    <span class="mark">얍</span>
+    <span class="count" id="count" aria-live="polite"></span>
+  </header>
+  <main id="stage" class="stage" aria-roledescription="슬라이드" tabindex="-1"></main>
+  <footer class="bottom">
+    <button id="prev" class="nav" aria-label="이전 장">이전</button>
+    <div class="bar"><i id="bar"></i></div>
+    <button id="next" class="nav" aria-label="다음 장">다음</button>
+  </footer>
+</div>
+<script src="../vendor/qrcode-generator/qrcode.js"></script>
+<script type="module" src="deck.js"></script>
+</body>
+</html>
