@@ -98,37 +98,36 @@ async function storyCard(p) {
   const [c, g] = base(false); let tag = false;
   const wide = p.story.length > 70; // 길면 첫 문장만
   let story = p.story; if (wide) { const m = story.match(/^.{8,70}?[.!?。]/s); story = m ? m[0] : story.slice(0, 70) + '…'; }
-  let band = false;
-  if (p.photo) {
-    // 사진 카드: 맨 위에 작은 지도 띠(핀 위치)를 깔고, 타일을 못 받아도 옅은 칸 + 핀 + 동네 이름으로 대신한다.
-    band = true; const ok = await drawTiles(g, p.lat, p.lng, 0, 258, 175);
-    drawPin(g, 540, 175, 2.4, p.emotion, p.color);
-    if (!ok) { g.fillStyle = SUB; g.font = `600 30px ${FONT}`; g.textAlign = 'center'; g.fillText(lines(g, p.place, 800, 1)[0], 540, 232); g.textAlign = 'left'; }
-    const im = await loadImg(p.photo, /^https?:/.test(p.photo));
-    if (im) { g.save(); g.beginPath(); g.rect(0, 270, 1080, 560); g.clip(); const k = Math.max(1080 / im.width, 560 / im.height); g.drawImage(im, (1080 - im.width * k) / 2, 270 + (560 - im.height * k) / 2, im.width * k, im.height * k); g.restore(); tag = true; }
+  // 위 1100px: 사진이 있으면 사진이 가로로 꽉(맨 위부터), 사진이 없거나 못 불러오면 지도. 그 아래 글·로고·QR 배치는 둘이 같다(사진 없는 카드 기준).
+  let im = null; if (p.photo) im = await loadImg(p.photo, /^https?:/.test(p.photo));
+  const fade = () => { const gr = g.createLinearGradient(0, 940, 0, 1100); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, PAPER); g.fillStyle = gr; g.fillRect(0, 940, 1080, 161); };
+  if (im) {
+    const k = Math.max(1080 / im.width, 1100 / im.height); g.save(); g.beginPath(); g.rect(0, 0, 1080, 1100); g.clip();
+    g.drawImage(im, (1080 - im.width * k) / 2, (1100 - im.height * k) / 2, im.width * k, im.height * k); g.restore(); fade();
+    // 지도 조각: 사진 오른쪽 아래에 둥근 작은 지도(핀 가운데). 타일을 못 받으면 칸 없이 둔다.
+    const t = document.createElement('canvas'); t.width = 1080; t.height = 400; const ok = await drawTiles(t.getContext('2d'), p.lat, p.lng, 0, 400, 200);
+    if (ok) {
+      const S = 280, X = 740, Y = 770, R = 40;
+      g.save(); g.shadowColor = 'rgba(17,19,23,.28)'; g.shadowBlur = 24; g.shadowOffsetY = 6; g.fillStyle = PAPER; g.beginPath(); g.roundRect(X - 8, Y - 8, S + 16, S + 16, R + 8); g.fill(); g.restore();
+      g.save(); g.beginPath(); g.roundRect(X, Y, S, S, R); g.clip(); g.drawImage(t, 540 - S / 2, 200 - S / 2, S, S, X, Y, S, S); g.restore();
+      drawPin(g, X + S / 2, Y + S / 2 + 14, 1.7, p.emotion, p.color);
+    }
   } else {
-    // 사진 없는 썰: 지도가 사진 자리를 차지한다. 맨 위(0)부터 1100px까지 지도를 깔고 핀을 가운데에(위쪽 흰 칸·점 없음). 아래 글·로고·QR 은 그만큼 내려 카드 아래 빈 자리도 줄인다.
+    // 사진 없는 썰: 지도가 사진 자리를 차지한다. 맨 위(0)부터 1100px까지 지도를 깔고 핀을 가운데에(위쪽 흰 칸·점 없음).
     tag = await drawTiles(g, p.lat, p.lng, 0, 1100, 560);
-    if (tag) { const gr = g.createLinearGradient(0, 940, 0, 1100); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, PAPER); g.fillStyle = gr; g.fillRect(0, 940, 1080, 161); }
+    if (tag) fade();
     else { g.fillStyle = SUB; g.font = `600 34px ${FONT}`; g.textAlign = 'center'; g.fillText(lines(g, p.place, 800, 1)[0], 540, 740); g.textAlign = 'left'; }   // 타일을 못 받으면 옅은 칸 + 핀 + 동네 이름
     drawPin(g, 540, 640, 3.6, p.emotion, p.color);
   }
-  if (band) {
-    if (tag) { const gr = g.createLinearGradient(0, 690, 0, 830); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, PAPER); g.fillStyle = gr; g.fillRect(0, 690, 1080, 141); drawPin(g, 1000, 810, 2, p.emotion, p.color); }
-    g.fillStyle = INK; g.textBaseline = 'alphabetic'; g.font = `700 32px ${FONT}`;
-    g.fillText(lines(g, `${normCat(p.emotion)} · ${p.place}`, 920, 1)[0], 80, 918);
-    g.font = `500 56px ${FONT}`; lines(g, story, 920, 4).forEach((l, i) => g.fillText(l, 80, 1030 + i * 87));
-  } else {
-    g.fillStyle = INK; g.textBaseline = 'alphabetic'; g.font = `700 36px ${FONT}`;
-    g.fillText(lines(g, `${normCat(p.emotion)} · ${p.place}`, 920, 1)[0], 80, 1170);
-    // 본문: 짧을수록 크게(92px까지), 길면 56px. 줄 수가 영역(1220~1620) 안에 들어가는 가장 큰 글자를 고른다. 짧아서 남는 자리는 위아래로 나눠 가운데에 둔다.
-    let fs = 56, ls = [];
-    for (let f = 92; f >= 52; f -= 4) { g.font = `600 ${f}px ${FONT}`; const l = lines(g, story, 920, 6); if ((l.length - 1) * f * 1.45 + f <= 400 && l.length <= 4) { fs = f; ls = l; break; } }
-    if (!ls.length) { fs = 52; g.font = `500 ${fs}px ${FONT}`; ls = lines(g, story, 920, 4); }
-    const lh = fs * 1.45, h = (ls.length - 1) * lh + fs, top = 1220 + (400 - h) / 2;
-    g.fillStyle = INK; ls.forEach((l, i) => g.fillText(l, 80, top + fs * 0.82 + i * lh));
-  }
-  if (!p.photo) { g.save(); g.translate(0, 300); footer(g); g.restore(); } else footer(g);
+  g.fillStyle = INK; g.textBaseline = 'alphabetic'; g.font = `700 36px ${FONT}`;
+  g.fillText(lines(g, `${normCat(p.emotion)} · ${p.place}`, 920, 1)[0], 80, 1170);
+  // 본문: 짧을수록 크게(92px까지), 길면 56px. 줄 수가 영역(1220~1620) 안에 들어가는 가장 큰 글자를 고른다. 짧아서 남는 자리는 위아래로 나눠 가운데에 둔다.
+  let fs = 56, ls = [];
+  for (let f = 92; f >= 52; f -= 4) { g.font = `600 ${f}px ${FONT}`; const l = lines(g, story, 920, 6); if ((l.length - 1) * f * 1.45 + f <= 400 && l.length <= 4) { fs = f; ls = l; break; } }
+  if (!ls.length) { fs = 52; g.font = `500 ${fs}px ${FONT}`; ls = lines(g, story, 920, 4); }
+  const lh = fs * 1.45, h = (ls.length - 1) * lh + fs, top = 1220 + (400 - h) / 2;
+  g.fillStyle = INK; ls.forEach((l, i) => g.fillText(l, 80, top + fs * 0.82 + i * lh));
+  g.save(); g.translate(0, 300); footer(g); g.restore();
   return c;
 }
 // 지금 카드: 지금 모드의 어두운 바탕 + 주황 하나, 사진이 주인공(4:5)
