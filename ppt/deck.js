@@ -33,7 +33,7 @@ const SLIDES = [
     <div class="flow"><span>링크 열기</span><i></i><span>사용법 네 장</span><i></i><span>카카오 로그인</span><i></i><span>자리·종류·한 줄</span><i></i><span>꽂고 공유</span></div>
     <p class="lead">설치 없이 빈 상태에서 시작한다. 오른쪽은 지금 돌아가는 실제 앱이고, QR을 찍으면 같은 화면이 휴대폰에서 열린다.</p>
     <div class="qr"><span id="qr"></span><div><p class="url">yapmap.kro.kr</p><p>설치 없이 바로</p></div></div></div>
-    <div class="live" id="live"><iframe title="얍 실제 앱" data-src="/?at=37.55630,126.92360"></iframe></div>` },
+    <div class="live" id="live"><iframe title="얍 실제 앱" allow="geolocation" data-src="/"></iframe></div>` },
 
   { tag: '조건 변경', cls: 'pair', html: `
     <h2>같은 핀, 공개 범위 하나만 바꾸면</h2>
@@ -117,10 +117,16 @@ function fitLive() {
 }
 const ro = new ResizeObserver(fitLive);
 // 시연 앱은 같은 주소라 이 브라우저의 저장소를 같이 쓴다. 이미 사용법을 봤어도 처음 연 사람처럼 보이게 사용법 기록을 지우고 연다.
-// 위치는 iframe에 권한이 없어 '동네 찾기'로 빠지므로 ?at= 로 홍대 근처를 넘긴다(앱이 이미 받는 옵션).
+// 위치: 발표 페이지가 먼저 위치를 받아 보고, 받으면 앱도 실제 위치로(iframe에 geolocation 허용) 연다.
+// 못 받으면(권한 거부·시간 초과) '동네 찾기'로 빠지지 않게 ?at= 로 홍대 근처에서 시작한다(앱이 이미 받는 옵션).
+const FALLBACK = '37.55630,126.92360';
 function startDemo(f) {
   try { ['dss:v1:tutorial', 'dss:v1:tutorial-snap', 'dss:v1:snaphint'].forEach((k) => localStorage.removeItem(k)); } catch {}
-  f.src = f.dataset.src + '&t=' + Date.now();
+  const open = (q) => { f.src = f.dataset.src + '?' + (q ? q + '&' : '') + 't=' + Date.now(); };
+  if (!navigator.geolocation) return open('at=' + FALLBACK);
+  let done = false; const t = setTimeout(() => { if (!done) { done = true; open('at=' + FALLBACK); } }, 4000);
+  navigator.geolocation.getCurrentPosition(() => { if (done) return; done = true; clearTimeout(t); open(''); },
+    () => { if (done) return; done = true; clearTimeout(t); open('at=' + FALLBACK); }, { timeout: 4000, maximumAge: 60000 });
 }
 
 function show(i) {
