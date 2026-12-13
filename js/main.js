@@ -143,7 +143,7 @@ function startCompose(kind, draft) {
   if (kind === '지금' && !canShoot() && !store.isAdmin()) return desktopNote();
   if (invited && !asked && navigator.geolocation) {
     asked = true;
-    navigator.geolocation.getCurrentPosition((p) => { setMe(p.coords.latitude, p.coords.longitude, p.coords.accuracy); getMap().setView([p.coords.latitude, p.coords.longitude], 16, { animate: false }); watch(); }, () => {}, { timeout: 4000, maximumAge: 60000 });
+    navigator.geolocation.getCurrentPosition((p) => { if (!store.inKorea(p.coords.latitude, p.coords.longitude)) return; setMe(p.coords.latitude, p.coords.longitude, p.coords.accuracy); getMap().setView([p.coords.latitude, p.coords.longitude], 16, { animate: false }); watch(); }, () => {}, { timeout: 4000, maximumAge: 60000 });
   }
   closeAll(); hideChrome(true);
   const handlers = {
@@ -177,7 +177,7 @@ function locate({ force } = {}) {
   if (q.get('at')) { const [lat, lng] = q.get('at').split(',').map(Number); return done({ lat, lng }); }
   if (!navigator.geolocation) return fail();
   let over = false; const t = setTimeout(() => { over = true; fail(); }, 5000);
-  navigator.geolocation.getCurrentPosition((p) => { if (over) return; clearTimeout(t); setMe(p.coords.latitude, p.coords.longitude, p.coords.accuracy); done({ lat: p.coords.latitude, lng: p.coords.longitude }, p.coords.accuracy > 1000 ? 14 : 16); watch(); }, () => { if (over) return; clearTimeout(t); fail(); }, { timeout: 5000, maximumAge: 60000 });
+  navigator.geolocation.getCurrentPosition((p) => { if (over) return; clearTimeout(t); if (!store.inKorea(p.coords.latitude, p.coords.longitude)) { toast('지금 위치는 한국 밖이에요. 가고 싶은 한국 동네를 찾아 주세요', 3600); return fail(); } setMe(p.coords.latitude, p.coords.longitude, p.coords.accuracy); done({ lat: p.coords.latitude, lng: p.coords.longitude }, p.coords.accuracy > 1000 ? 14 : 16); watch(); }, () => { if (over) return; clearTimeout(t); fail(); }, { timeout: 5000, maximumAge: 60000 });
 }
 function afterPlace(c) {
   if (!store.mockCenter()) store.seedMocks(c);
