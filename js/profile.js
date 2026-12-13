@@ -47,8 +47,10 @@ async function draw() {
     <button class="row" id="me-invk"><span>카카오톡으로 초대하기</span><em>›</em></button>
     <button class="row" id="me-inv"><span>친구 초대 링크 복사</span><em>›</em></button>
     <button class="row" id="me-tut"><span>사용법 다시 보기</span><em>›</em></button>
-    ${kakao ? '<button class="out" id="me-out">로그아웃</button>' : ''}`;
+    ${kakao ? '<button class="out" id="me-out">로그아웃</button>' : ''}
+    ${a && a.realAdmin ? `<button class="advsw" id="me-adv" role="switch" aria-checked="${a.admin}">어드민 모드 <b>${a.admin ? '켜짐' : '꺼짐'}</b></button>` : ''}`;
   const rp = $('#me-rp'); if (rp) { rp.onclick = () => { el.classList.remove('open'); onReports && onReports(); }; countReports().then((n) => { const e = $('#me-rpn'); if (e) e.textContent = n == null ? '불러오지 못했어요' : `${n}개 ›`; }); }
+  const adv = $('#me-adv'); if (adv) adv.onclick = () => { store.setAdminView(!store.adminView()); location.reload(); };   // 화면 전체가 일반/어드민 기준으로 다시 그려지게 새로 연다
   const og = $('#me-og'); if (og) og.onclick = async () => {
     if (og.disabled) return; og.disabled = true; const e = $('#me-ogn');
     try {

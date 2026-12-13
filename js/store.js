@@ -77,7 +77,10 @@ export const store = {
   // 익명이 아닐 때 핀에 쓰는 이름: 카카오에서 받은 이름, 없으면 앱 닉네임
   postName: () => (remote && remote.account().name) || me.nick || '동네주민',
   // 카카오 로그인(선택). 서버가 꺼져 있으면 쓸 수 없다.
-  account: () => (remote && !store.offline ? remote.account() : null),
+  // 어드민 모드(이 기기에서만 화면을 일반 사용자처럼 보이게 하는 스위치, 서버 권한은 그대로). 기본 켜짐. realAdmin 은 스위치를 보여 줄지 판단하는 실제 어드민 여부.
+  adminView: () => { try { return localStorage.getItem('dss:v1:adminView') !== 'off'; } catch { return true; } },
+  setAdminView(on) { try { on ? localStorage.removeItem('dss:v1:adminView') : localStorage.setItem('dss:v1:adminView', 'off'); } catch {} },
+  account: () => { if (!(remote && !store.offline)) return null; const a = remote.account(); return a && a.admin ? { ...a, realAdmin: true, admin: store.adminView() } : a; },
   linkKakao: () => remote.linkKakao(),
   loginKakao: () => remote.loginKakao(),
   loginResult: () => (remote ? remote.callback : { kind: null }),
