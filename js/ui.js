@@ -23,6 +23,15 @@ export const urgent = (p) => { const ms = (p.expiresAt || 0) - Date.now(); retur
 export const leftText = (p) => { const ms = (p.expiresAt || 0) - Date.now(); return (ms >= 3600e3 ? Math.ceil(ms / 3600e3) + '시간' : Math.max(1, Math.ceil(ms / 60000)) + '분') + ' 남음'; };
 let tt;
 export function toast(msg, ms = 2200) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), ms); }
+// 로그인 성공 알림: 일반 토스트(다른 안내가 덮어쓴다)와 따로, + 버튼 위에 3초 동안 확실히 보인다.
+let ot;
+export function toastOk(msg, ms = 3000) {
+  let t = $('#toast-ok');
+  if (!t) { t = document.createElement('div'); t.id = 'toast-ok'; t.setAttribute('role', 'status'); $('#toast').after(t); }
+  t.innerHTML = `<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9.5l3.5 3.5 7.5-8"/></svg><span>${esc(msg)}</span>`;
+  t.classList.remove('on'); void t.offsetWidth; t.classList.add('on');
+  clearTimeout(ot); ot = setTimeout(() => t.classList.remove('on'), ms);
+}
 // 지금 사진은 현장에서 찍은 것만 받는다. 마우스 쓰는 PC에서는 카메라 대신 파일을 고르게 되므로 막고 폰에서 하라고 안내한다.
 export const canShoot = () => !(desk() && matchMedia('(pointer: fine)').matches) || new URLSearchParams(location.search).get('fakecam') === '1';
 export const SHOOT_MSG = '지금은 폰에서 찍어 올려요. 폰으로 같은 주소를 열어 주세요';

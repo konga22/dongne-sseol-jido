@@ -1,7 +1,8 @@
 import { config } from './config.js';
 import { store } from './store.js';
 import { setMe, myPos, recenter, watch, setFollow } from './me.js';
-import { $, toast, copyText, appBase, appLabel, desk, canShoot, SHOOT_MSG } from './ui.js';
+import { $, toast, toastOk, copyText, appBase, appLabel, desk, canShoot, SHOOT_MSG } from './ui.js';
+import { openTutorial, tutorialSeen, tutorialOpen } from './tutorial.js';
 import { EMOTIONS } from './pins.js';
 import { initMap, getMap, render, current, view, select, centerAt, shield } from './map.js';
 import { openSheet, closeSheet, sheetPin, refreshComments } from './sheet.js';
@@ -20,7 +21,7 @@ if (store.remote) { $('#locating').textContent = '서버에 연결하는 중'; $
 // 카카오 로그인에서 돌아온 결과를 사용자 말로 알린다(주소 정리는 remote.js 가 이미 했다)
 {
   const r = store.loginResult();
-  if (r.kind === 'ok') toast(`카카오로 로그인했어요 · ${whoName()}`, 3600);
+  if (r.kind === 'ok') setTimeout(() => toastOk(`로그인이 잘 됐어요 · ${whoName()}`, 3200), 500);   // 연결(위 await store.ready)이 끝난 뒤, 다른 안내가 덮지 않는 자리에 띄운다
   else if (r.kind === 'denied') toast('카카오 로그인을 취소했어요');
   else if (r.kind === 'exists') setTimeout(() => confirmBox({
     title: '이 카카오는 이미 쓰고 있어요', body: hasDraft() ? '그 계정으로 들어가면 이 폰에서 올린 핀은 보이지 않아요. 쓰던 글은 그대로 보관돼요. 계속할까요?' : '그 계정으로 들어가면 이 폰에서 올린 핀은 보이지 않아요. 계속할까요?', ok: '그 계정으로 들어가기', no: '그만두기',
@@ -120,7 +121,7 @@ function startCompose(kind, draft) {
 }
 
 /* ---------- 핀과 시트 ---------- */
-function showPin(p, o = {}) { closeStrip(true); hideChrome(true); openSheet(p, { onClose: () => { hideChrome(false); clearHash(); }, onChange: () => { render(); updateHandle(); }, ...o }); }
+function showPin(p, o = {}) { closeStrip(true); hideChrome(true); openSheet(p, { onClose: () => { hideChrome(false); clearHash(); setTimeout(maybeTutorial, 500); }, onChange: () => { render(); updateHandle(); }, ...o }); }
 // 핀 링크로 열린 주소(#/핀/…)는 상세를 닫으면 #/로 돌려, 새로고침해도 상세가 다시 열리지 않게 한다
 const clearHash = () => { if (/^#\/핀\//.test(decodeURIComponent(location.hash))) history.replaceState(null, '', location.pathname + location.search + '#/'); };
 function closeAll() { closeStrip(true); closeSheet(true); select(null); hideChrome(false); clearHash(); }
@@ -209,7 +210,13 @@ if (['ok', 'denied', 'error'].includes(store.loginResult().kind)) {
   const bp = takeBackPin();   // 댓글·좋아요 때문에 로그인했으면 그 핀으로 돌아온다
   if (bp) setTimeout(() => { const p = store.pins().find((x) => x.id === bp); if (p && !composing()) { getMap().setView([p.lat, p.lng], 16, { animate: false }); showPin(p); } }, 800);
 }
+// 사용법: 처음 연 사람에게 한 번만. 초대 링크로 핀을 바로 연 사람은 핀 시트를 닫은 뒤(showPin 의 onClose)에 뜬다.
+function maybeTutorial() {
+  if (tutorialSeen() || tutorialOpen() || composing() || sheetPin() || hasDraft() || $('#gone').classList.contains('open')) return;
+  openTutorial();
+}
 if (!route()) { if (store.mockCenter() && !q.get('at')) { /* 이미 와 본 사람도 열자마자 현재 위치를 다시 묻는다 */ } locate(); }
+if (!invited) setTimeout(maybeTutorial, 1200);
 /* ---------- 주기 읽기: 화면이 보일 때만 4초마다 새로 생긴 핀·댓글·신고만 받아 온다(다른 폰의 핀이 5초 안에 뜬다) ---------- */
 const POLL_MS = 4000; let polling = false;
 async function pollOnce() {
