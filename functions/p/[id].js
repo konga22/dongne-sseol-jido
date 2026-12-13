@@ -25,14 +25,15 @@ async function preview(env, request, id) {
     });
     if (!r.ok) return null;
     const rows = await r.json();
-    return Array.isArray(rows) && rows[0] ? rows[0] : null;
+    return Array.isArray(rows) && rows[0] ? { row: rows[0], s } : null;
   } catch { return null; }
 }
 
 export async function onRequestGet({ params, request, env }) {
   const origin = new URL(request.url).origin;
   const id = String(params.id || '');
-  const row = UUID.test(id) ? await preview(env, request, id) : null;
+  const got = UUID.test(id) ? await preview(env, request, id) : null;
+  const row = got && got.row;
   let title = '얍', desc = DEFAULT_DESC, go = '/';
   if (row) {
     const first = String(row.story || '').trim();
@@ -42,6 +43,8 @@ export async function onRequestGet({ params, request, env }) {
     go = `/#/${encodeURIComponent('핀')}/${id}`;
   }
   const page = row ? `${origin}/p/${id}` : origin + '/';
+  // 핀별 그림이 올라가 있으면 그 공개 주소(바뀐 시각을 ?v= 로 붙여 고치면 새로 받게), 없으면 기본 그림
+  const image = row && row.has_og ? `${got.s.url}/storage/v1/object/public/dongne-og/${id}.jpg?v=${Number(row.og_v) || 0}` : `${origin}/og.png?v=3`;
   const html = `<!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -52,7 +55,7 @@ export async function onRequestGet({ params, request, env }) {
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:url" content="${esc(page)}">
-<meta property="og:image" content="${esc(origin)}/og.png?v=3">
+<meta property="og:image" content="${esc(image)}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">

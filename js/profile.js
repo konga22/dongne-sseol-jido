@@ -41,11 +41,21 @@ async function draw() {
     <div class="mh">올린 핀 ${mine.length}개<small>익명 ${anon} · 이름 공개 ${named}</small></div>
     <div class="plist" id="me-list">${list}</div>
     ${kakao && a.admin ? '<button class="row" id="me-rp"><span>신고 들어온 핀</span><em id="me-rpn">세는 중</em></button>' : ''}
+    ${kakao && a.admin ? '<button class="row" id="me-og"><span>미리보기 그림 다시 만들기</span><em id="me-ogn">›</em></button>' : ''}
     <button class="row" id="me-fl"><span>친구</span><em id="me-fc">세는 중</em></button>
     <button class="row" id="me-inv"><span>친구 초대 링크 복사</span><em>›</em></button>
     <button class="row" id="me-tut"><span>사용법 다시 보기</span><em>›</em></button>
     ${kakao ? '<button class="out" id="me-out">로그아웃</button>' : ''}`;
   const rp = $('#me-rp'); if (rp) { rp.onclick = () => { el.classList.remove('open'); onReports && onReports(); }; countReports().then((n) => { const e = $('#me-rpn'); if (e) e.textContent = n == null ? '불러오지 못했어요' : `${n}개 ›`; }); }
+  const og = $('#me-og'); if (og) og.onclick = async () => {
+    if (og.disabled) return; og.disabled = true; const e = $('#me-ogn');
+    try {
+      const r = await store.rebuildOgAll((d, t, f) => { if (e) e.textContent = `${d}/${t}${f ? ` · 실패 ${f}` : ''}`; });
+      if (e) e.textContent = r ? `${r.total - r.failed}개 만듦${r.failed ? ` · 실패 ${r.failed}` : ''}` : '어드민만 쓸 수 있어요';
+      toast(r ? (r.failed ? `미리보기 그림 ${r.total - r.failed}개를 만들고 ${r.failed}개는 못 만들었어요(다시 눌러 보세요)` : `미리보기 그림 ${r.total}개를 만들었어요`) : '서버에 연결돼 있어야 해요', 3600);
+    } catch { if (e) e.textContent = '실패'; toast('미리보기 그림을 만들지 못했어요', 3200); }
+    og.disabled = false;
+  };
   $('#me-fl').onclick = () => needsLogin() ? askLogin({ why: '친구 목록을 보려면' }) : onFriends && (el.classList.remove('open'), onFriends());
   $('#me-tut').onclick = () => { el.classList.remove('open'); onClose && onClose(); openTutorial(null, true); };
   $('#me-fp').onclick = () => { el.classList.remove('open'); onFoot && onFoot(); };

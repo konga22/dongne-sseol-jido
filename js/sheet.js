@@ -126,9 +126,15 @@ async function shareLink(p) {
   toast((await copyText(text)) ? '글과 링크를 복사했어요' : '복사하지 못했어요');
 }
 // 카카오톡으로 보내기: 제목·설명·그림·버튼 링크를 카톡 feed 카드로. 카카오 SDK 가 안 되면(차단·오프라인·도메인 미등록) 시스템 공유로 대신한다.
+// 핀별 미리보기 그림이 올라가 있으면 그 주소(고친 시각을 ?v= 로), 없거나 확인이 안 되면 기본 그림
+async function ogImage(p) {
+  const dflt = `${config.APP_URL}/og.png?v=3`;
+  const u = store.ogUrl && store.ogUrl(p.id, p.editedAt || 0); if (!u || (p.visibility || '모두 공개') !== '모두 공개') return dflt;
+  try { const r = await fetch(u, { method: 'HEAD', signal: AbortSignal.timeout(3000) }); return r.ok ? u : dflt; } catch { return dflt; }
+}
 async function shareKakao(p) {
   const area = await Promise.race([prefetchArea(p), new Promise((r) => setTimeout(() => r(''), 1200))]);
-  const ok = await sendKakao({ title: shareText(p, area), description: `${p.kind === '지금' ? LIVE_NAME : normCat(p.emotion)} · 얍에서 보기`, url: shareUrl(p.id), imageUrl: `${config.APP_URL}/og.png?v=3` });
+  const ok = await sendKakao({ title: shareText(p, area), description: `${p.kind === '지금' ? LIVE_NAME : normCat(p.emotion)} · 얍에서 보기`, url: shareUrl(p.id), imageUrl: await ogImage(p) });
   if (!ok) shareLink(p);
 }
 function shareMenu(p) {

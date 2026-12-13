@@ -30,8 +30,19 @@ const NICK_B = ['고양이', '붕어빵', '가로등', '자전거', '편의점',
 let cur = { p: 0, c: 0, r: 0 };
 const maxAt = (a, f, d) => a.reduce((m, x) => Math.max(m, f(x) || 0), d);
 function setCursor() { cur = { p: maxAt(pins, (p) => p.createdAt, 0), c: maxAt(comments, (c) => c.createdAt, 0), r: maxAt(reports, (r) => r.at, 0) }; }
+// 미리보기 그림을 만들 핀: 모두 공개(친구만 핀은 만들지 않는다)이고 만료되지 않은 것
+const ogWanted = (p) => (p.visibility || '모두 공개') === '모두 공개' && !(p.expiresAt && p.expiresAt <= Date.now());
+// 올리거나 고친 핀의 미리보기 그림을 뒤에서 맞춘다: 공개면 다시 그려 올리고, 친구만으로 바뀌었으면 지운다. 실패해도 핀 저장에는 영향 없다(기본 미리보기가 나온다).
+async function syncOg(p) {
+  try {
+    if (!ogWanted(p)) { await remote.removeOg(p.id); return; }
+    const { renderOg } = await import('./ogimage.js');
+    const b = await renderOg(p); if (b) await remote.putOg(p.id, b);
+  } catch { /* 조용히: 그림이 없으면 기본 미리보기 */ }
+}
 export const store = {
   remote: !!remote,
+  ogUrl: (id, v) => (remote ? remote.ogUrl(id, v) : null),
   onSyncError: null,
   // 서버가 켜져 있으면 로그인(익명)하고 서버 값으로 메모리를 채운다. 실패하면 이 기기 저장으로 계속 쓴다.
   ready: remote ? (async () => {
@@ -114,7 +125,7 @@ export const store = {
     if (!inKorea(pin.lat, pin.lng)) throw new Error('range');   // 서버가 어차피 거절하는 범위: 보내기 전에 막는다
     // 서버가 켜져 있으면 서버에 먼저 넣고(사진도 그때 올림, 실패하면 올린 사진을 지움), 성공한 뒤에만 화면·이 기기에 넣는다. 실패하면 던진다(핀은 어디에도 남지 않는다).
     const online = remote && !store.offline;
-    if (online) await remote.addPin(pin);
+    if (online) { await remote.addPin(pin); syncOg(pin); }   // 핀이 서버에 들어간 뒤 미리보기 그림을 뒤에서 만든다(기다리지 않는다)
     pins.push(pin);
     if (!save('pins', pins) && !online) { pins.pop(); throw new Error('storage'); }   // 서버에는 이미 들어갔다면 이 기기 저장 실패는 화면에 영향이 없다(다음에 서버에서 다시 받는다)
     return pin;
@@ -141,7 +152,7 @@ export const store = {
     const next = p.kind === '지금' ? { story: f.story } : { story: f.story, emotion: f.emotion };
     if (p.kind !== '지금' && f.color !== undefined && store.isAdmin()) next.color = f.color || null;   // 핀 색 수정은 어드민만
     let photo = f.photo === undefined ? p.photo : f.photo;
-    if (remote && !store.offline) { const url = await remote.editPin(p, next, f.photo); if (f.photo !== undefined) photo = url; }
+    if (remote && !store.offline) { const url = await remote.editPin(p, next, f.photo); if (f.photo !== undefined) photo = url; syncOg({ ...p, ...next }); }
     const old = { story: p.story, emotion: p.emotion, photo: p.photo, editedAt: p.editedAt, color: p.color };
     Object.assign(p, next, { photo, editedAt: Date.now() });
     if (!save('pins', pins)) { Object.assign(p, old); throw new Error('storage'); }
@@ -159,6 +170,18 @@ export const store = {
   // 어드민: 신고 들어온 핀 목록(숨겨진 핀 포함). 시트가 store.pin(id)을 쓰므로 목록에서 연 핀은 메모리에 끼워 둔다(다음 새로 불러오기 때 서버 기준으로 돌아간다).
   async adminReports() { return remote && !store.offline ? remote.adminReports() : []; },
   adoptPin(p) { if (!pins.some((x) => x.id === p.id)) pins = pins.concat(p); },
+  // 어드민: 지금 보이는 모든 공개 핀의 미리보기 그림을 다시 만든다(이미 있는 핀용). onStep(done, total, failed) 로 진행을 알린다. 한 번에 하나씩, 타일 서버에 부담이 가지 않게 사이를 둔다.
+  async rebuildOgAll(onStep) {
+    if (!(remote && !store.offline && store.isAdmin())) return null;
+    const { renderOg } = await import('./ogimage.js');
+    const list = store.pins().filter((p) => ogWanted(p)); let done = 0, failed = 0;
+    for (const p of list) {
+      try { const b = await renderOg(p); if (!b) throw new Error('tiles'); await remote.putOg(p.id, b); } catch { failed++; }
+      done++; onStep && onStep(done, list.length, failed);
+      await new Promise((r) => setTimeout(r, 400));
+    }
+    return { total: list.length, failed };
+  },
   async adminDeletePin(id) {
     await remote.adminDeletePin(id);
     pins = pins.filter((x) => x.id !== id); comments = comments.filter((c) => c.pinId !== id); likes = likes.filter((x) => x !== id); reports = reports.filter((r) => r.pinId !== id);

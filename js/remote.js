@@ -220,11 +220,22 @@ export const remote = enabled ? {
     if (photo !== undefined && p.photo) { const m = p.photo.match(/dongne-photos\/(.+)$/); if (m) remote.removeFile(m[1]).catch(() => {}); }
     return newPath ? photoUrl(newPath) : null;
   },
+  // 핀별 미리보기 그림(공개 버킷 dongne-og, 파일 이름 '<핀id>.jpg'). 올리기는 덮어쓰기. 지우기는 없어도 조용히 지나간다.
+  async putOg(id, blob) {
+    const r = await fetch(`${URL_}/storage/v1/object/dongne-og/${id}.jpg`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'image/jpeg', 'x-upsert': 'true' }, body: blob, signal: to(20000) });
+    if (!r.ok) { const e = new Error('HTTP ' + r.status); e.body = await r.text().catch(() => ''); throw e; }
+  },
+  async removeOg(id) {
+    const r = await fetch(`${URL_}/storage/v1/object/dongne-og/${id}.jpg`, { method: 'DELETE', headers: { apikey: KEY, Authorization: `Bearer ${session.access_token}` }, signal: to(10000) });
+    if (!r.ok && r.status !== 404 && r.status !== 400) { const e = new Error('HTTP ' + r.status); e.body = await r.text().catch(() => ''); throw e; }
+  },
+  ogUrl: (id, v) => `${URL_}/storage/v1/object/public/dongne-og/${id}.jpg${v ? '?v=' + v : ''}`,
   async removeFile(path) {
     const r = await fetch(`${URL_}/storage/v1/object/dongne-photos/${path}`, { method: 'DELETE', headers: { apikey: KEY, Authorization: `Bearer ${session.access_token}` }, signal: to(10000) });
     if (!r.ok && r.status !== 404) { const e = new Error('HTTP ' + r.status); e.body = await r.text().catch(() => ''); throw e; }
   },
   async deletePin(p) {
+    await remote.removeOg(p.id).catch(() => {});   // 행을 지우면 올린 사람 판별이 안 되니 그림을 먼저(실패해도 핀 삭제는 계속)
     const m = p.photo && p.photo.match(/dongne-photos\/(.+)$/);
     if (m) { const r = await fetch(`${URL_}/storage/v1/object/dongne-photos/${m[1]}`, { method: 'DELETE', headers: { apikey: KEY, Authorization: `Bearer ${session.access_token}` }, signal: to(10000) }); if (!r.ok && r.status !== 404) { const e = new Error('HTTP ' + r.status); e.body = await r.text().catch(() => ''); throw e; } }
     await rest(`dongne_pins?id=eq.${p.id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
@@ -237,6 +248,7 @@ export const remote = enabled ? {
   async adminDeletePin(id) {
     const path = await rest('rpc/dongne_admin_delete_pin', { method: 'POST', body: JSON.stringify({ p_pin: id }) });
     if (path) await remote.removeFile(path).catch(() => { /* 핀은 이미 지워졌다. 사진 파일만 남는 경우라 조용히 */ });
+    await remote.removeOg(id).catch(() => {});
   },
   adminClearReports: (id) => rest('rpc/dongne_admin_clear_reports', { method: 'POST', body: JSON.stringify({ p_pin: id }) }),
   addComment: (c) => rest('dongne_comments', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ id: c.id, pin_id: c.pinId, nick: c.nick || '동네주민', text: c.text }) }),

@@ -5,7 +5,7 @@ import { normCat } from './cats.js';
 import { KOREA_VIEW } from './geo.js';
 import { textOn } from './admin.js';
 
-const INK = '#111317', PAPER = '#FFFFFF', ACC = '#FF2E5B', SUB = '#6B7280', SOFT = '#F4F5F7';
+export const INK = '#111317', PAPER = '#FFFFFF', ACC = '#FF2E5B', SUB = '#6B7280', SOFT = '#F4F5F7';
 const el = $('#cardview');
 el.innerHTML = '<div class="bar" style="color:#F3F4F6"><h2>공유 카드</h2><button id="cv-x" style="color:#F3F4F6">닫기</button></div><div class="pic" id="cv-pic"></div><div class="btns"><button class="sec" id="cv-save">저장</button><button class="big" id="cv-share">공유하기</button></div>';
 let blob = null, link = '', qrLink = '';   // link: 사람에게 보이는·복사되는(한글) 링크, qrLink: QR 안 주소(퓨니코드가 카메라 인식에 확실)
@@ -44,7 +44,7 @@ export async function openCard(kind, data) {
   } catch { $('#cv-pic').innerHTML = '<span style="color:#F3F4F6">카드를 만들지 못했어요. 다시 눌러 주세요.</span>'; }
 }
 
-function drawPin(g, x, y, s, emotion, color) {
+export function drawPin(g, x, y, s, emotion, color) {
   const body = color || ACC, on = (color && textOn(color)) || INK;
   g.save(); g.translate(x - 18 * s, y - 44 * s); g.scale(s, s);
   g.fillStyle = body; g.fill(new Path2D(BODY));
@@ -52,7 +52,7 @@ function drawPin(g, x, y, s, emotion, color) {
     if (e.t === 'fill') { g.fillStyle = on; g.fill(p); } else { g.strokeStyle = e.t === 'cut' ? body : on; g.lineWidth = 1.9; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(p); } });
   g.restore();
 }
-function lines(g, text, maxW, maxLines) {
+export function lines(g, text, maxW, maxLines) {
   const out = []; let cur = '';
   const push = () => { out.push(cur.trimEnd()); cur = ''; };
   for (const para of text.split('\n')) {
@@ -67,7 +67,7 @@ function lines(g, text, maxW, maxLines) {
   if (out.length > maxLines) { out.length = maxLines; let l = out[maxLines - 1]; while (g.measureText(l + '…').width > maxW) l = l.slice(0, -1); out[maxLines - 1] = l + '…'; }
   return out;
 }
-const FONT = "'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', sans-serif";
+export const FONT = "'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', sans-serif";
 function footer(g) {
   g.fillStyle = INK; g.font = `800 80px ${FONT}`; g.textBaseline = 'alphabetic'; g.fillText('얍', 80, 1440);
   g.fillStyle = SUB; g.font = `500 36px ${FONT}`; g.fillText(appLabel(), 80, 1500);
@@ -82,17 +82,20 @@ function base(dot = true) { const c = document.createElement('canvas'); c.width 
 
 function loadImg(src, cors) { return new Promise((res) => { const i = new Image(); if (cors) i.crossOrigin = 'anonymous'; const t = setTimeout(() => res(null), 4500); i.onload = () => { clearTimeout(t); res(i); }; i.onerror = () => { clearTimeout(t); res(null); }; i.src = src; }); }
 // 지도 띠: (0, y0)~(1080, y0+h) 칸에 OSM 타일을 깔고 lat,lng가 칸 안 세로 cy에 오게 한다. 타일을 하나도 못 받으면 옅은 회색 칸(대체 그림)을 깔고 false.
-async function drawTiles(g, lat, lng, y0 = 270, h = 560, cy = 280) {
-  const z = 17, n = 2 ** 17, r = Math.PI / 180;
+// 같은 타일을 여러 번 받지 않게 기억한다(미리보기 그림을 한꺼번에 만들 때 이웃한 핀의 타일이 겹친다). 못 받은 것(null)은 기억하지 않는다.
+const tileCache = new Map();
+const tile = (url) => { const c = tileCache.get(url); if (c) return c; const p = loadImg(url, true).then((im) => { if (!im) tileCache.delete(url); return im; }); tileCache.set(url, p); return p; };
+export async function drawTiles(g, lat, lng, y0 = 270, h = 560, cy = 280, W = 1080, z = 17) {
+  const n = 2 ** z, r = Math.PI / 180;
   const wx = ((lng + 180) / 360) * n * 256, wy = ((1 - Math.log(Math.tan(lat * r) + 1 / Math.cos(lat * r)) / Math.PI) / 2) * n * 256;
-  const L = wx - 540, T = wy - cy, jobs = [];
-  for (let tx = Math.floor(L / 256); tx <= Math.floor((L + 1080) / 256); tx++) for (let ty = Math.floor(T / 256); ty <= Math.floor((T + h) / 256); ty++)
-    jobs.push(loadImg(`https://tile.openstreetmap.org/${z}/${tx}/${ty}.png`, true).then((im) => ({ im, x: tx * 256 - L, y: y0 + ty * 256 - T })));
+  const L = wx - W / 2, T = wy - cy, jobs = [];
+  for (let tx = Math.floor(L / 256); tx <= Math.floor((L + W) / 256); tx++) for (let ty = Math.floor(T / 256); ty <= Math.floor((T + h) / 256); ty++)
+    jobs.push(tile(`https://tile.openstreetmap.org/${z}/${tx}/${ty}.png`).then((im) => ({ im, x: tx * 256 - L, y: y0 + ty * 256 - T })));
   const got = await Promise.all(jobs); let ok = 0;
-  g.save(); g.beginPath(); g.rect(0, y0, 1080, h); g.clip();
-  g.fillStyle = SOFT; g.fillRect(0, y0, 1080, h);
+  g.save(); g.beginPath(); g.rect(0, y0, W, h); g.clip();
+  g.fillStyle = SOFT; g.fillRect(0, y0, W, h);
   got.forEach((t) => { if (t.im) { g.drawImage(t.im, t.x, t.y); ok++; } });
-  if (ok) { g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(0, y0, 1080, h); }
+  if (ok) { g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(0, y0, W, h); }
   g.restore(); return ok > 0;
 }
 async function storyCard(p) {
