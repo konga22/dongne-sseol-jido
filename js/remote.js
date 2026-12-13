@@ -25,6 +25,9 @@ const takeCallback = () => {
     const hp = new URLSearchParams(location.hash.replace(/^#/, '')), qp = new URLSearchParams(location.search);
     const tok = hp.get('access_token'), err = hp.get('error_code') || hp.get('error') || qp.get('error_code') || qp.get('error');
     if (!tok && !err && !qp.get('code')) return out;
+    // 예전 로그인 때의 #access_token(이미 만료)이 사파리 탭 복원·뒤로 가기로 다시 실려 온 것: 알림 없이 버리고 주소만 정리한다.
+    const exp = +hp.get('expires_at'), stale = !!tok && exp > 0 && exp < Date.now() / 1000;
+    if (stale) { const ret0 = sessionStorage.getItem(RET); sessionStorage.removeItem(RET); ['error', 'error_code', 'error_description', 'code'].forEach((k) => qp.delete(k)); history.replaceState(null, '', location.pathname + (qp.toString() ? '?' + qp : '') + (ret0 || '#/')); return out; }
     out.intent = sessionStorage.getItem(INT) || 'login'; sessionStorage.removeItem(INT);
     if (tok) {
       const now = Math.floor(Date.now() / 1000), life = +hp.get('expires_in') || 3600;
@@ -45,11 +48,16 @@ const goAuth = (intent) => {
 const redirect = () => encodeURIComponent(appBase());
 async function finishCallback() {
   if (!callback.session) return;
+  let kept = null; try { kept = JSON.parse(localStorage.getItem(SK) || 'null'); } catch {}   // 돌아오기 전에 저장돼 있던 세션
   try {
     session = callback.session;
     session.user = await j(await fetch(`${URL_}/auth/v1/user`, { headers: H(), signal: to(8000) }));
     localStorage.setItem(SK, JSON.stringify(session));
-  } catch { session = null; callback.kind = 'error'; }
+  } catch {
+    session = null;
+    // 이미 카카오로 로그인돼 있던 세션이 있으면(auth()가 갱신해 계속 쓴다) 알림 없이 넘어간다. 저장된 세션이 없거나 익명이면 로그인 실패로 알린다.
+    if (kept && kept.refresh_token && kept.user && ((kept.user.app_metadata?.providers || []).includes('kakao') || (kept.user.identities || []).some((i) => i.provider === 'kakao'))) callback.kind = null; else callback.kind = 'error';
+  }
 }
 
 async function auth() {
