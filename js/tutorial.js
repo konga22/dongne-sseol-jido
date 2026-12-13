@@ -12,7 +12,7 @@ export const snapTutorialSeen = () => seen('snap');
 
 const BASE = [
   { art: `<div class="t-map"><i></i><i></i><i></i><span class="t-pin">${pinSvg('썰')}</span><span class="t-tag">시흥대로268번길 · 강아지</span></div>`,
-    h: '지도에 꽂힌 핀은<br>동네에 남은 추억 썰이에요', p: '핀을 눌러 그 동네 사람이 남긴 이야기를 읽어 보세요.' },
+    h: '지도에 꽂힌 핀은<br>동네에 남은 추억 썰이에요', p: '핀을 눌러 그 동네 사람이 남긴 이야기를 읽어 보세요. 먹색 핀은 친구가 남긴 핀이에요.' },
   { art: '<div class="t-map"><i></i><i></i><i></i><span class="t-cross"></span><span class="t-btn">+ 여기에 썰 꽂기</span></div>',
     h: '지도 가운데에 내 썰을 꽂아요', p: '카카오로 로그인하면 올릴 수 있어요. 이름 없이 익명으로 올릴 수도 있어요.' },
   { art: `<div class="t-map dark"><i></i><i></i><i></i><span class="t-live"><b></b><em>${LIVE_HOURS}시간 남음</em></span></div>`,
