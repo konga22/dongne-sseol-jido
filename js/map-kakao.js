@@ -31,6 +31,7 @@ export async function createKakaoMap(el, { key, center, zoom, minZoom, maxZoom, 
   kmap.setMaxLevel(z2l(minZoom)); kmap.setMinLevel(z2l(maxZoom));
   const groups = new Map();                              // 이름 → 올려 둔 것(핀·점) 목록
   const regs = [];
+  const pt = (a) => (Array.isArray(a) ? a : [a.lat, a.lng]);   // 배열 [lat,lng]와 {lat,lng} 둘 다 받는다(getCenter() 값을 그대로 넣어도 되게)
   let panTok = 0;                                            // offsetView 마다 올라가는 번호(앞의 바로잡기를 취소하는 데 씀)
   let lastW = el.clientWidth, lastH = el.clientHeight;      // invalidateSize 가 크기 변화를 가려내는 기준
 
@@ -48,13 +49,14 @@ export async function createKakaoMap(el, { key, center, zoom, minZoom, maxZoom, 
       return mk(sw.getLat(), sw.getLng(), ne.getLat(), ne.getLng());
     },
     setView(a, z, o = {}) {
+      a = pt(a);
       const animate = o.animate !== false, want = z == null ? kmap.getLevel() : z2l(z);
       if (animate && want === kmap.getLevel()) { kmap.panTo(ll(a[0], a[1])); return api; }
       kmap.setCenter(ll(a[0], a[1]));
       if (want !== kmap.getLevel()) kmap.setLevel(want, animate ? { animate: true } : undefined);
       return api;
     },
-    panTo(a, o = {}) { o.animate === false ? kmap.setCenter(ll(a[0], a[1])) : kmap.panTo(ll(a[0], a[1])); return api; },
+    panTo(a, o = {}) { a = pt(a); o.animate === false ? kmap.setCenter(ll(a[0], a[1])) : kmap.panTo(ll(a[0], a[1])); return api; },
     // (lat,lng) 점이 화면 높이의 yFrac 자리에 오게 한다(시트·카드 띠가 올라와도 핀이 안 가려지게)
     offsetView(lat, lng, yFrac, z, animate) {
       const tok = ++panTok, K2 = K, want = z == null ? kmap.getLevel() : z2l(z), lv = want !== kmap.getLevel();
