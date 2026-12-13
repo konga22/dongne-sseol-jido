@@ -118,8 +118,9 @@ export function shareText(p, area) {
 }
 async function shareLink(p) {
   const area = await Promise.race([prefetchArea(p), new Promise((r) => setTimeout(() => r(''), 1200))]);
-  const text = shareText(p, area) + '\n' + shareUrl(p.id), touch = matchMedia('(pointer: coarse)').matches;
-  if (touch && navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  const intro = shareText(p, area), url = shareUrl(p.id), text = intro + '\n' + url, touch = matchMedia('(pointer: coarse)').matches;
+  // 시스템 공유창에는 소개 글과 링크를 따로 넘긴다(인스타·카톡이 링크를 링크로 받아 미리보기를 붙인다). 복사는 한 덩어리 그대로.
+  if (touch && navigator.share) { try { await navigator.share({ text: intro, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   toast((await copyText(text)) ? '글과 링크를 복사했어요' : '복사하지 못했어요');
 }
 function shareMenu(p) {
