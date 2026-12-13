@@ -10,13 +10,19 @@ addEventListener('error', (e) => { const t = e.target; if (t && t.tagName === 'I
 const day = (t) => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
 
 /* ---------- 친구 목록 ---------- */
+// 그 친구가 올린 핀 중 내가 볼 수 있는 가장 최근 것. 친구 판정은 지도와 같다(작성자 id 또는 글쓴이 코드). 익명+모두 공개는 제외, 만료·신고로 숨겨진 핀 제외.
+function latestPin(f) {
+  const now = Date.now();
+  return store.pins().filter((p) => (p.authorId === f.friend_id || (f.code && p.circle === f.code)) && (p.visibility === '친구만' || p.anon === false)
+    && !(p.expiresAt && p.expiresAt <= now) && !store.isHidden(p)).sort((a, b) => b.createdAt - a.createdAt)[0] || null;
+}
 let fl = null;
 function build() {
   fl = document.createElement('section'); fl.id = 'friends'; fl.className = 'full-panel'; fl.setAttribute('aria-label', '친구');
   fl.innerHTML = '<div class="bar"><h2>친구</h2><button id="fl-x">닫기</button></div><div class="body" id="fl-body"></div>';
   $('#phone').appendChild(fl); $('#fl-x').onclick = () => fl.classList.remove('open');
 }
-export async function openFriends({ onMap } = {}) {
+export async function openFriends({ onOpenPin } = {}) {
   if (!fl) build(); fl.classList.add('open');
   const body = $('#fl-body'); body.innerHTML = '<div class="empty">불러오는 중</div>';
   let list;
@@ -26,12 +32,17 @@ export async function openFriends({ onMap } = {}) {
     $('#fl-inv').onclick = async () => toast((await copyText(`${appBase()}?c=${store.me().code}`)) ? '친구 초대 링크를 복사했어요' : '복사하지 못했어요');
     return;
   }
-  body.innerHTML = `<button class="big" id="fl-map">친구 핀 지도로 보기</button><div class="flist">${list.map((f, i) => `<div class="frow">${av(f.name, f.avatar_url)}<div class="fi"><b>${esc(f.name)}</b><em>${day(f.since)}에 친구가 됐어요</em></div><button class="fend" data-i="${i}">끊기</button></div>`).join('')}</div>`;
-  $('#fl-map').onclick = () => { fl.classList.remove('open'); onMap && onMap(); };
+  body.innerHTML = `<div class="flist">${list.map((f, i) => `<div class="frow"><button class="fmain" data-m="${i}">${av(f.name, f.avatar_url)}<span class="fi"><b>${esc(f.name)}</b><em>${day(f.since)}에 친구가 됐어요</em></span></button><button class="fend" data-i="${i}">끊기</button></div>`).join('')}</div>`;
   body.onclick = (e) => {
+    const mm = e.target.closest('.fmain');
+    if (mm) {   // 친구 줄: 그 친구가 최근에 올린 핀으로 이동(내가 볼 수 있는 핀 중 최신)
+      const f = list[+mm.dataset.m], p = latestPin(f);
+      if (!p) return toast(`${f.name}님은 아직 올린 핀이 없어요`);
+      fl.classList.remove('open'); onOpenPin && onOpenPin(p); return;
+    }
     const b = e.target.closest('.fend'); if (!b) return; const f = list[+b.dataset.i];
     confirmBox({ title: `${f.name}님과 친구를 끊을까요?`, body: '서로의 친구 목록에서 사라지고, 서로 친구에게만 보이던 핀도 안 보여요.', ok: '친구 끊기',
-      onOk: () => store.removeFriend(f.friend_id, f.code).then(() => { toast('친구를 끊었어요'); openFriends({ onMap }); }, () => toast('친구를 끊지 못했어요. 다시 해 보세요')) });
+      onOk: () => store.removeFriend(f.friend_id, f.code).then(() => { toast('친구를 끊었어요'); openFriends({ onOpenPin }); }, () => toast('친구를 끊지 못했어요. 다시 해 보세요')) });
   };
 }
 
