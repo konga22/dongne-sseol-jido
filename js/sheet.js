@@ -2,7 +2,7 @@ import { normCat } from './cats.js';
 import { store } from './store.js';
 import { $, esc, ago, toast, copyText, draggable, shareUrl, passed, urgent, leftText } from './ui.js';
 import { pinSvg } from './pins.js';
-import { centerAt, select } from './map.js';
+import { centerAt, centerBand, select } from './map.js';
 import { openCard } from './card.js';
 import { actionSheet, confirmDelete } from './actions.js';
 import { needsLogin, askLogin } from './gate.js';
@@ -21,7 +21,7 @@ export const sheetPin = () => cur;
 export function openSheet(pin, o = {}) {
   cur = pin; opts = o; el.classList.remove('full', 'xl'); el.classList.toggle('live', pin.kind === '지금');
   render(); prefetchArea(pin); el.classList.add('open'); select(pin.id);
-  if (!o.keepView) centerAt(pin.lat, pin.lng, pin.photo ? 0.2 : 0.3, o.zoom);   // 방금 꽂은 핀은 지도를 다시 옮기지 않는다(keepView)
+  if (!o.keepView) centerBand(pin.lat, pin.lng, el, o.zoom);   // 방금 꽂은 핀은 지도를 다시 옮기지 않는다(keepView)
 }
 // 주기 읽기로 새 댓글이 왔을 때 열린 시트의 댓글 목록만 새로 그린다.
 store.onRevert = () => { if (cur) render(); };   // 좋아요·신고 서버 저장이 실패해 되돌렸으면 열린 시트를 다시 그린다

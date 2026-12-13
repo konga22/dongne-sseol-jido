@@ -64,6 +64,14 @@ export function render(opts = {}) {
   });
 }
 
+// 핀을 '상단 칩 줄 아래 ~ 열린 시트 위' 띠의 가운데에 놓는다. 띠는 실제 화면 치수(칩 줄 아래쪽, 시트의 열린 높이)로 잰다.
+export function centerBand(lat, lng, sheetEl, zoom) {
+  if (desk() || !map) return centerAt(lat, lng, 0.3, zoom);
+  const mapEl = $('#map'), h = mapEl.clientHeight, chips = $('#chips');
+  const top = (chips ? chips.getBoundingClientRect().bottom - mapEl.getBoundingClientRect().top : 90) + 8, bottom = h - sheetEl.offsetHeight - 6;
+  const tip = bottom - top >= 90 ? (top + bottom) / 2 + 22 : h * 0.2;   // 핀 끝(좌표)은 핀 그림 가운데보다 22px 아래. 띠가 너무 좁으면 위쪽 20%
+  centerAt(lat, lng, Math.min(0.9, Math.max(0.05, tip / h)), zoom);
+}
 export function select(id) { selId = id; render(); }
 
 // 핀(점)이 화면 높이의 yFrac 자리에 오게 지도를 옮긴다. 시트·카드 띠가 올라와도 핀이 가려지지 않게 하려는 것.

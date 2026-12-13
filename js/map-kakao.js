@@ -31,11 +31,13 @@ export async function createKakaoMap(el, { key, center, zoom, minZoom, maxZoom, 
   kmap.setMaxLevel(z2l(minZoom)); kmap.setMinLevel(z2l(maxZoom));
   const groups = new Map();                              // 이름 → 올려 둔 것(핀·점) 목록
   const regs = [];
+  let panTok = 0;                                            // offsetView 마다 올라가는 번호(앞의 바로잡기를 취소하는 데 씀)
   let lastW = el.clientWidth, lastH = el.clientHeight;      // invalidateSize 가 크기 변화를 가려내는 기준
 
   const api = {
     engine: 'kakao',
     raw: kmap,
+    cancelPan() { panTok++; },
     getCenter() { const c = kmap.getCenter(); return { lat: c.getLat(), lng: c.getLng() }; },
     getZoom() { return l2z(kmap.getLevel()); },
     getSize() { return { x: el.clientWidth, y: el.clientHeight }; },
@@ -55,11 +57,24 @@ export async function createKakaoMap(el, { key, center, zoom, minZoom, maxZoom, 
     panTo(a, o = {}) { o.animate === false ? kmap.setCenter(ll(a[0], a[1])) : kmap.panTo(ll(a[0], a[1])); return api; },
     // (lat,lng) 점이 화면 높이의 yFrac 자리에 오게 한다(시트·카드 띠가 올라와도 핀이 안 가려지게)
     offsetView(lat, lng, yFrac, z, animate) {
-      const want = z == null ? kmap.getLevel() : z2l(z);
-      kmap.setCenter(ll(lat, lng)); if (want !== kmap.getLevel()) kmap.setLevel(want);
-      const h = el.clientHeight, w = el.clientWidth;
-      const c = kmap.getProjection().coordsFromContainerPoint(new K.Point(w / 2, h / 2 + h * (0.5 - yFrac)));
-      animate ? kmap.panTo(c) : kmap.setCenter(c);
+      const tok = ++panTok, K2 = K, want = z == null ? kmap.getLevel() : z2l(z), lv = want !== kmap.getLevel();
+      // 지금 보이는 화면 기준으로 계산한다: 핀의 현재 화면 자리 p 를 구하고, 핀이 (가운데 x, 높이 yFrac) 에 오려면 지도 중심이 가야 할 화면 점으로 옮긴다.
+      // setCenter 를 먼저 부르고 투영을 읽으면 폰에서 중심 갱신이 늦어 옛 중심 기준 좌표가 나와 엉뚱한 곳으로 튄다(아이폰 제보).
+      const target = (anim) => {
+        const w = el.clientWidth, h = el.clientHeight, pj = kmap.getProjection(), p = pj.containerPointFromCoords(ll(lat, lng));
+        const c = pj.coordsFromContainerPoint(new K2.Point(p.x, h / 2 + (p.y - h * yFrac)));
+        anim ? kmap.panTo(c) : kmap.setCenter(c);
+      };
+      if (lv) { kmap.setCenter(ll(lat, lng)); kmap.setLevel(want); target(false); } else target(animate);
+      // 움직임이 끝난 뒤 핀이 원하는 자리에서 3px 넘게 벗어났으면 한 번 더 바로잡는다(최대 2번, 사용자가 끌기 시작하면 그만둔다)
+      let tries = 0;
+      const settle = () => {
+        if (tok !== panTok) return;
+        const h = el.clientHeight, p = kmap.getProjection().containerPointFromCoords(ll(lat, lng));
+        if ((Math.abs(p.y - h * yFrac) > 3 || Math.abs(p.x - el.clientWidth / 2) > 3) && tries++ < 2) { target(false); setTimeout(settle, 120); }
+      };
+      const once = () => { K.event.removeListener(kmap, 'idle', once); setTimeout(settle, 60); };
+      K.event.addListener(kmap, 'idle', once); setTimeout(() => { K.event.removeListener(kmap, 'idle', once); settle(); }, animate ? 900 : 200);
     },
     // 점 여러 개가 다 보이게(maxZoom 넘게 확대하지 않음)
     fitLatLngs(list, { maxZoom = 17, padPx = 70 } = {}) {
@@ -127,6 +142,7 @@ export async function createKakaoMap(el, { key, center, zoom, minZoom, maxZoom, 
     },
     zoomBy(d) { kmap.setLevel(kmap.getLevel() - d, { animate: true }); },
   };
+  K.event.addListener(kmap, 'dragstart', () => { panTok++; });
   if (onFail) K.event.addListener(kmap, 'tilesloaded', () => onFail(false));
   return api;
 }
