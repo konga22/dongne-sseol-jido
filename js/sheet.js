@@ -129,7 +129,7 @@ async function shareLink(p) {
 // 핀별 미리보기 그림이 올라가 있으면 그 주소(고친 시각을 ?v= 로), 없거나 확인이 안 되면 기본 그림
 async function ogImage(p) {
   const dflt = `${config.APP_URL}/og.png?v=3`;
-  const u = store.ogUrl && store.ogUrl(p.id, p.editedAt || 0); if (!u || (p.visibility || '모두 공개') !== '모두 공개') return dflt;
+  const u = store.ogUrl && store.ogUrl(p.id, p.editedAt || 0); if (!u) return dflt;
   try { const r = await fetch(u, { method: 'HEAD', signal: AbortSignal.timeout(3000) }); return r.ok ? u : dflt; } catch { return dflt; }
 }
 async function shareKakao(p) {

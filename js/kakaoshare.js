@@ -18,7 +18,7 @@ function load() {
 }
 
 // { title, description, url, imageUrl }: url 은 열었을 때 갈 핀 링크
-export async function sendKakao({ title, description, url, imageUrl }) {
+export async function sendKakao({ title, description, url, imageUrl, buttonTitle = '썰 보러 가기' }) {
   try {
     const K = await load();
     if (!config.kakaoKey) return false;
@@ -27,7 +27,7 @@ export async function sendKakao({ title, description, url, imageUrl }) {
     K.Share.sendDefault({
       objectType: 'feed',
       content: { title, description, imageUrl, imageWidth: 1200, imageHeight: 630, link },
-      buttons: [{ title: '썰 보러 가기', link }],
+      buttons: [{ title: buttonTitle, link }],
     });
     return true;
   } catch { return false; }

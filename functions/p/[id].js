@@ -35,7 +35,10 @@ export async function onRequestGet({ params, request, env }) {
   const got = UUID.test(id) ? await preview(env, request, id) : null;
   const row = got && got.row;
   let title = '얍', desc = DEFAULT_DESC, go = '/';
-  if (row) {
+  if (row && row.visibility === '친구만') {
+    title = '친구만 볼 수 있는 썰이 왔어요'; desc = '로그인하고 친구면 볼 수 있어요 · 얍';
+    go = `/#/${encodeURIComponent('핀')}/${id}`;
+  } else if (row) {
     const first = String(row.story || '').trim();
     title = first ? `[${row.place}] "${first}"` : `[${row.place}] ${row.kind === '지금' ? '스냅' : '추억 썰'}이 올라왔어요`;
     const kindName = row.kind === '지금' ? '스냅' : '썰';

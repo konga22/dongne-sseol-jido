@@ -30,14 +30,14 @@ const NICK_B = ['고양이', '붕어빵', '가로등', '자전거', '편의점',
 let cur = { p: 0, c: 0, r: 0 };
 const maxAt = (a, f, d) => a.reduce((m, x) => Math.max(m, f(x) || 0), d);
 function setCursor() { cur = { p: maxAt(pins, (p) => p.createdAt, 0), c: maxAt(comments, (c) => c.createdAt, 0), r: maxAt(reports, (r) => r.at, 0) }; }
-// 미리보기 그림을 만들 핀: 모두 공개(친구만 핀은 만들지 않는다)이고 만료되지 않은 것
-const ogWanted = (p) => (p.visibility || '모두 공개') === '모두 공개' && !(p.expiresAt && p.expiresAt <= Date.now());
-// 올리거나 고친 핀의 미리보기 그림을 뒤에서 맞춘다: 공개면 다시 그려 올리고, 친구만으로 바뀌었으면 지운다. 실패해도 핀 저장에는 영향 없다(기본 미리보기가 나온다).
+// 미리보기 그림을 만들 핀: 만료되지 않은 것. 모두 공개 핀은 글·동네가 든 그림, 친구만 핀은 내용 없는 그림(글·장소 이름·정확한 위치 없음)으로 그린다.
+const ogWanted = (p) => !(p.expiresAt && p.expiresAt <= Date.now());
+const ogDraw = async (p) => { const m = await import('./ogimage.js'); return (p.visibility || '모두 공개') === '모두 공개' ? m.renderOg(p) : m.renderOgFriends(p); };
+// 올리거나 고친 핀의 미리보기 그림을 뒤에서 맞춘다(만료된 핀은 지움). 실패해도 핀 저장에는 영향 없다(기본 미리보기가 나온다).
 async function syncOg(p) {
   try {
     if (!ogWanted(p)) { await remote.removeOg(p.id); return; }
-    const { renderOg } = await import('./ogimage.js');
-    const b = await renderOg(p); if (b) await remote.putOg(p.id, b);
+    const b = await ogDraw(p); if (b) await remote.putOg(p.id, b);
   } catch { /* 조용히: 그림이 없으면 기본 미리보기 */ }
 }
 export const store = {
@@ -173,10 +173,9 @@ export const store = {
   // 어드민: 지금 보이는 모든 공개 핀의 미리보기 그림을 다시 만든다(이미 있는 핀용). onStep(done, total, failed) 로 진행을 알린다. 한 번에 하나씩, 타일 서버에 부담이 가지 않게 사이를 둔다.
   async rebuildOgAll(onStep) {
     if (!(remote && !store.offline && store.isAdmin())) return null;
-    const { renderOg } = await import('./ogimage.js');
     const list = store.pins().filter((p) => ogWanted(p)); let done = 0, failed = 0;
     for (const p of list) {
-      try { const b = await renderOg(p); if (!b) throw new Error('tiles'); await remote.putOg(p.id, b); } catch { failed++; }
+      try { const b = await ogDraw(p); if (!b) throw new Error('tiles'); await remote.putOg(p.id, b); } catch { failed++; }
       done++; onStep && onStep(done, list.length, failed);
       await new Promise((r) => setTimeout(r, 400));
     }
