@@ -132,6 +132,7 @@ function menu() {
   const gate = (why, fn) => () => (needsLogin() ? askLogin({ why }) : fn());   // 로그인 안 된 예전 익명 핀: 카카오를 붙이면 같은 핀을 계속 고칠 수 있다
   if (mine) rows.push({ label: live ? '한 줄 수정' : '수정하기', onClick: gate('내 핀을 고치려면', () => edit(p)) }, 'sep', { label: '삭제하기', danger: true, onClick: gate('내 핀을 지우려면', () => del(p)) });
   else rows.push(store.reported(p.id) ? { label: '신고함', disabled: true } : { label: '신고하기', onClick: () => report(p) });
+  if (!mine && store.isAdmin()) rows.push('sep', { label: '삭제하기 (어드민)', danger: true, onClick: () => delAdmin(p) });   // 어드민은 어느 핀이든 지운다(서버 함수도 어드민만 받는다)
   actionSheet(rows);
 }
 function report(p) {
@@ -143,6 +144,12 @@ function edit(p) {
   const o = opts; closeSheet(true);
   const back = (pin) => { openSheet(store.pin(pin.id) || pin, { ...o, keepView: true }); };
   openEdit(p, { onSaved: (np) => { toast('수정했어요'); o.onChange && o.onChange(); back(np); }, onClose: (cancel) => { if (cancel) back(p); } });
+}
+function delAdmin(p) {
+  confirmDelete({
+    title: '어드민으로 이 핀을 지울까요?', body: `${p.place || '이 핀'}${p.nick ? ' · ' + p.nick : ''}. 댓글·좋아요·신고·사진도 함께 사라지며 되돌릴 수 없어요.`,
+    onConfirm: async () => { await store.adminDeletePin(p.id); closeSheet(); toast('지웠어요'); opts.onChange && opts.onChange(); },
+  });
 }
 function del(p) {
   const live = p.kind === '지금';

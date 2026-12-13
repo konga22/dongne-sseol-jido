@@ -4,6 +4,7 @@ import { setMe, myPos, recenter, watch, setFollow } from './me.js';
 import { $, toast, toastOk, LIVE_NAME, copyText, appBase, appLabel, desk, canShoot, SHOOT_MSG } from './ui.js';
 import { openTutorial, tutorialSeen, tutorialOpen, openSnapTutorial, snapTutorialSeen, showSnapHint } from './tutorial.js';
 import { openFriends, openInviteCard, inviteName } from './friends.js';
+import { openReports } from './adminreports.js';
 import { EMOTIONS } from './pins.js';
 import { initMap, getMap, render, current, view, select, centerAt, shield } from './map.js';
 import { openSheet, closeSheet, sheetPin, refreshComments } from './sheet.js';
@@ -78,7 +79,7 @@ function fitAll(onlyIfOut) {
 }
 const openFp = () => { closeAll(); openFootprint({ onClose: () => drawScope(), onOpenPin: (p) => { drawScope(); showPin(p); } }); };
 $('#btn-fp').onclick = openFp;
-$('#btn-me').onclick = () => { closeAll(); openProfile({ onClose: () => drawScope(), onOpenPin: (p) => { drawScope(); showPin(p); }, onOpenFootprint: openFp, onOpenFriends: () => openFriends({ onMap: () => { view.scope = '친구'; drawScope(); closeAll(); render(); updateHandle(); } }) }); };
+$('#btn-me').onclick = () => { closeAll(); openProfile({ onClose: () => drawScope(), onOpenPin: (p) => { drawScope(); showPin(p); }, onOpenFootprint: openFp, onOpenFriends: () => openFriends({ onOpenPin: gotoPin }), onOpenReports: () => openReports({ onOpenPin: gotoPin }) }); };
 // 위쪽 토글: 추억 썰 ↔ 지금. 같은 지도에서 보이는 핀·색·칩·+ 버튼만 바뀐다. 추억 썰 쪽 코드는 이 토글을 안 거치면 그대로다.
 function drawMode() {
   document.documentElement.dataset.mode = view.mode;
@@ -104,6 +105,12 @@ $('#friendbar').onclick = async () => needsLogin() ? askLogin({ why: '친구와 
 
 /* ---------- 아래쪽: 손잡이 칩과 + 버튼 ---------- */
 function inView() { const b = getMap().getBounds(); return current().filter((p) => b.contains([p.lat, p.lng])); }
+// 핀 하나로 이동해 시트를 연다(친구 줄·어드민 신고 목록). 스냅 핀이면 스냅 모드로 바꾼다.
+function gotoPin(p) {
+  closeAll(); closeSheet(true); const want = p.kind === '지금' ? '지금' : '썰';
+  if (view.mode !== want) { view.mode = want; view.emotions = []; drawMode(); drawChips(); }
+  setFollow(false); getMap().setView([p.lat, p.lng], 16, { animate: false }); render(); updateHandle(); showPin(p);
+}
 function updateHandle() {
   const n = inView().length, h = $('#handle');
   h.textContent = view.mode === '지금' ? (n ? `주변 ${LIVE_NAME} ${n}곳 보기` : view.scope === '친구' ? `아직 친구 ${LIVE_NAME}이 없어요` : `이 동네 첫 ${LIVE_NAME}을 찍어 보세요`) : n ? `주변 썰 ${n}개 보기` : view.scope === '친구' ? '아직 친구 썰이 없어요' : '이 동네 첫 썰을 꽂아 보세요';

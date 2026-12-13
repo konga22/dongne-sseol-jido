@@ -155,6 +155,15 @@ export const store = {
     return true;
   },
 
+  // 어드민: 신고 들어온 핀 목록(숨겨진 핀 포함). 시트가 store.pin(id)을 쓰므로 목록에서 연 핀은 메모리에 끼워 둔다(다음 새로 불러오기 때 서버 기준으로 돌아간다).
+  async adminReports() { return remote && !store.offline ? remote.adminReports() : []; },
+  adoptPin(p) { if (!pins.some((x) => x.id === p.id)) pins = pins.concat(p); },
+  async adminDeletePin(id) {
+    await remote.adminDeletePin(id);
+    pins = pins.filter((x) => x.id !== id); comments = comments.filter((c) => c.pinId !== id); likes = likes.filter((x) => x !== id); reports = reports.filter((r) => r.pinId !== id);
+    save('likes', likes); return true;
+  },
+  async adminClearReports(id) { await remote.adminClearReports(id); reports = reports.filter((r) => r.pinId !== id); },
   comments: (pinId) => comments.filter((c) => c.pinId === pinId),
   myComment: (pinId) => comments.find((c) => c.pinId === pinId && c.authorId === me.id) || null,
   async addComment(pinId, text) {

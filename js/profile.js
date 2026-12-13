@@ -5,9 +5,10 @@ import { normCat } from './cats.js';
 import { confirmBox } from './actions.js';
 import { needsLogin, askLogin } from './gate.js';
 import { openTutorial } from './tutorial.js';
+import { countReports } from './adminreports.js';
 
 const el = $('#me'), btn = $('#btn-me');
-let onClose = null, onOpen = null, onFoot = null, onFriends = null;
+let onClose = null, onOpen = null, onFoot = null, onFriends = null, onReports = null;
 
 // 보이는 이름: 카카오에서 받은 이름, 없으면 앱 닉네임
 export const whoName = () => { const a = store.account(); return (a && a.name) || store.me().nick || '내'; };
@@ -21,7 +22,7 @@ $('#me').innerHTML = '<div class="bar"><h2>내 정보</h2><button id="me-x">닫�
 $('#me-x').onclick = () => { el.classList.remove('open'); onClose && onClose(); };
 
 export function openProfile(o = {}) {
-  onClose = o.onClose; onOpen = o.onOpenPin; onFoot = o.onOpenFootprint; onFriends = o.onOpenFriends; el.classList.add('open'); draw();
+  onClose = o.onClose; onOpen = o.onOpenPin; onFoot = o.onOpenFootprint; onFriends = o.onOpenFriends; onReports = o.onOpenReports; el.classList.add('open'); draw();
 }
 
 async function draw() {
@@ -39,10 +40,12 @@ async function draw() {
     <button class="row" id="me-fp"><span>내 발자국</span><em>다녀온 동네 지도 ›</em></button>
     <div class="mh">올린 핀 ${mine.length}개<small>익명 ${anon} · 이름 공개 ${named}</small></div>
     <div class="plist" id="me-list">${list}</div>
+    ${kakao && a.admin ? '<button class="row" id="me-rp"><span>신고 들어온 핀</span><em id="me-rpn">세는 중</em></button>' : ''}
     <button class="row" id="me-fl"><span>친구</span><em id="me-fc">세는 중</em></button>
     <button class="row" id="me-inv"><span>친구 초대 링크 복사</span><em>›</em></button>
     <button class="row" id="me-tut"><span>사용법 다시 보기</span><em>›</em></button>
     ${kakao ? '<button class="out" id="me-out">로그아웃</button>' : ''}`;
+  const rp = $('#me-rp'); if (rp) { rp.onclick = () => { el.classList.remove('open'); onReports && onReports(); }; countReports().then((n) => { const e = $('#me-rpn'); if (e) e.textContent = n == null ? '불러오지 못했어요' : `${n}개 ›`; }); }
   $('#me-fl').onclick = () => needsLogin() ? askLogin({ why: '친구 목록을 보려면' }) : onFriends && (el.classList.remove('open'), onFriends());
   $('#me-tut').onclick = () => { el.classList.remove('open'); onClose && onClose(); openTutorial(null, true); };
   $('#me-fp').onclick = () => { el.classList.remove('open'); onFoot && onFoot(); };

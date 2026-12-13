@@ -477,8 +477,10 @@ textarea.inp { height: 84px; padding: 12px 16px; border-radius: 16px; resize: no
 #friends .body { flex: 1; overflow-y: auto; padding: 4px 16px 24px; display: flex; flex-direction: column; gap: 12px; }
 #friends .empty { padding: 48px 8px 8px; text-align: center; font-size: 15px; line-height: 1.6; color: var(--sub); }
 .flist { display: flex; flex-direction: column; }
-.frow { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 0; }
-.frow .fi { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.frow { display: flex; align-items: center; gap: 4px; min-height: 64px; }
+.fmain { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 0; text-align: left; border-radius: 12px; }
+.fmain:active { background: var(--soft); }
+.frow .fi { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; }
 .frow b { font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .frow em { font-style: normal; font-size: 13px; color: var(--sub); }
 .fend { height: 36px; padding: 0 12px; font-size: 14px; font-weight: 700; color: var(--sub); border-radius: 999px; }
@@ -500,3 +502,17 @@ textarea.inp { height: 84px; padding: 12px 16px; border-radius: 16px; resize: no
 #snaphint .say { position: absolute; transform: translateX(-50%); padding: 10px 16px; border-radius: 14px; background: var(--bg); color: var(--ink); font-size: 14px; font-weight: 700; white-space: nowrap; box-shadow: var(--shadow); pointer-events: none; }
 #snaphint .say::before { content: ''; position: absolute; left: 50%; top: -6px; width: 12px; height: 12px; margin-left: -6px; transform: rotate(45deg); background: var(--bg); border-radius: 2px; }
 @media (prefers-reduced-motion: reduce) { #snaphint { transition: none; } }
+
+/* 어드민 신고 목록 */
+#adminrep { z-index: 62; }
+#adminrep .body { flex: 1; overflow-y: auto; padding: 4px 16px 24px; }
+#adminrep .empty { padding: 48px 8px; text-align: center; font-size: 15px; color: var(--sub); }
+.rrow { padding: 8px 0 12px; border-bottom: 1px solid var(--line); }
+.rmain { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; padding: 6px 0; }
+.rmain b { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.rmain em { font-style: normal; font-size: 13px; color: var(--sub); }
+.rmain small { font-size: 13px; color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rtag { flex: none; height: 20px; padding: 0 8px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; }
+.ract { display: flex; gap: 8px; padding-top: 4px; }
+.ract button { height: 36px; padding: 0 14px; border-radius: 999px; background: var(--soft); font-size: 14px; font-weight: 700; }
+.ract .rdel { color: var(--danger); }

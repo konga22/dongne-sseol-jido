@@ -205,6 +205,16 @@ export const remote = enabled ? {
     if (m) { const r = await fetch(`${URL_}/storage/v1/object/dongne-photos/${m[1]}`, { method: 'DELETE', headers: { apikey: KEY, Authorization: `Bearer ${session.access_token}` }, signal: to(10000) }); if (!r.ok && r.status !== 404) { const e = new Error('HTTP ' + r.status); e.body = await r.text().catch(() => ''); throw e; } }
     await rest(`dongne_pins?id=eq.${p.id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
   },
+  // 어드민 전용(서버 함수가 어드민인지 검사한다): 신고 들어온 핀(숨겨진 것 포함) / 어느 핀이든 삭제 / 신고 지우기
+  async adminReports() {
+    const l = await rest('rpc/dongne_admin_reports', { method: 'POST', body: '{}' });
+    return l.map((r) => ({ ...fromRow(r), reportCount: Number(r.report_count) || 0, lastReportAt: r.last_report_at ? Date.parse(r.last_report_at) : null, hidden: !!r.hidden }));
+  },
+  async adminDeletePin(id) {
+    const path = await rest('rpc/dongne_admin_delete_pin', { method: 'POST', body: JSON.stringify({ p_pin: id }) });
+    if (path) await remote.removeFile(path).catch(() => { /* 핀은 이미 지워졌다. 사진 파일만 남는 경우라 조용히 */ });
+  },
+  adminClearReports: (id) => rest('rpc/dongne_admin_clear_reports', { method: 'POST', body: JSON.stringify({ p_pin: id }) }),
   addComment: (c) => rest('dongne_comments', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ id: c.id, pin_id: c.pinId, nick: c.nick || '동네주민', text: c.text }) }),
   like: (pinId, on) => on
     ? rest('dongne_likes', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ pin_id: pinId }) })
