@@ -45,7 +45,8 @@ const goAuth = (intent) => {
   sessionStorage.setItem(INT, intent);
   if (/^#\/핀\//.test(decodeURIComponent(location.hash))) sessionStorage.setItem(RET, location.hash); else sessionStorage.removeItem(RET);
 };
-const redirect = () => encodeURIComponent(appBase());
+// 로그인에서 되돌아올 주소: 지금 열린 주소가 등록된 로그인 주소면 그 주소(같은 주소로 돌아와야 로그인 저장소가 같다), 아니면(pages.dev·시험 주소 등) 기본 APP_URL. 시험 주소(localhost)는 지금 주소 그대로.
+const redirect = () => encodeURIComponent((config.loginHosts || []).includes(location.hostname) ? location.origin + '/' : appBase());
 // 홈 화면 앱(standalone)에서 카카오로 나가면 카카오톡·사파리로 넘어갔다가 홈 화면 앱으로 못 돌아오는 일이 있다.
 // 나가기 전에 한 번만 안내하고, 나간 시각(AW)을 적어 둔다. 다시 앱이 보일 때 저장소에 카카오 세션이 생겨 있으면 로그인된 것으로 이어 간다.
 const AW = 'dss:v1:authwait', AH = 'dss:v1:authhint';

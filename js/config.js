@@ -8,11 +8,13 @@ export const config = {
   // 지도: 'kakao'(기본) | 'leaflet'(OSM 타일). 카카오 JavaScript 키는 공개 키(도메인 제한)라 저장소에 둬도 된다. 등록 도메인 밖에서는 자동으로 leaflet으로 간다.
   mapEngine: 'kakao',
   kakaoKey: '1a773572e07f68a59e0d4a9518692745',
-  // 실제 공개 주소(한글 주소 얍.kro.kr의 퓨니코드). 공유 링크·9:16 카드 QR·주소 글자에 쓴다. 시험 서버(localhost)에서는 쓰지 않는다.
-  APP_URL: 'https://xn--kg5b.kro.kr',
-  // 사람에게 보이는·복사되는 공유 링크용 한글 주소(브라우저가 같은 사이트의 퓨니코드로 바꿔 연다). 로그인 되돌아오기 주소·QR·링크 미리보기(og)는 APP_URL(퓨니코드)을 그대로 쓴다.
-  SHARE_URL: 'https://얍.kro.kr',
-  APP_LABEL: '얍.kro.kr',
-  appHosts: ['xn--kg5b.kro.kr', '얍.kro.kr', 'dongne-sseol-jido.pages.dev'],
+  // 주소는 이 한 곳에서만 바꾼다. APP_URL: 공유 링크·QR·로그인 기본 되돌아오기 주소, SHARE_URL: 사람에게 보이는·복사되는 링크, APP_LABEL: 카드 속 주소 글자.
+  // 시험 서버(localhost)에서는 쓰지 않는다. 예전 주소(얍.kro.kr·퓨니코드·pages.dev)로 열어도 앱은 그대로 동작한다.
+  APP_URL: 'https://yapmap.kro.kr',
+  SHARE_URL: 'https://yapmap.kro.kr',
+  APP_LABEL: 'yapmap.kro.kr',
+  appHosts: ['yapmap.kro.kr', 'xn--kg5b.kro.kr', '얍.kro.kr', 'dongne-sseol-jido.pages.dev'],
+  // 로그인(카카오)에서 되돌아올 수 있는 주소(Supabase Redirect URL 에 등록된 것). 지금 열린 주소가 여기 있으면 그 주소로 돌아와 로그인 저장소가 같다.
+  loginHosts: ['yapmap.kro.kr', 'xn--kg5b.kro.kr'],
 };
 try { const m = await import('./config.local.js'); Object.assign(config, m.default || {}); } catch { /* 없으면 기본값 */ }
