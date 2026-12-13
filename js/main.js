@@ -3,6 +3,7 @@ import { store } from './store.js';
 import { setMe, myPos, recenter, watch, setFollow } from './me.js';
 import { $, toast, toastOk, copyText, appBase, appLabel, desk, canShoot, SHOOT_MSG } from './ui.js';
 import { openTutorial, tutorialSeen, tutorialOpen } from './tutorial.js';
+import { openFriends, openInviteCard, inviteName } from './friends.js';
 import { EMOTIONS } from './pins.js';
 import { initMap, getMap, render, current, view, select, centerAt, shield } from './map.js';
 import { openSheet, closeSheet, sheetPin, refreshComments } from './sheet.js';
@@ -32,7 +33,24 @@ if (store.remote) { $('#locating').textContent = '서버에 연결하는 중'; $
 store.onSyncError = (k) => toast(k === 'limit' ? '오늘은 더 할 수 없어요(하루 상한)' : '서버에 저장하지 못했어요. 다시 해 보세요');
 const q = new URLSearchParams(location.search);
 if (q.get('clear') === 'mock') store.clearMocks();
-if (q.get('c')) store.joinCircle(q.get('c'));
+if (q.get('c')) { store.joinCircle(q.get('c')); const u = new URL(location.href); u.searchParams.delete('c'); history.replaceState(null, '', u.pathname + u.search + u.hash); }   // 코드는 보관했으니 주소에서는 뺀다(새로 고침으로 다시 뜨지 않게)
+// 친구 신청 카드: 로그인 알림 → 이 카드 → (닫은 뒤) 사용법. 비로그인이면 하단에 짧은 안내만 하고, 로그인하고 돌아오면 카드를 띄운다.
+let inviteWait = !!store.pendingInvite(), inviteOpen = false;
+async function runInvite(afterMs) {
+  await new Promise((r) => setTimeout(r, afterMs));
+  const c = store.pendingInvite(); let shown = false;
+  try {
+    const info = c && await store.inviteInfo(c);
+    if (c && (!info || info.is_self || info.is_friend)) store.dismissInvite();
+    else if (info && needsLogin()) { toast(`${inviteName(info)}님이 친구 신청을 보냈어요 · 로그인하면 받을 수 있어요`, 4500); }
+    else if (info && store.account()) {
+      if (composing() || sheetPin()) { inviteWait = false; return; }   // 글쓰는 중이면 방해하지 않고, 코드는 보관된 채로 둔다
+      inviteOpen = shown = true; openInviteCard(c, info, () => { inviteOpen = false; setTimeout(maybeTutorial, 500); });
+    }
+  } catch { /* 서버 함수가 없거나 못 붙으면 카드 없이 지나간다 */ }
+  inviteWait = false;
+  if (!shown) setTimeout(maybeTutorial, needsLogin() && c ? 4800 : 300);
+}
 
 /* ---------- 위쪽: 범위 알약 · 찾기 · 감정 칩 (따로 갈아 끼울 수 있는 부품) ---------- */
 const scopeEl = $('#scope'), chipsEl = $('#emos');
@@ -52,7 +70,7 @@ scopeEl.onclick = (e) => {
 };
 const openFp = () => { closeAll(); openFootprint({ onClose: () => drawScope(), onOpenPin: (p) => { drawScope(); showPin(p); } }); };
 $('#btn-fp').onclick = openFp;
-$('#btn-me').onclick = () => { closeAll(); openProfile({ onClose: () => drawScope(), onOpenPin: (p) => { drawScope(); showPin(p); }, onOpenFootprint: openFp }); };
+$('#btn-me').onclick = () => { closeAll(); openProfile({ onClose: () => drawScope(), onOpenPin: (p) => { drawScope(); showPin(p); }, onOpenFootprint: openFp, onOpenFriends: () => openFriends({ onMap: () => { view.scope = '친구'; drawScope(); closeAll(); render(); updateHandle(); } }) }); };
 // 위쪽 토글: 추억 썰 ↔ 지금. 같은 지도에서 보이는 핀·색·칩·+ 버튼만 바뀐다. 추억 썰 쪽 코드는 이 토글을 안 거치면 그대로다.
 function drawMode() {
   document.documentElement.dataset.mode = view.mode;
@@ -212,11 +230,12 @@ if (['ok', 'denied', 'error'].includes(store.loginResult().kind)) {
 }
 // 사용법: 처음 연 사람에게 한 번만. 초대 링크로 핀을 바로 연 사람은 핀 시트를 닫은 뒤(showPin 의 onClose)에 뜬다.
 function maybeTutorial() {
-  if (tutorialSeen() || tutorialOpen() || composing() || sheetPin() || hasDraft() || $('#gone').classList.contains('open')) return;
+  if (inviteWait || inviteOpen || tutorialSeen() || tutorialOpen() || composing() || sheetPin() || hasDraft() || $('#gone').classList.contains('open')) return;
   openTutorial();
 }
 if (!route()) { if (store.mockCenter() && !q.get('at')) { /* 이미 와 본 사람도 열자마자 현재 위치를 다시 묻는다 */ } locate(); }
-if (!invited) setTimeout(maybeTutorial, 1200);
+if (invited) inviteWait = false;   // 핀 링크로 연 사람은 핀이 먼저. 보관된 코드는 다음에 연 때 카드로
+if (!invited) { if (inviteWait) runInvite(store.loginResult().kind === 'ok' ? 3900 : 900); else setTimeout(maybeTutorial, 1200); }
 /* ---------- 주기 읽기: 화면이 보일 때만 4초마다 새로 생긴 핀·댓글·신고만 받아 온다(다른 폰의 핀이 5초 안에 뜬다) ---------- */
 const POLL_MS = 4000; let polling = false;
 async function pollOnce() {
@@ -232,5 +251,5 @@ async function pollOnce() {
 // 앞 요청이 끝난 뒤 4초 쉬고 다시 읽는다(느린 망에서 요청이 겹치지 않게). 시트가 열려 있어도 계속 읽는다.
 const pollLoop = async () => { await pollOnce(); setTimeout(pollLoop, POLL_MS); };
 if (store.remote) { setTimeout(pollLoop, POLL_MS); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pollOnce(); }); }
-window.__dss = { store, view, getMap, render, config };
+window.__dss = { store, view, getMap, render, config, runInvite };
 if (q.get('harness')) import('./harness.js');   // 시험 전용: tools/devices.html 이 쓴다

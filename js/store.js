@@ -43,7 +43,6 @@ export const store = {
       }
       const pf = remote.profile;   // 서버에 있는 내 정보를 이어받는다(다른 기기에서 같은 카카오로 들어왔을 때)
       if (pf) { me = { ...me, nick: pf.nick && pf.nick !== '동네주민' ? pf.nick : me.nick, code: pf.code || me.code }; save('me', me); if (!circles.includes(me.code)) { circles.push(me.code); save('circles', circles); } }
-      store.flushInvite();
       const d = await remote.pull();
       pins = d.pins; comments = d.comments; reports = d.reports; takeLikes(d); setCursor();
     } catch (e) { console.warn('서버에 연결하지 못했어요. 이 기기 저장으로 계속해요.', e); store.offline = true; }
@@ -81,14 +80,24 @@ export const store = {
   // 초대 코드로 친구 지도에 들어간다. 화면용 목록은 바로, 서버 친구 맺기는 로그인한 뒤에(로그인 전이면 코드를 보관했다가 로그인 후 처리).
   joinCircle(c) {
     if (!c) return;
+    if (remote && !store.offline) { if (c !== me.code) save('invite', c); return; }   // 서버가 있으면 친구 신청 카드에서 [친구 되기]를 눌러야 맺어진다(아래 acceptInvite)
     if (!circles.includes(c)) { circles.push(c); save('circles', circles); }
-    if (remote && c !== me.code) { save('invite', c); store.flushInvite(); }
   },
-  flushInvite() {
-    const c = load('invite', null); if (!c || !remote || store.offline) return;
-    const a = remote.account(); if (a.anon) return;
-    sync(async () => { await remote.acceptInvite(c); localStorage.removeItem(K + 'invite'); });
+  // 친구 신청(초대 코드): 보관 → 카드에 보일 정보 → 수락/나중에
+  pendingInvite: () => (remote && !store.offline ? load('invite', null) : null),
+  inviteInfo: (c) => remote.inviteInfo(c),
+  dismissInvite() { localStorage.removeItem(K + 'invite'); },
+  async acceptInvite(c) {
+    await remote.acceptInvite(c); localStorage.removeItem(K + 'invite');
+    await store.friends().catch(() => {}); await store.refresh().catch(() => {});
   },
+  // 친구 목록. 친구 지도('친구' 범위)가 쓰는 친구 코드도 함께 맞춘다.
+  async friends() {
+    const l = await remote.friendList();
+    l.forEach((f) => { if (f.code && !circles.includes(f.code)) circles.push(f.code); }); save('circles', circles);
+    return l;
+  },
+  async removeFriend(id, code) { await remote.removeFriend(id); if (code) { circles = circles.filter((x) => x !== code); save('circles', circles); } await store.refresh().catch(() => {}); },
 
   pins: () => (stress.length ? pins.concat(stress) : pins),
   pin: (id) => store.pins().find((p) => p.id === id) || null,

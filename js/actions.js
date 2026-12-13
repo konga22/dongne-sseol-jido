@@ -2,7 +2,7 @@
 import { $, esc } from './ui.js';
 
 const phone = () => $('#phone');
-function layer(html, cls) {
+export function layer(html, cls) {
   $('#ovl')?.remove();
   const o = document.createElement('div'); o.id = 'ovl'; o.className = cls; o.innerHTML = html; phone().appendChild(o);
   requestAnimationFrame(() => o.classList.add('on'));

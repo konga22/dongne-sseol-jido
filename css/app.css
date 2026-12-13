@@ -99,7 +99,7 @@ input, textarea { font: inherit; color: inherit; }
 #plusmenu button { height: 48px; padding: 0 20px; border-radius: 999px; font-size: 16px; font-weight: 700; white-space: nowrap; }
 #locating { position: absolute; z-index: 30; inset: 0; display: grid; place-items: center; background: var(--glass); font-size: 17px; font-weight: 700; }
 #tilewarn { position: absolute; z-index: 25; top: 132px; left: 50%; transform: translateX(-50%); height: 32px; padding: 0 14px; border-radius: 999px; font-size: 13px; display: flex; align-items: center; }
-#toast { position: absolute; z-index: 90; left: 50%; bottom: 110px; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; padding: 10px 16px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 14px; font-weight: 500; transition: .2s var(--ease-out); white-space: nowrap; }
+#toast { position: absolute; z-index: 90; left: 50%; bottom: 110px; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; padding: 10px 16px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 14px; font-weight: 500; transition: .2s var(--ease-out); max-width: calc(100% - 32px); text-align: center; line-height: 1.4; }
 #toast.on { opacity: 1; transform: translate(-50%, 0); }
 #toast-ok { position: absolute; z-index: 95; left: 50%; bottom: 112px; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; display: flex; align-items: center; gap: 8px; padding: 12px 18px 12px 14px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 15px; font-weight: 700; transition: .25s var(--ease-out); white-space: nowrap; max-width: calc(100% - 32px); }
 #toast-ok svg { flex: none; color: var(--accent); }
@@ -471,3 +471,19 @@ textarea.inp { height: 84px; padding: 12px 16px; border-radius: 16px; resize: no
 .t-bubble { position: absolute; left: 12%; top: 24%; padding: 14px 18px; border-radius: 20px 20px 20px 6px; background: var(--bg); box-shadow: var(--shadow); font-size: 16px; font-weight: 500; }
 .t-heart { position: absolute; right: 14%; bottom: 22%; width: 68px; height: 68px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; box-shadow: var(--shadow); }
 @media (prefers-reduced-motion: reduce) { #tut .t-dots i { transition: none; } }
+
+/* ---------- 친구 목록 · 친구 신청 카드 ---------- */
+#friends { z-index: 62; }
+#friends .body { flex: 1; overflow-y: auto; padding: 4px 16px 24px; display: flex; flex-direction: column; gap: 12px; }
+#friends .empty { padding: 48px 8px 8px; text-align: center; font-size: 15px; line-height: 1.6; color: var(--sub); }
+.flist { display: flex; flex-direction: column; }
+.frow { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 0; }
+.frow .fi { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.frow b { font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.frow em { font-style: normal; font-size: 13px; color: var(--sub); }
+.fend { height: 36px; padding: 0 12px; font-size: 14px; font-weight: 700; color: var(--sub); border-radius: 999px; }
+.fend:active { background: var(--soft); }
+.fv { flex: none; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-size: 17px; font-weight: 700; }
+.dlg.inv { justify-items: center; text-align: center; }
+.dlg.inv .fv { width: 64px; height: 64px; font-size: 24px; margin-bottom: 4px; }
+.dlg.inv .dlg-btns { width: 100%; }

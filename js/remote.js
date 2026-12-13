@@ -121,6 +121,7 @@ export const remote = enabled ? {
       if (code !== me.code) remote.profile = { id, code, nick: null };
     }
     remote.admin = false;
+    remote.syncProfile().catch(() => { /* 서버 함수가 아직 없어도 앱은 그대로 */ });
     if (!remote.account().anon) { try { remote.admin = (await rest('rpc/dongne_is_admin', { method: 'POST', body: '{}' })) === true; } catch { /* 못 물으면 일반 사용자로 */ } }
     return id;
   },
@@ -153,6 +154,17 @@ export const remote = enabled ? {
     };
   },
   // 초대 코드 수락: 서버 함수만 친구 표에 양쪽 행을 넣는다(로그인한 사용자만)
+  inviteInfo: async (code) => (await rest('rpc/dongne_invite_info', { method: 'POST', body: JSON.stringify({ p_code: code }) }))[0] || null,
+  friendList: () => rest('rpc/dongne_friend_list', { method: 'POST', body: '{}' }),
+  removeFriend: (id) => rest('rpc/dongne_remove_friend', { method: 'POST', body: JSON.stringify({ p_friend: id }) }),
+  // 카카오에서 받은 이름·사진을 서버에 올린다(친구 목록·신청 카드에 보이는 값). 바뀌었을 때만.
+  async syncProfile() {
+    const u = session?.user, um = u?.user_metadata || {}, a = remote.account(); if (a.anon || !a.kakao) return;
+    const name = a.name || '', av = um.avatar_url || um.picture || '', key = name + '|' + av;
+    if (localStorage.getItem('dss:v1:pf') === u.id + key) return;
+    await rest('rpc/dongne_set_profile', { method: 'POST', body: JSON.stringify({ p_name: name, p_avatar: av }) });
+    localStorage.setItem('dss:v1:pf', u.id + key);
+  },
   acceptInvite: (code) => rest('rpc/dongne_accept_invite', { method: 'POST', body: JSON.stringify({ p_code: code }) }),
   async friendCount() { return (await rest(`dongne_friends?select=friend_id&user_id=eq.${session.user.id}`)).length; },
   async setNick(nick) { await rest(`dongne_users?id=eq.${session.user.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ nick }) }); },
