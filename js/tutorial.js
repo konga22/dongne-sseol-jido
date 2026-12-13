@@ -52,7 +52,8 @@ const ART = {
   chromeMenu: svg(`${frame}<rect x="108" y="18" width="126" height="168" rx="14" fill="#fff" stroke="${G}" stroke-width="2"/>
     ${[0, 1, 3, 4].map((i) => `<rect x="120" y="${36 + i * 30}" width="${70 + (i % 2) * 20}" height="8" rx="4" fill="${GB}"/>`).join('')}<text x="120" y="${36 + 2 * 30 + 8}" font-size="13" font-weight="700" fill="#111317">홈 화면에 추가</text>${ring(112, 86, 118, 34, 10)}`),
 };
-const shot = (n, alt) => `<img class="t-shot" src="img/a2hs-ios-${n}.jpg" width="373" height="820" alt="${alt}" decoding="async" ${n > 1 ? 'loading="lazy"' : ''}>`;
+const SHOT = { 1: [716, 152], 2: [472, 376], 3: [672, 700], 4: [716, 530] };   // img/a2hs-ios-N.jpg 의 실제 크기(중요한 부분만 잘라 2배로)
+const shot = (n, alt) => `<img class="t-shot" src="img/a2hs-ios-${n}.jpg" width="${SHOT[n][0]}" height="${SHOT[n][1]}" alt="${alt}" decoding="async" ${n > 1 ? 'loading="lazy"' : ''}>`;
 function installSlides() {
   const k = installKind(); if (!k) return [];
   const home = { art: ART.home, h: '홈 화면에 얍이 생겨요', p: '앱처럼 바로 열려요. 설치도 가입도 필요 없어요.' };
