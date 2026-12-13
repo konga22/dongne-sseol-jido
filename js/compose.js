@@ -9,7 +9,7 @@ import { prepareImage } from './photo.js';
 import { needsLogin, askLogin } from './gate.js';
 
 const root = $('#compose');
-let st = null, cb = null;
+let st = null, cb = null, picTok = 0;   // picTok: 사진을 연달아 고르면 마지막에 고른 것만 쓴다(먼저 고른 큰 사진이 늦게 끝나 덮어쓰지 않게)
 
 // kind는 2단계(지금 24시간)에서 '지금'이 더해진다. 지금은 '썰'만.
 // draft: 로그인하러 갔다 돌아왔을 때 쓰던 글·위치·사진·종류를 되살리는 값(js/gate.js). 있으면 위치 단계를 건너뛰고 글 단계로 바로 간다.
@@ -50,7 +50,8 @@ export function openEdit(pin, o, draft) {
     if (f) f.onchange = async (e) => {
       const file = e.target.files[0]; if (!file) return;
       lockSave(true);
-      try { st.photo = await prepareImage(file); lockSave(false); showErr(''); drawPhoto(); }
+      const my = ++picTok;
+      try { const ph = await prepareImage(file); if (my !== picTok || !st) return; st.photo = ph; lockSave(false); showErr(''); drawPhoto(); }
       catch { lockSave(false); f.value = ''; showErr(/hei[cf]/i.test(file.type + file.name) ? '이 사진 형식(HEIC)은 이 브라우저에서 못 읽어요. JPEG로 저장하거나 화면 캡처로 올려 주세요.' : '사진을 읽지 못했어요. 다른 사진으로 해 보세요.'); }
     };
     if (rm) rm.onclick = () => { st.photo = null; drawPhoto(); };
@@ -138,7 +139,8 @@ function step3() {
   $('#c-file').onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
     $('#c-ph').textContent = '사진 줄이는 중'; lockSave(true);
-    try { st.photo = await prepareImage(f); lockSave(false); showPh(); }
+    const my = ++picTok;
+    try { const ph = await prepareImage(f); if (my !== picTok || !st) return; st.photo = ph; lockSave(false); showPh(); }
     catch { lockSave(false); st.photo = null; $('#c-ph').textContent = ''; $('#c-file').value = ''; showErr(/hei[cf]/i.test(f.type + f.name) ? '이 사진 형식(HEIC)은 이 브라우저에서 못 읽어요. 사진 앱에서 JPEG로 저장하거나 화면 캡처로 올려 주세요.' : '사진을 읽지 못했어요. 다른 사진으로 해 보세요.'); }
   };
   $('#c-save').onclick = save;
