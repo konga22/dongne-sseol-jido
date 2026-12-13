@@ -2,7 +2,7 @@
 // 공개(publishable) 키와 로그인한 사용자 토큰만 쓴다. service_role·secret 키는 쓰지 않는다.
 // 주의: 서버 값이 아직 없어 실제 서버로는 시험하지 못했다(2026-12-12 기준). 값이 오면 점검표 '서버' 항목을 눌러서 확인한다.
 import { config } from './config.js';
-import { appBase } from './ui.js';
+import { appBase, toast } from './ui.js';
 
 // 주소에 ?local=1 을 붙이면 서버를 끄고 이 기기 저장(가짜 시험 데이터 포함)만 쓴다. 서버가 막힌 발표장 대비·시험용.
 export const enabled = !!(config.supabaseUrl && config.supabasePublishableKey) && !new URLSearchParams(location.search).get('local');
@@ -46,6 +46,20 @@ const goAuth = (intent) => {
   if (/^#\/핀\//.test(decodeURIComponent(location.hash))) sessionStorage.setItem(RET, location.hash); else sessionStorage.removeItem(RET);
 };
 const redirect = () => encodeURIComponent(appBase());
+// 홈 화면 앱(standalone)에서 카카오로 나가면 카카오톡·사파리로 넘어갔다가 홈 화면 앱으로 못 돌아오는 일이 있다.
+// 나가기 전에 한 번만 안내하고, 나간 시각(AW)을 적어 둔다. 다시 앱이 보일 때 저장소에 카카오 세션이 생겨 있으면 로그인된 것으로 이어 간다.
+const AW = 'dss:v1:authwait', AH = 'dss:v1:authhint';
+const standalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const kakaoOf = (s) => !!s && !!s.user && ((s.user.app_metadata?.providers || []).includes('kakao') || (s.user.identities || []).some((i) => i.provider === 'kakao'));
+const waitAge = () => { let w = 0; try { w = +localStorage.getItem(AW) || 0; } catch {} return w ? Date.now() - w : -1; };
+async function beforeAuth() {
+  try { localStorage.setItem(AW, String(Date.now())); } catch {}
+  if (!standalone()) return;
+  let seen = false; try { seen = localStorage.getItem(AH) === '1'; localStorage.setItem(AH, '1'); } catch {}
+  if (seen) return;
+  toast('카카오톡으로 넘어가면, 로그인 후 홈 화면의 얍을 다시 눌러 주세요', 3200);
+  await new Promise((r) => setTimeout(r, 2600));
+}
 async function finishCallback() {
   if (!callback.session) return;
   let kept = null; try { kept = JSON.parse(localStorage.getItem(SK) || 'null'); } catch {}   // 돌아오기 전에 저장돼 있던 세션
@@ -94,12 +108,19 @@ export const remote = enabled ? {
   },
   // 익명 사용자에 카카오를 붙인다(핀·댓글 그대로). 카카오 동의 화면으로 이동한다.
   async linkKakao() {
-    await auth(); goAuth('link');
+    await auth(); goAuth('link'); await beforeAuth();
     const r = await j(await fetch(`${URL_}/auth/v1/user/identities/authorize?provider=kakao&redirect_to=${redirect()}&skip_http_redirect=true`, { headers: H(), signal: to(10000) }));
     location.href = r.url;
   },
   // 이미 카카오가 붙은 사용자로 들어간다(다른 기기). 이 기기의 익명 데이터는 보이지 않게 된다.
-  loginKakao() { goAuth('login'); location.href = `${URL_}/auth/v1/authorize?provider=kakao&redirect_to=${redirect()}`; },
+  async loginKakao() { goAuth('login'); await beforeAuth(); location.href = `${URL_}/auth/v1/authorize?provider=kakao&redirect_to=${redirect()}`; },
+  // 앱이 다시 보일 때: 로그인하러 나갔다 온 뒤(1시간 안) 저장소에 카카오 세션이 생겼는데 이 화면은 아직 모르면 true
+  loginReturned() {
+    const a = waitAge(); if (a < 0) return false;
+    if (a > 3600e3) { try { localStorage.removeItem(AW); } catch {} return false; }
+    let s = null; try { s = JSON.parse(localStorage.getItem(SK) || 'null'); } catch {}
+    return kakaoOf(s) && !kakaoOf(session);
+  },
   async logout() {
     try { await fetch(`${URL_}/auth/v1/logout?scope=local`, { method: 'POST', headers: H(), signal: to(5000) }); } catch { /* 서버가 안 받아도 이 기기에서는 나간다 */ }
     session = null; localStorage.removeItem(SK);
@@ -107,6 +128,8 @@ export const remote = enabled ? {
   async init(me) {
     await finishCallback();
     await auth();
+    // 로그인하러 나갔다가 홈 화면 앱을 다시 눌러 들어온 경우(돌려받은 주소 조각이 없어도): 카카오 세션이 있으면 로그인된 것으로 알리고 쓰던 글·핀으로 이어 간다.
+    { const a = waitAge(); if (a >= 0) { try { localStorage.removeItem(AW); } catch {} if (a < 3600e3 && !callback.kind && kakaoOf(session)) { callback.kind = 'ok'; callback.intent = callback.intent || 'login'; } } }
     const id = session.user.id;
     // 내 사용자 행이 없으면 만든다(닉네임은 처음 꽂을 때 정해지므로 임시값으로 먼저 만들고 setNick 때 고친다)
     const have = await rest(`dongne_users?id=eq.${id}&select=id,code,nick`);

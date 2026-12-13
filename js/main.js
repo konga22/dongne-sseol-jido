@@ -18,6 +18,8 @@ import { openProfile, drawMeButton, whoName } from './profile.js';
 import { confirmBox } from './actions.js';
 import { needsLogin, askLogin, takeDraft, hasDraft, takeBackPin } from './gate.js';
 
+// 홈 화면 앱: 카카오톡·사파리에서 로그인을 마치고 돌아오면(화면이 다시 보이면) 저장소의 로그인 세션을 다시 읽어 바로 반영한다(다시 불러오면 로그인 알림·쓰던 글 이어 가기가 이어진다).
+if (store.remote) { const back = () => { if (document.visibilityState === 'visible' && store.loginReturned()) location.reload(); }; document.addEventListener('visibilitychange', back); addEventListener('pageshow', back); }
 // 서버가 켜져 있으면 연결(익명 로그인·불러오기)을 기다린다. 못 붙으면 이 기기 저장으로 계속한다.
 if (store.remote) { $('#locating').textContent = '서버에 연결하는 중'; $('#locating').hidden = false; await store.ready; if (store.offline) toast('서버에 연결하지 못해 이 기기에만 저장돼요'); $('#locating').textContent = '내 동네 찾는 중'; $('#locating').hidden = true; }
 // 카카오 로그인에서 돌아온 결과를 사용자 말로 알린다(주소 정리는 remote.js 가 이미 했다)

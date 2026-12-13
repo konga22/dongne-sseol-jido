@@ -70,6 +70,7 @@ export const store = {
   linkKakao: () => remote.linkKakao(),
   loginKakao: () => remote.loginKakao(),
   loginResult: () => (remote ? remote.callback : { kind: null }),
+  loginReturned: () => !!remote && !store.offline && remote.loginReturned(),
   async logout() {
     await remote.logout();
     ['me', 'circles', 'likes', 'seen'].forEach((k) => localStorage.removeItem(K + k));   // 새 익명 사용자로 시작한다
