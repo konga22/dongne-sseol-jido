@@ -8,6 +8,8 @@ import { actionSheet, confirmDelete } from './actions.js';
 import { needsLogin, askLogin } from './gate.js';
 import { openEdit } from './compose.js';
 import { areaName } from './geo.js';
+import { config } from './config.js';
+import { sendKakao } from './kakaoshare.js';
 
 const el = $('#sheet');
 el.innerHTML = '<div class="grab"></div><div id="sheet-in" style="display:flex;flex-direction:column;flex:1 1 auto;min-height:0"></div>';
@@ -123,9 +125,15 @@ async function shareLink(p) {
   if (touch && navigator.share) { try { await navigator.share({ text: intro, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   toast((await copyText(text)) ? '글과 링크를 복사했어요' : '복사하지 못했어요');
 }
+// 카카오톡으로 보내기: 제목·설명·그림·버튼 링크를 카톡 feed 카드로. 카카오 SDK 가 안 되면(차단·오프라인·도메인 미등록) 시스템 공유로 대신한다.
+async function shareKakao(p) {
+  const area = await Promise.race([prefetchArea(p), new Promise((r) => setTimeout(() => r(''), 1200))]);
+  const ok = await sendKakao({ title: shareText(p, area), description: `${p.kind === '지금' ? LIVE_NAME : normCat(p.emotion)} · 얍에서 보기`, url: shareUrl(p.id), imageUrl: `${config.APP_URL}/og.png?v=3` });
+  if (!ok) shareLink(p);
+}
 function shareMenu(p) {
   prefetchArea(p);
-  actionSheet([{ label: '링크 공유', onClick: () => shareLink(p) }, { label: '스토리 이미지', onClick: () => openCard(p.kind === '지금' ? 'live' : 'story', p) }], '공유');
+  actionSheet([{ label: '카카오톡으로 보내기', onClick: () => shareKakao(p) }, { label: '링크 공유', onClick: () => shareLink(p) }, { label: '스토리 이미지', onClick: () => openCard(p.kind === '지금' ? 'live' : 'story', p) }], '공유');
 }
 function menu() {
   const p = cur, live = p.kind === '지금', mine = store.isMine(p);

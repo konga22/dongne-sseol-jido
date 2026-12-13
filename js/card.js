@@ -1,5 +1,5 @@
 import { store } from './store.js';
-import { $, toast, copyText, shareUrl, shareBase, passed, appBase, appLabel, LIVE_NAME } from './ui.js';
+import { $, toast, copyText, shareUrl, qrPinUrl, shareBase, passed, appBase, appLabel, LIVE_NAME } from './ui.js';
 import { BODY, GLYPHS } from './pins.js';
 import { normCat } from './cats.js';
 import { KOREA_VIEW } from './geo.js';
@@ -36,7 +36,7 @@ $('#cv-share').onclick = async () => {
 export async function openCard(kind, data) {
   $('#cv-pic').innerHTML = '<span style="color:#F3F4F6">카드 만드는 중</span>'; blob = null; el.classList.add('open'); if (!tcPrev) { tcPrev = tc().content; tc().content = '#111317'; }
   link = kind === 'story' || kind === 'live' ? shareUrl(data.id) : shareBase();
-  qrLink = kind === 'story' || kind === 'live' ? appBase() + '#/핀/' + data.id : appBase();
+  qrLink = kind === 'story' || kind === 'live' ? qrPinUrl(data.id) : appBase();
   try {
     const c = kind === 'story' ? await storyCard(data) : kind === 'live' ? await liveCard(data) : await trailCard(data);
     blob = await new Promise((r) => c.toBlob(r, 'image/png'));

@@ -60,5 +60,7 @@ const prod = () => config.appHosts.includes(location.hostname);
 export const appBase = () => (prod() ? config.APP_URL + '/' : location.origin + location.pathname);
 export const appLabel = () => (prod() ? config.APP_LABEL : (location.host + location.pathname).replace(/\/$/, '').slice(0, 30));
 export const shareBase = () => (prod() ? config.SHARE_URL + '/' : appBase());   // 보이는·복사되는 링크(한글 주소)
-export const shareUrl = (id) => `${shareBase()}#/핀/${id}`;
+// 핀 링크: 공개 주소에서는 핀별 미리보기가 붙는 /p/<id>(서버 함수가 앱 #/핀/<id> 로 보낸다). 시험 주소는 해시 링크(함수가 없다). 옛 #/핀/ 링크도 계속 열린다.
+export const shareUrl = (id) => (prod() ? `${shareBase()}p/${id}` : `${appBase()}#/핀/${id}`);
+export const qrPinUrl = (id) => (prod() ? `${appBase()}p/${id}` : `${appBase()}#/핀/${id}`);
 export const desk = () => matchMedia('(min-width: 1024px)').matches;
