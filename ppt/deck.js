@@ -33,7 +33,7 @@ const SLIDES = [
     <div class="flow"><span>링크 열기</span><i></i><span>사용법 네 장</span><i></i><span>카카오 로그인</span><i></i><span>자리·종류·한 줄</span><i></i><span>꽂고 공유</span></div>
     <p class="lead">설치 없이 빈 상태에서 시작한다. 오른쪽은 지금 돌아가는 실제 앱이고, QR을 찍으면 같은 화면이 휴대폰에서 열린다.</p>
     <div class="qr"><span id="qr"></span><div><p class="url">yapmap.kro.kr</p><p>설치 없이 바로</p></div></div></div>
-    <div class="live" id="live"><iframe title="얍 실제 앱" data-src="/"></iframe></div>` },
+    <div class="live" id="live"><iframe title="얍 실제 앱" data-src="/?at=37.55630,126.92360"></iframe></div>` },
 
   { tag: '조건 변경', cls: 'pair', html: `
     <h2>같은 핀, 공개 범위 하나만 바꾸면</h2>
@@ -111,11 +111,17 @@ let at = 0;
 function fitLive() {
   const box = document.getElementById('live'); if (!box) return;
   const f = box.querySelector('iframe');
-  if (!f.src) f.src = f.dataset.src;
+  if (!f.src) startDemo(f);
   const s = box.clientWidth / 390;
   f.style.transform = `scale(${s})`;
 }
 const ro = new ResizeObserver(fitLive);
+// 시연 앱은 같은 주소라 이 브라우저의 저장소를 같이 쓴다. 이미 사용법을 봤어도 처음 연 사람처럼 보이게 사용법 기록을 지우고 연다.
+// 위치는 iframe에 권한이 없어 '동네 찾기'로 빠지므로 ?at= 로 홍대 근처를 넘긴다(앱이 이미 받는 옵션).
+function startDemo(f) {
+  try { ['dss:v1:tutorial', 'dss:v1:tutorial-snap', 'dss:v1:snaphint'].forEach((k) => localStorage.removeItem(k)); } catch {}
+  f.src = f.dataset.src + '&t=' + Date.now();
+}
 
 function show(i) {
   at = Math.max(0, Math.min(total - 1, i));
@@ -136,6 +142,7 @@ addEventListener('keydown', (e) => {
   if (e.target.closest && e.target.closest('input, textarea')) return;
   if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(at + 1); }
   else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(at - 1); }
+  else if ((e.key === 'r' || e.key === 'R') && document.getElementById('live')) startDemo(document.querySelector('#live iframe'));   // 리허설: 시연 앱을 처음부터
   else if (e.key === 'Home') show(0);
   else if (e.key === 'End') show(total - 1);
   else if (e.key === 'f' || e.key === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); }
