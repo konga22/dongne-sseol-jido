@@ -124,9 +124,10 @@ function startDemo(f) {
   try { ['dss:v1:tutorial', 'dss:v1:tutorial-snap', 'dss:v1:snaphint'].forEach((k) => localStorage.removeItem(k)); } catch {}
   const open = (q) => { f.src = f.dataset.src + '?' + (q ? q + '&' : '') + 't=' + Date.now(); };
   if (!navigator.geolocation) return open('at=' + FALLBACK);
-  let done = false; const t = setTimeout(() => { if (!done) { done = true; open('at=' + FALLBACK); } }, 4000);
+  // 맥은 첫 위치를 잡는 데 몇 초 넘게 걸리기도 하고, 권한 창이 뜨면 사람이 누를 때까지 기다려야 한다. 그래서 넉넉히 15초.
+  let done = false; const t = setTimeout(() => { if (!done) { done = true; open('at=' + FALLBACK); } }, 15000);
   navigator.geolocation.getCurrentPosition(() => { if (done) return; done = true; clearTimeout(t); open(''); },
-    () => { if (done) return; done = true; clearTimeout(t); open('at=' + FALLBACK); }, { timeout: 4000, maximumAge: 60000 });
+    () => { if (done) return; done = true; clearTimeout(t); open('at=' + FALLBACK); }, { timeout: 15000, maximumAge: 300000 });
 }
 
 function show(i) {
