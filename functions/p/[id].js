@@ -37,7 +37,8 @@ export async function onRequestGet({ params, request, env }) {
   if (row) {
     const first = String(row.story || '').trim();
     title = first ? `[${row.place}] "${first}"` : `[${row.place}] ${row.kind === '지금' ? '스냅' : '추억 썰'}이 올라왔어요`;
-    desc = `${row.emotion ? row.emotion + ' · ' : ''}${row.kind === '지금' ? '스냅' : '썰'} · 얍에서 보기`;
+    const kindName = row.kind === '지금' ? '스냅' : '썰';
+    desc = `${row.emotion && row.emotion !== kindName ? row.emotion + ' · ' : ''}${kindName} · 얍에서 보기`;
     go = `/#/${encodeURIComponent('핀')}/${id}`;
   }
   const page = row ? `${origin}/p/${id}` : origin + '/';
