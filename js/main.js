@@ -126,7 +126,7 @@ $('#handle').onclick = () => {
 };
 function hideChrome(on) { $('#handle').hidden = on; $('#btn-plus').hidden = on; $('#btn-locate').hidden = on; }
 
-$('#btn-plus').onclick = () => startCompose(view.mode === '지금' ? '지금' : '썰');
+$('#btn-plus').onclick = () => needsLogin() ? askLogin({ why: view.mode === '지금' ? `${LIVE_NAME}을 올리려면` : '썰을 꽂으려면' }) : startCompose(view.mode === '지금' ? '지금' : '썰');   // 비로그인은 쓰기 화면을 열기 전에 로그인부터(사용자 결정 2026-12-13)
 // 초대 링크로 들어온 사람은 `+`를 눌렀을 때 처음으로 위치를 묻는다(거부해도 지금 보던 자리에서 꽂는다).
 let invited = false, asked = false;
 // PC(카메라 없음): 지금은 폰에서 바로 찍어 올린다. 이 주소의 QR을 보여 준다.
