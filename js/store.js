@@ -13,7 +13,7 @@ let serverLikes = new Set();         // 마지막으로 서버에서 받은 내 
 const takeLikes = (d) => { if (!d.myLikes) return; likes = d.myLikes.slice(); serverLikes = new Set(likes); save('likes', likes); };
 let reports = load('reports', []);   // [{pinId, by}]
 let me = load('me', null) || { id: rid('u'), nick: null, code: rid('c').toUpperCase() };
-let circles = load('circles', [me.code]);
+let circles = load('circles', [me.code]), friendIds = new Set();
 let seen = load('seen', {});   // 내 핀마다 이미 본 댓글 수
 let stress = [];
 save('me', me);
@@ -45,6 +45,7 @@ export const store = {
       if (pf) { me = { ...me, nick: pf.nick && pf.nick !== '동네주민' ? pf.nick : me.nick, code: pf.code || me.code }; save('me', me); if (!circles.includes(me.code)) { circles.push(me.code); save('circles', circles); } }
       const d = await remote.pull();
       pins = d.pins; comments = d.comments; reports = d.reports; takeLikes(d); setCursor();
+      if (!remote.account().anon) { try { await store.friends(); } catch { /* 친구 목록을 못 받아도 핀은 보인다 */ } }   // 친구 칩이 목록을 안 열어도 되도록 시작 때 한 번
     } catch (e) { console.warn('서버에 연결하지 못했어요. 이 기기 저장으로 계속해요.', e); store.offline = true; }
   })() : Promise.resolve(),
   offline: false,
@@ -77,6 +78,7 @@ export const store = {
   suggestNick: () => NICK_A[Math.floor(Math.random() * 8)] + NICK_B[Math.floor(Math.random() * 8)],
   setNick(n) { me.nick = n; save('me', me); sync(() => remote.setNick(n)); },
   circles: () => circles,
+  isFriendAuthor: (id) => friendIds.has(id),
   // 초대 코드로 친구 지도에 들어간다. 화면용 목록은 바로, 서버 친구 맺기는 로그인한 뒤에(로그인 전이면 코드를 보관했다가 로그인 후 처리).
   joinCircle(c) {
     if (!c) return;
@@ -94,7 +96,8 @@ export const store = {
   // 친구 목록. 친구 지도('친구' 범위)가 쓰는 친구 코드도 함께 맞춘다.
   async friends() {
     const l = await remote.friendList();
-    l.forEach((f) => { if (f.code && !circles.includes(f.code)) circles.push(f.code); }); save('circles', circles);
+    friendIds = new Set(l.map((f) => f.friend_id));
+    circles = [me.code].concat(l.map((f) => f.code).filter(Boolean)); save('circles', circles);   // 서버 친구 목록이 기준(끊은 친구는 빠진다)
     return l;
   },
   async removeFriend(id, code) { await remote.removeFriend(id); if (code) { circles = circles.filter((x) => x !== code); save('circles', circles); } await store.refresh().catch(() => {}); },

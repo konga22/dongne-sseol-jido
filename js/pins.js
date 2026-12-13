@@ -15,15 +15,19 @@ export const GLYPHS = {
   잡담: [{ t: 'stroke', d: 'M10.5 14.5Q13 11.2 15.5 14.5T20.5 14.5T25.5 14.5' }, { t: 'stroke', d: 'M10.5 20Q13 16.7 15.5 20T20.5 20T25.5 20' }],
 };
 // color: 어드민이 지정한 핀 색(#RRGGBB). 없으면 기본 포인트 색.
-export function pinSvg(emotion, color) {
-  const body = color || 'var(--accent)', on = (color && textOn(color)) || 'var(--on-accent)';
+// 친구 핀: 친구가 쓴 핀(친구만·모두 공개 모두). 익명+모두 공개는 글쓴이를 알 수 없어 제외. 어드민이 지정한 핀 색(color)이 있으면 그 색을 두고 먹색 점만 붙여 충돌을 피한다.
+export const isFriendPin = (p) => p.authorId !== store.me().id && (store.isFriendAuthor(p.authorId) || store.circles().includes(p.circle)) && (p.visibility === '친구만' || p.anon === false);
+export function pinSvg(emotion, color, friend) {
+  const fr = friend && !color;   // 친구 핀 몸통은 먹색(포인트색과 다르고, 색을 새로 늘리지 않음). 글자·선은 바탕색
+  const body = fr ? 'var(--ink)' : color || 'var(--accent)', on = fr ? 'var(--bg)' : (color && textOn(color)) || 'var(--on-accent)';
   const g = (GLYPHS[normCat(emotion)] || []).map((e) => e.t === 'fill' ? `<path d="${e.d}" fill="${on}"/>`
     : `<path d="${e.d}" fill="none" stroke="${e.t === 'cut' ? body : on}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
-  return `<svg width="36" height="44" viewBox="0 0 36 44" aria-hidden="true"><path d="${BODY}" fill="${body}"/>${g}</svg>`;
+  const rim = fr ? ' stroke="var(--bg)" stroke-width="1.6" paint-order="stroke"' : '', dot = friend && color ? '<circle cx="29" cy="8" r="5" fill="var(--ink)" stroke="#fff" stroke-width="1.6"/>' : '';
+  return `<svg width="36" height="44" viewBox="0 0 36 44" aria-hidden="true"><path d="${BODY}" fill="${body}"${rim}/>${g}${dot}</svg>`;
 }
 export const pinHtml = (p, o = {}) => p.kind === '지금'
-  ? `<div class="pin live${o.sel ? ' sel' : ''}"><div class="pin-in${o.drop ? ' drop' : o.soft ? ' drop soft' : ''}"><img class="lv-th" src="${esc(p.photo || '')}" alt=""><span class="lv-left${urgent(p) ? ' hot' : ''}">${urgent(p) ? leftText(p) : passed(p)}</span>${o.count ? `<span class="count">${o.count}</span>` : ''}</div></div>`
-  : `<div class="pin${o.sel ? ' sel' : ''}"><div class="pin-in${o.drop ? ' drop' : o.soft ? ' drop soft' : ''}">${pinSvg(p.emotion, p.color)}${o.count ? `<span class="count">${o.count}</span>` : ''}</div></div>`;
+  ? `<div class="pin live${o.sel ? ' sel' : ''}${isFriendPin(p) ? ' fr' : ''}"><div class="pin-in${o.drop ? ' drop' : o.soft ? ' drop soft' : ''}"><img class="lv-th" src="${esc(p.photo || '')}" alt=""><span class="lv-left${urgent(p) ? ' hot' : ''}">${urgent(p) ? leftText(p) : passed(p)}</span>${o.count ? `<span class="count">${o.count}</span>` : ''}</div></div>`
+  : `<div class="pin${o.sel ? ' sel' : ''}"><div class="pin-in${o.drop ? ' drop' : o.soft ? ' drop soft' : ''}">${pinSvg(p.emotion, p.color, isFriendPin(p))}${o.count ? `<span class="count">${o.count}</span>` : ''}</div></div>`;
 
 // 지도에 보일 핀은 여기서만 거른다. 2단계에서 mode·만료 조건이 이미 이 자리에 있다.
 export function visiblePins({ mode = '썰', scope = '전체', emotions = [] } = {}) {
@@ -32,8 +36,15 @@ export function visiblePins({ mode = '썰', scope = '전체', emotions = [] } = 
     if ((p.kind || '썰') !== mode) return false;
     if (p.expiresAt && p.expiresAt <= now) return false;
     if (store.isHidden(p)) return false;
-    if (scope === '친구') { if (p.visibility !== '친구만' || !circles.includes(p.circle)) return false; }
-    else if (p.visibility === '친구만' && p.authorId !== store.me().id) return false;
+    const mine = p.authorId === store.me().id;
+    if (scope === '친구') {
+      // 친구가 쓴 핀(공개 포함) + 친구만 핀. 친구 판정은 서버 친구 목록(작성자 id, 익명이면 글쓴이 코드 circle). 익명+모두 공개 핀은 빼서 익명을 지킨다. 내 핀은 친구만 핀만.
+      if (mine) { if (p.visibility !== '친구만') return false; }
+      else if (!(store.isFriendAuthor(p.authorId) || circles.includes(p.circle))) return false;
+      else if (p.visibility !== '친구만' && p.anon !== false) return false;
+    }
+    // 전체: 서버 뷰(dongne_visible_pins)가 이미 볼 수 있는 핀만 내려준다. 서버가 없을 때(이 기기 저장)만 남의 친구만 핀을 숨긴다.
+    else if (p.visibility === '친구만' && !mine && !store.remote) return false;
     if (emotions.length && !emotions.includes(normCat(p.emotion))) return false;
     return true;
   });

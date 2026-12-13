@@ -67,7 +67,15 @@ function drawChips() {
 scopeEl.onclick = (e) => {
   const b = e.target.closest('button'); if (!b) return;
   view.scope = b.dataset.s; drawScope(); closeAll(); render(); updateHandle();
+  if (view.scope === '친구') fitAll(true);   // 친구 핀이 화면 밖에 있으면 다 보이게 지도를 맞춘다
 };
+// 보이는 핀(현재 모드·범위·칩 기준)이 다 한 화면에 들어오게 맞춘다. onlyIfOut=true 면 이미 다 보이면 그대로 둔다. 맞췄으면 true.
+function fitAll(onlyIfOut) {
+  const all = current(); if (!all.length) return false;
+  const b = getMap().getBounds();
+  if (onlyIfOut && all.every((p) => b.contains([p.lat, p.lng]))) return false;
+  getMap().fitLatLngs(all.map((p) => [p.lat, p.lng]), { maxZoom: 16 }); return true;
+}
 const openFp = () => { closeAll(); openFootprint({ onClose: () => drawScope(), onOpenPin: (p) => { drawScope(); showPin(p); } }); };
 $('#btn-fp').onclick = openFp;
 $('#btn-me').onclick = () => { closeAll(); openProfile({ onClose: () => drawScope(), onOpenPin: (p) => { drawScope(); showPin(p); }, onOpenFootprint: openFp, onOpenFriends: () => openFriends({ onMap: () => { view.scope = '친구'; drawScope(); closeAll(); render(); updateHandle(); } }) }); };
