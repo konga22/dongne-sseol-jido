@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>얍 · 폰 화면으로 보기</title>
+<meta name="robots" content="noindex">
+<style>
+  /* PC에서 얍을 휴대폰 화면 그대로 보는 틀. 틀 안은 폭 390이라 앱이 모바일 배치로 뜬다. */
+  html, body { margin: 0; height: 100%; background: #E5E7EB; font-family: -apple-system, "Pretendard", "Apple SD Gothic Neo", sans-serif; }
+  body { display: grid; place-items: center; }
+  .wrap { display: grid; gap: 10px; justify-items: center; }
+  iframe { width: 390px; height: 844px; max-height: calc(100vh - 56px); border: 0; border-radius: 36px; background: #fff; box-shadow: 0 0 0 10px #111318, 0 24px 60px rgba(0,0,0,.25); }
+  p { margin: 0; font-size: 13px; color: #6B7280; }
+  a { color: #FF2E5B; }
+  @media (max-width: 600px) { body { display: block; } .wrap { display: block; } iframe { width: 100vw; height: 100vh; max-height: none; border-radius: 0; box-shadow: none; } p { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <iframe id="f" title="얍" allow="geolocation; camera; clipboard-write"></iframe>
+  <p>폰 화면으로 보는 중 · <a id="full" href="./">PC 화면으로</a></p>
+</div>
+<script>
+  // phone.html?u=#/핀/... 처럼 뒤에 붙은 주소를 그대로 틀 안에서 연다
+  const q = location.search.replace(/^\?/, '');
+  document.getElementById('f').src = './' + (q ? '?' + q : '') + location.hash;
+</script>
+</body>
+</html>
