@@ -39,8 +39,8 @@ export function confirmDelete({ title, body, onConfirm }) {
 }
 
 // 글과 두 버튼이 있는 확인창(삭제가 아닌 일반 확인). ok 를 누르면 닫고 onOk 를 부른다.
-export function confirmBox({ title, body, ok, no = '취소', onOk, onNo }) {
-  const o = layer(`<div class="ovl-dim"></div><div class="dlg" role="alertdialog" aria-label="${esc(title)}"><h3>${esc(title)}</h3><p>${esc(body)}</p>
+export function confirmBox({ title, body, ok, no = '취소', onOk, onNo, img }) {
+  const o = layer(`<div class="ovl-dim"></div><div class="dlg${img ? ' dlg--img' : ''}" role="alertdialog" aria-label="${esc(title)}">${img ? `<img class="dlg-img" src="${esc(img)}" alt="">` : ''}<h3>${esc(title)}</h3><p>${esc(body)}</p>
     <div class="dlg-btns"><button class="dlg-no" data-cancel>${esc(no)}</button><button class="dlg-ok" data-ok>${esc(ok)}</button></div></div>`, 'ovl-dlg');
   o.onclick = (e) => {
     if (e.target.closest('[data-cancel]') || e.target.classList.contains('ovl-dim')) { closeOverlay(); onNo && onNo(); return; }

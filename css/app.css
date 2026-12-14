@@ -538,3 +538,38 @@ textarea.inp { height: 84px; padding: 12px 16px; border-radius: 16px; resize: no
 /* 어드민 모드 스위치(어드민에게만, 내 정보 맨 아래에 작게) */
 .advsw { display: block; margin: 18px auto 4px; padding: 6px 10px; background: none; border: 0; color: var(--sub); font: inherit; font-size: 12px; cursor: pointer; }
 .advsw b { font-weight: 700; color: var(--ink); }
+
+/* ===== 새 디자인(redesign, 12/15 Gemini 회의 028): 칩 접기 + 아래 한 줄 도크 (폰 폭만) ===== */
+#filterbtn { display: none; }
+@media (max-width: 1023px) {
+  #filterbtn { position: absolute; left: 12px; top: 48px; height: 32px; padding: 0 12px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; color: var(--ink); }
+  #filterbtn i { font-style: normal; color: var(--sub); font-weight: 500; }
+  #filterbtn span:last-of-type { font-weight: 500; color: var(--sub); }
+  #filterbtn span.hot { color: var(--accent-ink, var(--ink)); font-weight: 700; }
+  #filterbtn em { font-style: normal; font-size: 10px; color: var(--sub); margin-left: 1px; }
+  #filterbtn.set { background: var(--ink); color: var(--bg); }
+  #filterbtn.set i, #filterbtn.set span:last-of-type, #filterbtn.set em { color: var(--bg); opacity: .85; }
+  #chips { top: 88px; opacity: 0; visibility: hidden; transform: translateY(-6px); transition: opacity .16s var(--ease-out), transform .16s var(--ease-out), visibility 0s .16s; }
+  #chips.open { opacity: 1; visibility: visible; transform: none; transition: opacity .16s var(--ease-out), transform .16s var(--ease-out); }
+  #friendbar { top: calc(96px + var(--st, 0px)); }
+  #chips.open ~ #friendbar { display: none; }
+  /* 아래 한 줄 도크: 왼쪽 '주변 N'(104×54) + 오른쪽 '+ 썰 꽂기'(나머지) */
+  #handle { left: 16px; transform: none; bottom: var(--bm); width: 104px; height: 54px; padding: 0 12px; border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  #handle b { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  #handle span { font-size: 12px; font-weight: 500; color: var(--sub); line-height: 1.1; }
+  #handle[disabled] b { color: var(--sub); }
+  #btn-plus { left: 130px; right: 16px; width: auto; transform: none; height: 54px; bottom: var(--bm); }
+  #btn-plus:active { transform: scale(.97); }
+  [data-mode="지금"] #btn-plus { width: auto; }
+  #plusmenu { left: auto; right: 16px; transform: none; bottom: calc(var(--bm) + 54px + 10px); }
+  #btn-locate { left: auto; right: 16px; bottom: calc(var(--bm) + 54px + 12px); }
+}
+/* 새 디자인: 내 발자국 3D 한반도 */
+#fp .mapbox { position: relative; }
+#fp .mapbox .k3d { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
+.k3d-tip { position: absolute; transform: translate(-50%, calc(-100% - 12px)); padding: 6px 10px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 12px; font-weight: 700; white-space: nowrap; pointer-events: none; }
+.k3d-tip.on { background: var(--accent); color: var(--on-accent); }
+.k3d-hint { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); font-size: 12px; color: var(--sub); pointer-events: none; }
+#fp .mapbox { height: 350px; max-height: 46%; padding: 0; }
+.dlg--img { padding-top: 0; overflow: hidden; }
+.dlg-img { display: block; width: calc(100% + 32px); margin: 0 -16px 4px; aspect-ratio: 2 / 1; object-fit: cover; }

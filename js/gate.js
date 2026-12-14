@@ -47,7 +47,7 @@ export function askLogin({ why, draft, onNo, back }) {
   confirmBox({
     title: '카카오로 로그인해 주세요',
     body: draft ? `${why} 로그인이 필요해요. 쓰던 글·위치·사진은 보관해 두고, 돌아오면 이어서 올릴 수 있어요. 익명으로 올리면 이름·프로필은 다른 사람에게 보이지 않아요.` : `${why} 로그인이 필요해요. 지금까지 올린 핀은 그대로 이어져요.`,
-    ok: '카카오로 계속하기', no: '나중에', onNo,
+    ok: '카카오로 계속하기', no: '나중에', onNo, img: 'img/scene/login.jpg',   // 새 디자인: 해 질 녘 골목 사진(Gemini 이미지, 사람·글자 없음)
     onOk: async () => {
       if (back) { try { localStorage.setItem(BK, JSON.stringify({ id: back, ts: Date.now() })); } catch {} }   // 로그인 뒤 이 핀으로 돌아온다
       if (draft) {
