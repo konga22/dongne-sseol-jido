@@ -64,3 +64,6 @@ export const shareBase = () => (prod() ? config.SHARE_URL + '/' : appBase());   
 export const shareUrl = (id) => (prod() ? `${shareBase()}p/${id}` : `${appBase()}#/핀/${id}`);
 export const qrPinUrl = (id) => (prod() ? `${appBase()}p/${id}` : `${appBase()}#/핀/${id}`);
 export const desk = () => matchMedia('(min-width: 1024px)').matches;
+
+// 주소 # 뒤를 글자로. 깨진 %가 섞인 링크(예: #/핀/%%%)에서도 멈추지 않게 그대로 돌려준다.
+export const hashText = () => { try { return decodeURIComponent(location.hash); } catch { return location.hash; } };
