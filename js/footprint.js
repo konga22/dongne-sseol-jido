@@ -3,11 +3,13 @@ import { store } from './store.js';
 import { $, esc, toast, LIVE_NAME } from './ui.js';
 import { loadKorea, featureAt, KOREA_VIEW } from './geo.js';
 import { openCard } from './card.js';
+import { mountKorea3D } from './fp3d.js';
+let k3d = null, fpSeq = 0;   // 새 디자인: 3D 한반도(닫을 때 정리)
 
 const el = $('#fp');
 el.innerHTML = '<div class="bar"><h2>내 발자국</h2><button id="fp-x">닫기</button></div><div class="mapbox" id="fp-map"></div><div class="sum" id="fp-sum"></div>';
 let onClose = null, onOpen = null;
-$('#fp-x').onclick = () => { el.classList.remove('open'); onClose && onClose(); };
+$('#fp-x').onclick = () => { el.classList.remove('open'); k3d?.dispose(); k3d = null; onClose && onClose(); };
 
 export async function openFootprint(o = {}) {
   onClose = o.onClose; onOpen = o.onOpenPin; el.classList.add('open');
@@ -19,9 +21,15 @@ export async function openFootprint(o = {}) {
     // 만료된 핀도 포함해서 읽는다(visiblePins를 거치지 않는다).
     const mine = store.pins().filter((p) => p.authorId === me && new Date(p.createdAt).getFullYear() === year);
     const hit = new Map();
-    mine.forEach((p) => { const f = featureAt(features, p.lat, p.lng); if (f) hit.set(f.code, f); });
+    const counts = new Map();
+    mine.forEach((p) => { const f = featureAt(features, p.lat, p.lng); if (f) { hit.set(f.code, f); counts.set(f.code, (counts.get(f.code) || 0) + 1); } });
     const codes = new Set(hit.keys());
-    map.innerHTML = `<svg viewBox="0 0 ${KOREA_VIEW.w.toFixed(0)} ${KOREA_VIEW.h.toFixed(0)}" role="img" aria-label="내가 핀을 꽂은 시군구가 색칠된 대한민국 지도">${features.map((f) => `<path d="${f.d}"${codes.has(f.code) ? ' class="on"' : ''}/>`).join('')}</svg>`;
+    k3d?.dispose(); k3d = null;
+    const my = ++fpSeq, made = await mountKorea3D(map, { features, counts }).catch(() => null);
+    if (my !== fpSeq || !el.classList.contains('open')) { made?.dispose(); if (my !== fpSeq) return; } else k3d = made;
+    if (!k3d) {
+      map.innerHTML = `<svg viewBox="0 0 ${KOREA_VIEW.w.toFixed(0)} ${KOREA_VIEW.h.toFixed(0)}" role="img" aria-label="내가 핀을 꽂은 시군구가 색칠된 대한민국 지도">${features.map((f) => `<path d="${f.d}"${codes.has(f.code) ? ' class="on"' : ''}/>`).join('')}</svg>`;
+    }
     const names = [...hit.values()].map((f) => f.name).join(' · ');
     const rows = store.myPins().filter((p) => p.kind !== '지금');
     const gone = store.myPins().filter((p) => p.kind === '지금' && p.expiresAt <= Date.now() && p.photo);
