@@ -116,7 +116,9 @@ function gotoPin(p) {
 }
 function updateHandle() {
   const n = inView().length, h = $('#handle');
-  h.textContent = view.mode === '지금' ? (n ? `주변 ${LIVE_NAME} ${n}곳 보기` : view.scope === '친구' ? `아직 친구 ${LIVE_NAME}이 없어요` : `이 동네 첫 ${LIVE_NAME}을 찍어 보세요`) : n ? `주변 썰 ${n}개 보기` : view.scope === '친구' ? '아직 친구 썰이 없어요' : '이 동네 첫 썰을 꽂아 보세요';
+  const say = view.mode === '지금' ? (n ? `주변 ${LIVE_NAME} ${n}곳 보기` : view.scope === '친구' ? `아직 친구 ${LIVE_NAME}이 없어요` : `이 동네 첫 ${LIVE_NAME}을 찍어 보세요`) : n ? `주변 썰 ${n}개 보기` : view.scope === '친구' ? '아직 친구 썰이 없어요' : '이 동네 첫 썰을 꽂아 보세요';
+  // 새 디자인: 아래 한 줄 도크의 왼쪽 칸(숫자 + 짧은 말). 긴 문장은 읽어 주기 이름으로.
+  h.innerHTML = `<b>${n}</b><span>주변 ${view.mode === '지금' ? LIVE_NAME : '썰'}</span>`; h.setAttribute('aria-label', say); h.title = say;
   h.disabled = !n;
   if (desk()) fillList(inView(), { onOpenPin: (p) => { closeStrip(true); showPin(p); } });
 }
@@ -278,4 +280,5 @@ async function pollOnce() {
 const pollLoop = async () => { await pollOnce(); setTimeout(pollLoop, POLL_MS); };
 if (store.remote) { setTimeout(pollLoop, POLL_MS); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pollOnce(); }); }
 window.__dss = { store, view, getMap, render, config, runInvite };
+import('./filterfold.js');   // 새 디자인: 칩 줄을 '전체 · 필터 ▾' 하나로 접기
 if (q.get('harness')) import('./harness.js');   // 시험 전용: tools/devices.html 이 쓴다
