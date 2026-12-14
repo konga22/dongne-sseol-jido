@@ -64,6 +64,7 @@ b, strong { font-weight: 700; color: var(--ink); }
 .stats .l { margin-top: 8px; font-size: clamp(14px, 1.15vw, 21px); color: var(--sub); line-height: 1.45; }
 .stats > div:first-child .n { color: var(--accent); }
 .note { margin-top: clamp(20px, 2.4vw, 40px); font-size: clamp(12px, .95vw, 16px); color: var(--sub); max-width: 52em; line-height: 1.6; }
+.note.tiny { margin-top: clamp(14px, 1.6vw, 28px); font-size: clamp(10px, .7vw, 12px); opacity: .75; line-height: 1.5; }
 
 /* 시연: 실제 앱을 폰 크기로 띄운다 */
 .demo { grid-template-columns: 1fr auto; gap: clamp(24px, 5vw, 96px); align-items: center; }
