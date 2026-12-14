@@ -89,7 +89,7 @@ export async function mountKorea3D(box, { features, counts, onTap }) {
   // 손가락: 가로로 끌면 돌고 세로로 끌면 기울기(위에서 보기 ↔ 비스듬히)
   let drag = false, px = 0, py = 0, moved = 0, lastDx = 0;
   cv.style.touchAction = 'none';
-  cv.addEventListener('pointerdown', (e) => { drag = true; moved = 0; px = e.clientX; py = e.clientY; st.vy = 0; cv.setPointerCapture?.(e.pointerId); hint.hidden = true; });
+  cv.addEventListener('pointerdown', (e) => { drag = true; moved = 0; px = e.clientX; py = e.clientY; st.vy = 0; try { cv.setPointerCapture(e.pointerId); } catch { /* 이미 끝난 손가락 */ } hint.hidden = true; });
   cv.addEventListener('pointermove', (e) => {
     if (!drag) return;
     const dx = e.clientX - px, dy = e.clientY - py; px = e.clientX; py = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
