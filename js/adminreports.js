@@ -1,6 +1,6 @@
 // 어드민 전용: 신고 들어온 핀 목록(신고로 숨겨진 핀 포함). 누르면 그 핀으로 이동, 줄 아래 [삭제] [신고 지우기]. 서버 함수(rpc/dongne_admin_*)가 어드민인지 검사한다.
 import { store } from './store.js';
-import { $, esc, toast, ago } from './ui.js';
+import { $, esc, toast, ago, cut } from './ui.js';
 import { confirmDelete, confirmBox } from './actions.js';
 
 let el = null;
@@ -18,7 +18,7 @@ export async function openReports({ onOpenPin } = {}) {
   if (!list.length) { body.innerHTML = '<div class="empty">신고 들어온 핀이 없어요</div>'; return; }
   const who = (p) => (p.anon ? `${esc(p.nick || '닉네임 없음')} (익명으로 올림)` : esc(p.nick || '닉네임 없음'));
   body.innerHTML = list.map((p, i) => `<div class="rrow"><button class="rmain" data-i="${i}"><b>${esc(p.place || '(장소 없음)')}${p.hidden ? '<span class="rtag">숨겨짐</span>' : ''}</b>
-    <em>${who(p)} · 신고 ${p.reportCount}개${p.lastReportAt ? ' · 최근 ' + ago(p.lastReportAt) : ''}</em><small>${esc((p.story || '').slice(0, 60))}</small></button>
+    <em>${who(p)} · 신고 ${p.reportCount}개${p.lastReportAt ? ' · 최근 ' + ago(p.lastReportAt) : ''}</em><small>${esc(cut(p.story, 60))}</small></button>
     <div class="ract"><button data-del="${i}" class="rdel">삭제</button><button data-clr="${i}">신고 지우기</button></div></div>`).join('');
   body.onclick = (e) => {
     const m = e.target.closest('.rmain'), d = e.target.closest('[data-del]'), c = e.target.closest('[data-clr]');

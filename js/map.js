@@ -1,6 +1,6 @@
 import { config } from './config.js';
 import { pinHtml, visiblePins, layout } from './pins.js';
-import { $, reduced, desk, esc } from './ui.js';
+import { $, reduced, desk, esc, cut } from './ui.js';
 import { createKakaoMap } from './map-kakao.js';
 import { createLeafletMap } from './map-leaflet.js';
 
@@ -49,7 +49,7 @@ export function render(opts = {}) {
     if (it.type === 'pin') {
       const p = it.pin, drop = opts.dropId === p.id, soft = !drop && opts.softIds && opts.softIds.has(p.id), sel = p.id === selId;
       map.addOverlay({ lat: p.lat, lng: p.lng, html: pinHtml(p, { sel, drop, soft }), ...dims(p), z: sel ? 20 : 10, onClick: () => handlers.onPin(p),
-        tip: desk() ? { html: `<b>${esc(p.place)}</b>${esc((p.story || '').slice(0, 40))}` } : null });
+        tip: desk() ? { html: `<b>${esc(p.place)}</b>${esc(cut(p.story, 40))}` } : null });
       if (drop) {
         map.addOverlay({ lat: p.lat, lng: p.lng, html: '<div class="ripple"></div>', w: 56, h: 56, ax: 28, ay: 28, z: 5 });
         if (navigator.vibrate && !reduced()) navigator.vibrate(12);

@@ -67,3 +67,6 @@ export const desk = () => matchMedia('(min-width: 1024px)').matches;
 
 // 주소 # 뒤를 글자로. 깨진 %가 섞인 링크(예: #/핀/%%%)에서도 멈추지 않게 그대로 돌려준다.
 export const hashText = () => { try { return decodeURIComponent(location.hash); } catch { return location.hash; } };
+
+// 글자 n개로 자르기(slice는 이모지를 반쪽으로 잘라 ?가 뜬다).
+export const cut = (s, n) => Array.from(String(s ?? '')).slice(0, n).join('');

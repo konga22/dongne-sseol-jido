@@ -1,5 +1,5 @@
 import { store } from './store.js';
-import { $, toast, copyText, shareUrl, qrPinUrl, shareBase, passed, appBase, appLabel, LIVE_NAME } from './ui.js';
+import { $, toast, copyText, shareUrl, qrPinUrl, shareBase, passed, appBase, appLabel, LIVE_NAME, cut } from './ui.js';
 import { BODY, GLYPHS } from './pins.js';
 import { normCat } from './cats.js';
 import { KOREA_VIEW } from './geo.js';
@@ -101,7 +101,7 @@ export async function drawTiles(g, lat, lng, y0 = 270, h = 560, cy = 280, W = 10
 async function storyCard(p) {
   const [c, g] = base(false); let tag = false;
   const wide = p.story.length > 70; // 길면 첫 문장만
-  let story = p.story; if (wide) { const m = story.match(/^.{8,70}?[.!?。]/s); story = m ? m[0] : story.slice(0, 70) + '…'; }
+  let story = p.story; if (wide) { const m = story.match(/^.{8,70}?[.!?。]/s); story = m ? m[0] : cut(story, 70) + '…'; }
   // 위 1100px: 사진이 있으면 사진이 가로로 꽉(맨 위부터), 사진이 없거나 못 불러오면 지도. 그 아래 글·로고·QR 배치는 둘이 같다(사진 없는 카드 기준).
   let im = null; if (p.photo) im = await loadImg(p.photo, /^https?:/.test(p.photo));
   const fade = () => { const gr = g.createLinearGradient(0, 940, 0, 1100); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, PAPER); g.fillStyle = gr; g.fillRect(0, 940, 1080, 161); };
