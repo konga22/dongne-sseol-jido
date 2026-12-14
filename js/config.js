@@ -13,6 +13,8 @@ export const config = {
   APP_URL: 'https://yapmap.kro.kr',
   SHARE_URL: 'https://yapmap.kro.kr',
   APP_LABEL: 'yapmap.kro.kr',
+  // 발표 슬라이드(ppt/) 안 시연 앱이 위치를 못 받을 때 열 대체 좌표 '위도,경도'. 발표장 좌표로 바꾸려면 이 한 줄만 고친다(기본: 홍대).
+  PPT_FALLBACK: '37.55630,126.92360',
   appHosts: ['yapmap.kro.kr', 'xn--kg5b.kro.kr', '얍.kro.kr', 'dongne-sseol-jido.pages.dev'],
   // 로그인(카카오)에서 되돌아올 수 있는 주소(Supabase Redirect URL 에 등록된 것). 지금 열린 주소가 여기 있으면 그 주소로 돌아와 로그인 저장소가 같다.
   loginHosts: ['yapmap.kro.kr', 'xn--kg5b.kro.kr'],

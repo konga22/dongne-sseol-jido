@@ -1,6 +1,7 @@
 // 얍 발표 자료. 슬라이드 내용은 아래 SLIDES 한 곳에만 쓴다.
 // 숫자 출처(2026-12-13 22시 실측): 핀 89·댓글 294(예시 85·291 제외 실제 핀 4·댓글 3·좋아요 2)는 Supabase 집계, 커밋 121·버그 18은 git log.
 // 장마다 tag = 기말 발표 평가지 문항 이름(오른쪽 위에 작게 보인다).
+import { config } from '../js/config.js';
 const APP = 'https://yapmap.kro.kr';
 
 const SLIDES = [
@@ -26,13 +27,15 @@ const SLIDES = [
       <div><span class="k">지금까지</span><span class="v">단톡방에 길게 쓰고, 지도 앱에서 위치를 찾아 따로 보내고, 친구는 둘을 맞춰 읽는다. 한 달 뒤엔 대화에 묻힌다</span></div>
       <div><span class="k">얍에서는</span><span class="v">그 자리에 한 줄 꽂고 공유 한 번. 카톡에 그 동네 지도와 첫 문장이 담긴 카드가 가고, 누르면 그 핀이 바로 열린다</span></div>
       <div><span class="k">남는 것</span><span class="v">썰이 그 자리에 계속 남아, 나중에 그 공원을 지나는 모르는 사람도 읽고 댓글을 단다</span></div>
+      <div><span class="k">다시 열 이유</span><span class="v">추억 썰만으로는 2~4일째 다시 열 이유가 약해서, 같은 지도에 72시간 지나면 사라지는 스냅을 얹었다</span></div>
     </div>` },
 
   { tag: '핵심 작업 완료', cls: 'demo', html: `<div>
     <h2>처음 연 사람이 썰 하나를 꽂기까지</h2>
     <div class="flow"><span>링크 열기</span><i></i><span>사용법 네 장</span><i></i><span>카카오 로그인</span><i></i><span>자리·종류·한 줄</span><i></i><span>꽂고 공유</span></div>
     <p class="lead">설치 없이 빈 상태에서 시작한다. 오른쪽은 지금 돌아가는 실제 앱이고, QR을 찍으면 같은 화면이 휴대폰에서 열린다.</p>
-    <div class="qr"><span id="qr"></span><div><p class="url">yapmap.kro.kr</p><p>설치 없이 바로</p></div></div></div>
+    <div class="qr"><span id="qr"></span><div><p class="url">yapmap.kro.kr</p><p>설치 없이 바로</p></div></div>
+    <p class="newtab"><a href="/" target="_blank" rel="noopener">새 탭에서 열기</a> · 카카오 로그인·카메라가 슬라이드 안에서 막히면</p></div>
     <div class="live" id="live"><iframe title="얍 실제 앱" allow="geolocation" data-src="/"></iframe></div>` },
 
   { tag: '조건 변경', cls: 'pair', html: `
@@ -118,8 +121,8 @@ function fitLive() {
 const ro = new ResizeObserver(fitLive);
 // 시연 앱은 같은 주소라 이 브라우저의 저장소를 같이 쓴다. 이미 사용법을 봤어도 처음 연 사람처럼 보이게 사용법 기록을 지우고 연다.
 // 위치: 발표 페이지가 먼저 위치를 받아 보고, 받으면 앱도 실제 위치로(iframe에 geolocation 허용) 연다.
-// 못 받으면(권한 거부·시간 초과) '동네 찾기'로 빠지지 않게 ?at= 로 홍대 근처에서 시작한다(앱이 이미 받는 옵션).
-const FALLBACK = '37.55630,126.92360';
+// 못 받으면(권한 거부·시간 초과) '동네 찾기'로 빠지지 않게 ?at= 로 PPT_FALLBACK 좌표(기본 홍대)에서 시작한다(앱이 이미 받는 옵션).
+const FALLBACK = config.PPT_FALLBACK;   // 좌표는 js/config.js 의 PPT_FALLBACK 한 곳에서만 바꾼다
 function startDemo(f) {
   try { ['dss:v1:tutorial', 'dss:v1:tutorial-snap', 'dss:v1:snaphint'].forEach((k) => localStorage.removeItem(k)); } catch {}
   const open = (q) => { f.src = f.dataset.src + '?' + (q ? q + '&' : '') + 't=' + Date.now(); };

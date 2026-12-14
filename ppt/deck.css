@@ -70,6 +70,8 @@ b, strong { font-weight: 700; color: var(--ink); }
 .live { height: min(74vh, 760px); aspect-ratio: 390 / 844; border-radius: clamp(22px, 2.6vw, 44px); overflow: hidden; box-shadow: 0 10px 40px rgba(17, 19, 23, .16); position: relative; background: var(--soft); }
 .live iframe { position: absolute; left: 0; top: 0; width: 390px; height: 844px; border: 0; transform-origin: 0 0; }
 .qr { margin-top: clamp(20px, 2.6vw, 44px); display: flex; align-items: center; gap: clamp(14px, 1.6vw, 28px); }
+.newtab { margin-top: 14px; color: var(--sub); font-size: clamp(12px, .95vw, 17px); }
+.newtab a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .qr svg { width: clamp(96px, 9vw, 168px); height: auto; display: block; }
 .qr .url { font-weight: 700; font-size: clamp(20px, 2vw, 38px); letter-spacing: -.02em; }
 .qr .url + p { margin-top: 6px; color: var(--sub); font-size: clamp(13px, 1vw, 18px); }
