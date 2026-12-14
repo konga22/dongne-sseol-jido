@@ -3,7 +3,7 @@
 // 타일을 하나도 못 받으면 null(그림 없이 두고 기본 미리보기를 쓴다). 사진은 넣지 않는다.
 import { drawTiles, drawPin, lines, FONT, INK, ACC, SUB } from './card.js';
 import { normCat } from './cats.js';
-import { LIVE_NAME } from './ui.js';
+import { LIVE_NAME, cut } from './ui.js';
 
 const BG = '#F6F2EA', W = 1200, H = 630, MAPX = 470;
 
@@ -33,7 +33,7 @@ export async function renderOg(p) {
   g.textBaseline = 'alphabetic'; g.fillStyle = SUB; g.font = `600 32px ${FONT}`;
   g.fillText(lines(g, `${kind} · ${p.place}`, 470, 1)[0], 64, 92);
   let story = String(p.story || '').replace(/\s+/g, ' ').trim();
-  if (story.length > 70) { const m = story.match(/^.{8,70}?[.!?。]/s); story = m ? m[0] : story.slice(0, 70) + '…'; }
+  if (story.length > 70) { const m = story.match(/^.{8,70}?[.!?。]/s); story = m ? m[0] : cut(story, 70) + '…'; }
   if (!story) story = p.kind === '지금' ? '방금 올라온 스냅' : '추억 썰이 올라왔어요';
   let fs = 40, ls = [story];
   for (let f = 72; f >= 40; f -= 4) { g.font = `700 ${f}px ${FONT}`; const l = lines(g, story, 470, 6); if (l.length <= 5 && (l.length - 1) * f * 1.4 + f <= 350) { fs = f; ls = l; break; } }
