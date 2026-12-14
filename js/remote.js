@@ -2,7 +2,7 @@
 // 공개(publishable) 키와 로그인한 사용자 토큰만 쓴다. service_role·secret 키는 쓰지 않는다.
 // 주의: 서버 값이 아직 없어 실제 서버로는 시험하지 못했다(2026-12-12 기준). 값이 오면 점검표 '서버' 항목을 눌러서 확인한다.
 import { config } from './config.js';
-import { appBase, toast } from './ui.js';
+import { appBase, toast, hashText } from './ui.js';
 
 // 주소에 ?local=1 을 붙이면 서버를 끄고 이 기기 저장(가짜 시험 데이터 포함)만 쓴다. 서버가 막힌 발표장 대비·시험용.
 export const enabled = !!(config.supabaseUrl && config.supabasePublishableKey) && !new URLSearchParams(location.search).get('local');
@@ -43,7 +43,7 @@ const takeCallback = () => {
 export const callback = enabled ? takeCallback() : { intent: null, kind: null };
 const goAuth = (intent) => {
   sessionStorage.setItem(INT, intent);
-  if (/^#\/핀\//.test(decodeURIComponent(location.hash))) sessionStorage.setItem(RET, location.hash); else sessionStorage.removeItem(RET);
+  if (/^#\/핀\//.test(hashText())) sessionStorage.setItem(RET, location.hash); else sessionStorage.removeItem(RET);
 };
 // 로그인에서 되돌아올 주소: 지금 열린 주소가 등록된 로그인 주소면 그 주소(같은 주소로 돌아와야 로그인 저장소가 같다), 아니면(pages.dev·시험 주소 등) 기본 APP_URL. 시험 주소(localhost)는 지금 주소 그대로.
 // 카카오 로그인 화면은 다른 페이지 안(iframe, 예: 발표 자료 4장)에서 열리지 않는다(카카오가 막음). 그 안이면 바깥 창을 통째로 보낸다.

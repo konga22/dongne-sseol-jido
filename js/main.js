@@ -1,7 +1,7 @@
 import { config } from './config.js';
 import { store } from './store.js';
 import { setMe, myPos, recenter, watch, setFollow } from './me.js';
-import { $, toast, toastOk, LIVE_NAME, copyText, appBase, shareBase, appLabel, desk, canShoot, SHOOT_MSG } from './ui.js';
+import { $, toast, toastOk, LIVE_NAME, copyText, appBase, shareBase, appLabel, desk, canShoot, SHOOT_MSG, hashText } from './ui.js';
 import { openTutorial, tutorialSeen, tutorialOpen, openSnapTutorial, snapTutorialSeen, showSnapHint } from './tutorial.js';
 import { openFriends, openInviteCard, inviteName } from './friends.js';
 import { openReports } from './adminreports.js';
@@ -166,7 +166,7 @@ function showPin(p, o = {}) {
   if (locked(p)) return askLogin({ why: '다른 썰을 보려면', back: p.id });
   closeStrip(true); hideChrome(true); openSheet(p, { onClose: () => { hideChrome(false); clearHash(); setTimeout(maybeTutorial, 500); }, onChange: () => { render(); updateHandle(); }, ...o }); }
 // 핀 링크로 열린 주소(#/핀/…)는 상세를 닫으면 #/로 돌려, 새로고침해도 상세가 다시 열리지 않게 한다
-const clearHash = () => { if (/^#\/핀\//.test(decodeURIComponent(location.hash))) history.replaceState(null, '', location.pathname + location.search + '#/'); };
+const clearHash = () => { if (/^#\/핀\//.test(hashText())) history.replaceState(null, '', location.pathname + location.search + '#/'); };
 function closeAll() { closeStrip(true); closeSheet(true); select(null); hideChrome(false); clearHash(); }
 
 /* ---------- 위치 ---------- */
@@ -196,7 +196,7 @@ $('#btn-find').onclick = () => { closeAll(); openFind({ areas: hotAreas(), onPic
 
 /* ---------- 초대 링크 ---------- */
 function route() {
-  const m = decodeURIComponent(location.hash).match(/^#\/핀\/(.+)$/);
+  const m = hashText().match(/^#\/핀\/(.+)$/);
   if (!m) return false;
   const p = store.pin(m[1]);
   if (needsLogin() && !routed && p) { routed = true; got = p.id; try { sessionStorage.setItem('dss:v1:recv', got); } catch {} }   // 비로그인: 공유 링크로 받은 첫 핀만 열린다
