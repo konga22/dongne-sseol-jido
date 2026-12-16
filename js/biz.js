@@ -5,7 +5,9 @@
 // 아래 패널은 상권(그래프) · 손님 썰 · 광고 · 내 가게. 그래프는 전부 지금 지도에 있는 진짜 썰로 계산한다.
 // 시제품: 가게·광고는 이 기기에만 저장(서버 표 없음), 결제 없음. 광고 노출 수만 '예시'로 밝힌다.
 import { store } from './store.js';
-import { $, esc, ago, toast } from './ui.js';
+import { $, esc, ago, toast, cut } from './ui.js';
+import { prepareImage } from './photo.js';
+import { openAd } from './adsheet.js';
 import { distM } from './geo.js';
 import { normCat } from './cats.js';
 import { myPos } from './me.js';
@@ -30,7 +32,7 @@ function fixDemo(s) {
   return s;
 }
 const load = () => { try { return fixDemo(JSON.parse(localStorage.getItem(KEY))) || { shop: null, ads: [] }; } catch { return { shop: null, ads: [] }; } };
-const save = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
+const save = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); return true; } catch { return false; } };
 const won = (n) => n.toLocaleString('ko-KR');
 const reach = (budget, days) => Math.round(budget / CPM * 1000) * days;
 export const bizOn = () => document.documentElement.dataset.biz === '1';
@@ -49,6 +51,13 @@ function origin(s = load()) {
   return s.shop;
 }
 const baseName = () => (base === 'me' ? '내 위치' : '가게');
+// 손님이 광고를 눌러 본 수·길찾기를 누른 수(이 기기에서, 같은 탭에서는 광고마다 한 번만 센다)
+export function adHit(id, kind) {
+  const k = `dss:v1:adhit:${id}:${kind}`;
+  try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch {}
+  const s = load(), a = s.ads.find((x) => x.id === id); if (!a) return;
+  a[kind === 'route' ? 'routes' : 'clicks'] = (a[kind === 'route' ? 'routes' : 'clicks'] || 0) + 1; save(s);
+}
 // 일반 지도에 띄울 광고 핀(이 기기에서 만든 진행 중 광고 하나). map.js가 부른다
 export function activeAd() {
   const s = load(); if (!s.shop) return null;
@@ -257,7 +266,9 @@ function drawAdMap(m, s, sp, pxm) {
   const a = s.ads.filter((x) => x.end > Date.now()).sort((x, y) => y.start - x.start)[0];
   const r = a ? a.radius : R, d = 2 * r * pxm;
   m.addOverlay({ lat: sp.lat, lng: sp.lng, group: 'biz', w: d, h: d, ax: d / 2, ay: d / 2, z: 1, html: `<div class="bzring ad" style="width:${d}px;height:${d}px"><span>광고 반경 ${rname(r)}</span></div>` });
-  m.addOverlay({ lat: sp.lat, lng: sp.lng, group: 'biz', w: 200, h: 74, ax: 100, ay: 74, z: 30, html: `<div class="adpin onmap"><i>광고</i><b>${esc(sp.name)}</b><span>${esc(a ? a.text : '광고 핀을 만들면 여기 떠요')}</span></div>` });
+  // 손님 지도와 같은 작은 광고 핀(누르면 손님이 보는 광고 시트를 미리 본다)
+  m.addOverlay({ lat: sp.lat, lng: sp.lng, group: 'biz', w: 148, h: 37, ax: 74, ay: 37, z: 30, html: `<div class="adpin sm"><i>광고</i><b>${esc(cut(sp.name, 8))}</b></div>`,
+    onClick: a ? () => openAd({ ...a, shop: s.shop }, { preview: true }) : undefined });
 }
 
 /* ---------- 처음: 가게 등록 ---------- */
@@ -356,11 +367,13 @@ function adStatsHtml(s) {
   const mine = s.ads.slice().sort((a, b) => b.start - a.start);
   const rows = mine.map((a) => {
     const on = a.end > now, d = Math.floor((Math.min(now, a.end) - a.start) / 86400e3);
-    return `<div class="bz-ad ${on ? '' : 'off'}"><div><b>${esc(a.text)}</b><em>반경 ${rname(a.radius)} · 하루 ${won(a.budget)}원 · ${on ? `${Math.ceil((a.end - now) / 86400e3)}일 남음` : '끝남'}</em></div><span>${won(reach(a.budget, Math.min(d, a.days)))}<small>노출(예시)</small></span></div>`;
+    return `<div class="bz-ad ${on ? '' : 'off'}"><div><b>${esc(a.text)}</b><em>반경 ${rname(a.radius)} · 하루 ${won(a.budget)}원 · ${on ? `${Math.ceil((a.end - now) / 86400e3)}일 남음` : '끝남'}</em><em>손님이 눌러 봄 ${won(a.clicks || 0)}번 · 길찾기 ${won(a.routes || 0)}번</em></div><span>${won(reach(a.budget, Math.min(d, a.days)))}<small>노출(예시)</small></span></div>`;
   }).join('');
   // 진행 중 광고의 날마다 노출(예시): 하루 예산 ÷ 단가를 근처 썰의 요일 분포로 나눠 그린다(가정)
   const live = mine.find((a) => a.end > now);
   let chart = '';
+  let funnel = '';
+  if (live) funnel = `<div class="bz-kpi"><div><b>${won(reach(live.budget, Math.min(Math.floor((now - live.start) / 86400e3), live.days)))}</b><span>노출(예시)</span></div><div><b>${won(live.clicks || 0)}</b><span>광고 눌러 봄</span></div><div><b>${won(live.routes || 0)}</b><span>길찾기 누름</span></div></div><p class="bz-small">눌러 봄·길찾기는 이 기기에서 실제로 센 수예요(시제품이라 서버 집계 없음).</p>`;
   if (live) {
     const wd = Array(7).fill(1); nearPins(s.shop).forEach((p) => wd[new Date(p.createdAt).getDay()]++);
     const tot = wd.reduce((a, b) => a + b, 0), per = reach(live.budget, 1);
@@ -368,11 +381,12 @@ function adStatsHtml(s) {
     chart = `<section class="bz-sec"><h3>진행 중 광고, 날마다 노출(예시)</h3>${bars(days, days.map((_, i) => [i, i + 1 + '일']).filter((_, i) => live.days <= 7 || i % 2 === 0), { h: 70, hi: -2, unit: '날마다 노출' })}</section>`;
   }
   if (!mine.length) return `<div class="bz-sh"><b>내 광고</b><span>아직 없어요</span></div><div class="bz-empty">광고 핀을 만들면 근처 사람들 지도에<br>‘광고’ 표시가 붙은 가게 핀이 떠요.</div>`;
-  return `<div class="bz-sh"><b>내 광고</b><span>${mine.filter((a) => a.end > now).length}개 진행 중</span></div>${chart}<div class="bz-ads">${rows}</div>${live ? '<button class="bz-ghost" id="bz-see">사람들 지도에서 내 광고 보기</button>' : ''}`;
+  return `<div class="bz-sh"><b>내 광고</b><span>${mine.filter((a) => a.end > now).length}개 진행 중</span></div>${funnel}${chart}<div class="bz-ads">${rows}</div>${live ? '<button class="bz-ghost" id="bz-see">사람들 지도에서 내 광고 보기</button>' : ''}`;
 }
 function adFormHtml(s) {
-  return `<div class="bz-prev"><div class="adpin"><i>광고</i><b>${esc(s.shop.name)}</b><span id="bz-pl">한 줄을 적으면 여기 보여요</span></div><p>사람들 지도에는 이렇게 보여요. 썰 핀과 섞이지 않게 늘 ‘광고’ 표시가 붙어요.</p></div>
+  return `<div class="bz-prev"><div class="adpin sm"><i>광고</i><b>${esc(cut(s.shop.name, 8))}</b></div><p>사람들 지도에는 ‘광고’ 표시와 가게 이름만 작게 떠요. 손님이 누르면 아래 한 줄·사진·길찾기 버튼이 담긴 광고 카드가 올라와요.</p></div>
     <label class="bz-f"><span>한 줄(40자)</span><input id="bz-text" maxlength="40" placeholder="예: 오늘 소개팅 끝났으면 창가 자리 비어 있어요"></label>
+    <div class="bz-f"><span>대표 사진(선택, 1장)</span><label class="bz-phpick" id="bz-phl"><input type="file" accept="image/*" id="bz-ph" hidden><span id="bz-phs">사진 고르기</span></label></div>
     <div class="bz-f"><span>보일 반경</span><div class="bz-chips" id="bz-r">${RADII.map(([v, t], i) => `<button data-v="${v}" class="${i === 1 ? 'on' : ''}">${t}</button>`).join('')}</div></div>
     <div class="bz-f"><span>기간</span><div class="bz-chips" id="bz-d">${DAYS.map((v, i) => `<button data-v="${v}" class="${i === 1 ? 'on' : ''}">${v}일</button>`).join('')}</div></div>
     <div class="bz-f"><span>하루 예산</span><div class="bz-chips" id="bz-b">${BUDGET.map((v, i) => `<button data-v="${v}" class="${i === 1 ? 'on' : ''}">${won(v)}원</button>`).join('')}</div></div>
@@ -383,7 +397,8 @@ function adFormHtml(s) {
 function bindAdStats(s) {
   // 사람들 지도로 나가 가게 자리(광고 핀)를 보여 준다
   const see = $('#bz-see');
-  if (see) see.onclick = () => { const sp = s.shop; close(); opts.map?.()?.setView([sp.lat, sp.lng], 16); };
+  // 가게 주인이 미리 보는 것이라 눌러 봄 수에는 세지 않는다(preview)
+  if (see) see.onclick = () => { const sp = s.shop; close(); opts.map?.()?.setView([sp.lat, sp.lng], 16); setTimeout(() => { const a = activeAd(); if (a) openAd(a, { preview: true, onNear: (p) => opts.map?.()?.setView([p.lat, p.lng], 17) }); }, 350); };
 }
 function bindAdForm(done) {
   const pick = { r: 500, d: 7, b: 10000 };
@@ -391,13 +406,21 @@ function bindAdForm(done) {
   [['#bz-r', 'r'], ['#bz-d', 'd'], ['#bz-b', 'b']].forEach(([sel, k]) => {
     $(sel).onclick = (e) => { const b = e.target.closest('button'); if (!b) return; pick[k] = +b.dataset.v; el.querySelectorAll(sel + ' button').forEach((x) => x.classList.toggle('on', x === b)); sum(); };
   });
-  $('#bz-text').oninput = (e) => { $('#bz-pl').textContent = e.target.value.trim() || '한 줄을 적으면 여기 보여요'; };
+  let photo = null;
+  $('#bz-ph').onchange = async (e) => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const lb = $('#bz-phs'); lb.textContent = '사진 줄이는 중…';
+    try { photo = await prepareImage(f, 720); $('#bz-phl').style.backgroundImage = `url(${photo})`; $('#bz-phl').classList.add('has'); lb.textContent = '다른 사진'; }
+    catch { photo = null; lb.textContent = '사진 고르기'; toast('이 사진은 열 수 없어요'); }
+  };
   sum();
   $('#bz-go').onclick = () => {
     const text = $('#bz-text').value.trim(); if (!text) { toast('광고 한 줄을 적어 주세요'); $('#bz-text').focus(); return; }
     const st = load(), start = Date.now();
-    st.ads.push({ id: 'ad' + start, text, radius: pick.r, days: pick.d, budget: pick.b, start, end: start + pick.d * 86400e3 });
-    save(st); done(); toast('광고를 시작했어요(시제품: 결제 없음)');
+    const ad = { id: 'ad' + start, text, radius: pick.r, days: pick.d, budget: pick.b, start, end: start + pick.d * 86400e3, clicks: 0, routes: 0 };
+    st.ads.push(photo ? { ...ad, photo } : ad);
+    if (!save(st)) { st.ads[st.ads.length - 1] = ad; if (!save(st)) return toast('이 기기 저장 공간이 가득 찼어요'); toast('사진이 커서 빼고 저장했어요'); }
+    done(); toast('광고를 시작했어요(시제품: 결제 없음)');
   };
 }
 

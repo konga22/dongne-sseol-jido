@@ -4,7 +4,7 @@ import { $, reduced, desk, esc, cut } from './ui.js';
 import { createKakaoMap } from './map-kakao.js';
 import { createLeafletMap } from './map-leaflet.js';
 import { bizOn, drawMap as drawBiz, activeAd } from './biz.js';
-import { toast } from './ui.js';
+import { adOpen, openAd } from './adsheet.js';
 
 export const view = { mode: '썰', scope: '전체', emotions: [] };
 let map, selId = null, handlers = {};
@@ -69,11 +69,14 @@ export function render(opts = {}) {
 }
 
 // 광고 핀: 이 기기에서 만든 진행 중 광고 하나를 가게 자리에 띄운다(썰 핀과 다른 모양, 늘 '광고' 표시)
+document.addEventListener('adsheet', () => { if (map && !bizOn()) render(); });   // 광고 시트를 여닫으면 핀 테두리를 바꾼다
 function drawAd() {
   const a = activeAd(); if (!a || view.mode !== '썰' || map.getZoom() < 14 || !map.getBounds().contains([a.shop.lat, a.shop.lng])) return;
-  map.addOverlay({ lat: a.shop.lat, lng: a.shop.lng, w: 200, h: 74, ax: 100, ay: 74, z: 15,
-    html: `<div class="adpin onmap"><i>광고</i><b>${esc(a.shop.name)}</b><span>${esc(a.text)}</span></div>`,
-    onClick: () => toast(`${a.shop.name}${a.shop.line ? ' · ' + a.shop.line : ''}`) });
+  // 지도에는 '광고' 꼬리표 + 가게 이름(8자)만 작게: 광고 한 줄은 누르면 올라오는 광고 시트에 크게(썰 핀을 가리지 않게, 평소엔 썰 핀보다 아래)
+  const on = adOpen();
+  map.addOverlay({ lat: a.shop.lat, lng: a.shop.lng, w: 148, h: 37, ax: 74, ay: 37, z: on ? 25 : 8,
+    html: `<div class="adpin sm${on ? ' on' : ''}"><i>광고</i><b>${esc(cut(a.shop.name, 8))}</b></div>`,
+    onClick: () => (handlers.onAd ? handlers.onAd(a) : openAd(a)) });
 }
 
 // 핀을 '상단 칩 줄 아래 ~ 열린 시트 위' 띠의 가운데에 놓는다. 띠는 실제 화면 치수(칩 줄 아래쪽, 시트의 열린 높이)로 잰다.

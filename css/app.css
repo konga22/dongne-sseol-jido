@@ -707,3 +707,35 @@ html[data-biz] #topbar, html[data-biz] #btn-me, html[data-biz] #handle, html[dat
 #biz .bz-cellnote { margin: 0 0 10px; }
 /* 가게 이름표·반경 고리·내 위치 점은 누름을 가로채지 않게(아래 육각 칸이 눌리도록) */
 .bzshop, .bzring, .bzme { pointer-events: none; }
+/* 광고 핀(작게)과 광고 시트(2026-12-17, Gemini 동네썰지도 회의) */
+.adpin.sm { width: max-content; max-width: 148px; height: 30px; margin: 0 auto; padding: 0 11px 0 5px; flex-direction: row; align-items: center; gap: 6px; border: 1.5px solid #111317; border-radius: 999px; box-shadow: 0 2px 8px rgba(17, 19, 23, .18); cursor: pointer; }
+.adpin.sm::after { bottom: -6px; width: 9px; height: 9px; margin-left: -4.5px; border-right: 1.5px solid #111317; border-bottom: 1.5px solid #111317; }
+.adpin.sm i { align-self: center; flex: none; }
+.adpin.sm b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.adpin.sm.on, .adpin.sm.on::after { border-color: var(--accent); }
+.bz-prev .adpin.sm { margin: 0 0 10px; }
+#adsheet { height: auto; max-height: 86%; overscroll-behavior: contain; overflow-y: auto; }
+#adsheet .ad-in { padding: 0 16px calc(12px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
+#adsheet .ad-top { display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 13px; color: var(--sub); }
+#adsheet .ad-top span { flex: 1; min-width: 0; }
+#adsheet .ad-chip { font-style: normal; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #111317; color: #fff; }
+#adsheet .ad-x { width: 36px; height: 36px; margin-right: -8px; display: grid; place-items: center; color: var(--sub); }
+#adsheet .ad-ph { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; margin: 6px 0 4px; background: var(--soft); }
+#adsheet .ad-name { margin: 8px 0 0; font-size: 20px; line-height: 1.3; font-weight: 800; }
+#adsheet .ad-copy { margin: 10px 0 0; padding: 12px 14px; border-radius: 12px; background: #FFF1F4; font-size: 16px; line-height: 1.45; font-weight: 700; word-break: keep-all; }
+#adsheet .ad-line { margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: var(--sub); }
+#adsheet .ad-acts { display: flex; gap: 8px; margin-top: 14px; }
+#adsheet .ad-go { flex: 1; height: 48px; border-radius: 999px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-size: 16px; font-weight: 700; text-decoration: none; }
+#adsheet .ad-share { width: 96px; height: 48px; border-radius: 999px; background: var(--soft); font-size: 15px; font-weight: 700; }
+#adsheet .ad-near { margin-top: 6px; }
+#biz .bz-phpick { display: grid; place-items: center; height: 64px; border-radius: 12px; background: var(--soft) center / cover no-repeat; font-size: 14px; font-weight: 700; color: var(--sub); cursor: pointer; }
+#biz .bz-phpick.has { height: 120px; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+@media (min-width: 1024px) {
+  /* PC: 광고 시트도 썰 시트처럼 왼쪽 옆 패널 자리 */
+  #adsheet { left: 0; right: auto; top: 64px; bottom: 0; width: var(--side); height: auto; max-height: none; border-radius: 0; box-shadow: 1px 0 0 var(--line); z-index: 45; transform: none; transition: opacity .15s; padding-top: 12px; }
+  #adsheet:not(.open) { visibility: hidden; opacity: 0; transition: opacity .15s, visibility 0s .15s; }
+  #adsheet .grab { display: none; }
+}
+#adsheet .ad-in { flex: none; }
+#biz .bz-ad em { display: block; }
+html[data-biz] #adsheet { z-index: 80; }   /* 비즈니스 화면에서 사장님이 광고 핀을 눌러 미리 볼 때 비즈니스 층 위로 */

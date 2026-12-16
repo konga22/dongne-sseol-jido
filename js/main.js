@@ -8,6 +8,7 @@ import { openReports } from './adminreports.js';
 import { EMOTIONS } from './pins.js';
 import { initMap, getMap, render, current, view, select, centerAt, shield } from './map.js';
 import { openSheet, closeSheet, sheetPin, refreshComments } from './sheet.js';
+import { openAd, closeAd, adOpen } from './adsheet.js';
 import { openStrip, closeStrip, fillList } from './strip.js';
 import { openCompose, composing } from './compose.js';
 import { openFind, closeFind } from './find.js';
@@ -168,7 +169,7 @@ function showPin(p, o = {}) {
   closeStrip(true); hideChrome(true); openSheet(p, { onClose: () => { hideChrome(false); clearHash(); setTimeout(maybeTutorial, 500); }, onChange: () => { render(); updateHandle(); }, ...o }); }
 // 핀 링크로 열린 주소(#/핀/…)는 상세를 닫으면 #/로 돌려, 새로고침해도 상세가 다시 열리지 않게 한다
 const clearHash = () => { if (/^#\/핀\//.test(hashText())) history.replaceState(null, '', location.pathname + location.search + '#/'); };
-function closeAll() { closeStrip(true); closeSheet(true); select(null); hideChrome(false); clearHash(); }
+function closeAll() { closeStrip(true); closeSheet(true); closeAd(); select(null); hideChrome(false); clearHash(); }
 
 /* ---------- 위치 ---------- */
 function locate({ force } = {}) {
@@ -226,9 +227,11 @@ await initMap({
   onPin: (p) => { if (composing()) return; showPin(p); },
   onBadge: (pins) => { if (composing()) return; if (needsLogin()) return askLogin({ why: '이 동네 썰 목록을 보려면' }); closeSheet(true); openStrip(pins, { onOpenPin: (p) => { closeStrip(true); showPin(p); }, onClose: () => hideChrome(false) }) && hideChrome(true); },
   onMove: updateHandle,
+  // 광고 핀: 열린 썰 시트·목록을 닫고 광고 시트를 올린다. '근처 썰 보기'는 가게 자리로 당겨 썰 핀을 보여 준다
+  onAd: (a) => { if (composing()) return; closeAll(); openAd(a, { onNear: (sp) => { getMap().setView([sp.lat, sp.lng], 17); } }); },
 });
 // 지도 위에 얹은 버튼·칩 줄·시트에서 시작한 터치·누름이 지도로 새어 지도가 같이 움직이지 않게 막는다.
-['#topbar', '#btn-me', '#friendbar', '#btn-locate', '#btn-plus', '#handle', '#strip', '#sheet', '#tilewarn'].forEach((q) => { const e = $(q); if (e) shield(e); });
+['#topbar', '#btn-me', '#friendbar', '#btn-locate', '#btn-plus', '#handle', '#strip', '#sheet', '#adsheet', '#tilewarn'].forEach((q) => { const e = $(q); if (e) shield(e); });
 getMap().on('click', () => { if (composing()) return; closeAll(); });
 matchMedia('(min-width: 1024px)').addEventListener('change', () => { getMap().invalidateSize(); updateHandle(); drawMode(); });
 /* PC: Esc로 한 겹씩 닫는다 */
@@ -238,6 +241,7 @@ addEventListener('keydown', (e) => {
   const fp = document.querySelector('.full-panel.open'); if (fp) return fp.querySelector('.bar button')?.click();
   if (composing()) return $('#c-x')?.click();
   if (sheetPin()) return closeSheet();
+  if (adOpen()) return closeAd();
 });
 drawMode(); drawScope(); drawChips();
 // 로그인하러 갔다 돌아왔으면(성공이든 취소든) 쓰던 글·사진을 되살려 이어서 올릴 수 있게 한다. 충돌(exists)은 확인창에서 고른 뒤 이어진다.
