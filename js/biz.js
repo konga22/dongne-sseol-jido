@@ -21,7 +21,15 @@ const DEMO = { name: '오후세시 커피', kind: '카페', line: '한강공원 
 const ACC = '#FF2E5B', GREY = '#D5D8DE', INK = '#111317';
 
 let el = null, opts = {}, R = 500;
-const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { shop: null, ads: [] }; } catch { return { shop: null, ads: [] }; } };
+// 예전 판이 '지금 지도 가운데'에 아무렇게나 둔 예시 가게는 발표에 쓴 망원 카페거리 예시 가게로 옮긴다(광고는 그대로)
+function fixDemo(s) {
+  const sp = s && s.shop;
+  if (!sp || !sp.demo || AREAS.some((A) => Math.abs(A.lat - sp.lat) < 1e-4 && Math.abs(A.lng - sp.lng) < 1e-4)) return s;
+  const A = AREAS[0]; s.shop = { ...A.shop, lat: A.lat, lng: A.lng, area: A.area, demo: true };
+  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {}
+  return s;
+}
+const load = () => { try { return fixDemo(JSON.parse(localStorage.getItem(KEY))) || { shop: null, ads: [] }; } catch { return { shop: null, ads: [] }; } };
 const save = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
 const won = (n) => n.toLocaleString('ko-KR');
 const reach = (budget, days) => Math.round(budget / CPM * 1000) * days;
