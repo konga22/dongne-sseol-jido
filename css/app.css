@@ -701,3 +701,9 @@ html[data-biz] #topbar, html[data-biz] #btn-me, html[data-biz] #handle, html[dat
 #biz .bz-demos em { font-style: normal; font-size: 13px; color: var(--sub); }
 .bzme { width: 22px; height: 22px; border-radius: 50%; background: #2F80ED; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(47, 128, 237, .18), 0 1px 4px rgba(0, 0, 0, .25); }
 #biz .bz-ex { display: inline-block; margin-right: 5px; padding: 0 5px; border-radius: 4px; background: var(--soft); color: var(--sub); font-style: normal; font-size: 11px; font-weight: 700; line-height: 17px; vertical-align: 1px; }
+/* 육각 칸 누르기(2026-12-17): 고른 칸은 먹색 */
+.bzhex { cursor: pointer; }
+.bzhex.on { background: #111317; transform: scale(1); }   /* 잘린 모양이라 테두리 대신 먹색으로 */
+#biz .bz-cellnote { margin: 0 0 10px; }
+/* 가게 이름표·반경 고리·내 위치 점은 누름을 가로채지 않게(아래 육각 칸이 눌리도록) */
+.bzshop, .bzring, .bzme { pointer-events: none; }

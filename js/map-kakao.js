@@ -105,7 +105,7 @@ export async function createKakaoMap(el, { key, center, zoom, minZoom, maxZoom, 
     // HTML 조각을 지도 좌표에 얹는다. w·h는 조각 크기, ax·ay는 좌표가 조각의 어느 점(왼쪽 위 기준 픽셀)에 오는지.
     addOverlay({ lat, lng, html, w, h, ax, ay, z = 1, group = 'pins', onClick, tip }) {
       const box = document.createElement('div');
-      box.className = 'pin-wrap'; box.style.cssText = `width:${w}px;height:${h}px;`; box.innerHTML = html;
+      box.className = 'pin-wrap'; box.style.cssText = `width:${w}px;height:${h}px;${onClick || tip ? '' : 'pointer-events:none;'}`; box.innerHTML = html;   // 누를 것 없는 표시(이름표·고리)는 아래 것을 가리지 않게
       const ov = new K.CustomOverlay({ position: ll(lat, lng), content: box, xAnchor: ax / w, yAnchor: ay / h, zIndex: z });   // clickable: 내용을 누르면 지도가 드래그·클릭으로 받지 않게 한다(카카오 공식 옵션)
       ov.setMap(kmap);
       let tipEl = null; const hideTip = () => { tipEl && tipEl.remove(); tipEl = null; };
