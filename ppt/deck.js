@@ -107,11 +107,6 @@ const SLIDES = [
     <h2>우리 동네에도<br><span class="hl">썰 하나</span> 꽂아 보세요</h2>
     <p class="lead">yapmap.kro.kr</p>
     <p class="by">감사합니다</p>` },
-  { cls: 'refs', html: `
-    <h2>참고와 출처</h2>
-    <div class="rows">
-      <div><span class="k">11쪽</span><span class="v">지금 배포된 얍 비즈니스 화면. 망원 카페거리 예시 가게(지어낸 이름) 반경 500m 썰 35개(예시 34개)로 계산. 출처: 당근 2025년 감사보고서 공시 보도(2026.3.27). 수익 방향은 Gemini 회의(동네썰지도 020).</span></div>
-    </div>` },
 ];
 
 const stage = document.getElementById('stage');
