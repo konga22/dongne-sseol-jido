@@ -96,15 +96,9 @@ const SLIDES = [
     <p class="note tiny">지도에 있는 썰 89개 중 85개, 댓글 294개 중 291개는 빈 지도를 막으려 운영진이 넣은 예시다. 위 숫자는 그것을 뺀 실제 사용이다.</p>` },
 
   { covers: ['수익 모델'], html: `
-    <h2>쓰는 사람은 끝까지 무료,<br>동네 가게가 ‘얍 비즈니스’로 낸다</h2>
-    <div class="rows">
-      <div><span class="k">무료로 두는 것</span><span class="v">썰 꽂기, 읽기, 댓글, 공유. 지도가 썰로 차야 앱이 산다. 썰 쓰기에 돈을 받으면 지도가 빈다</span></div>
-      <div><span class="k">얍 비즈니스</span><span class="v">동네 가게 사장님 전용 모드. 앱 안 버튼 하나로 바뀐다. 가게 프로필, 우리 가게 근처에 꽂힌 손님 썰 모아 보기, ‘광고’ 표시가 붙은 가게 핀을 가게 반경 안에 노출(노출당 과금)</span></div>
-      <div><span class="k">선례</span><span class="v">당근은 이용자에게 돈을 받지 않고 동네 광고로 2025년 매출 2,707억 원(연결)을 냈다. 광고주 수는 한 해에 37% 늘었고, 가게용 비즈프로필은 누적 약 265만 개다</span></div>
-      <div><span class="k">다음 수익</span><span class="v">사용자 꾸미기: ‘지금’ 핀 72시간 → 7일 연장, 9:16 카드 프레임</span></div>
-      <div><span class="k">먼저 잴 숫자</span><span class="v">대학가 한 곳에서 가게 30곳을 무료로 받아, 가게 핀을 지나간 사람 가운데 누른 비율</span></div>
-    </div>
-    <p class="note tiny">출처: 당근 2025년 감사보고서 공시 보도(바이라인네트워크·이코노미스트 2026.3.27). 수익 방향은 Gemini 회의(동네썰지도 020), 얍 비즈니스 모드는 사용자 지시(12/16).</p>` },
+    <div class="revtop"><h2>쓰는 사람은 무료,<br>썰 데이터를 가게가 산다</h2><div class="money"><div><b>2,707억 원</b><span>당근 2025 매출. 이용자는 무료, 동네 광고로</span></div><div><b>노출당 과금</b><span>‘광고’ 표시 가게 핀, 반경 300m~1km</span></div><div><b>가게 30곳</b><span>대학가 한 곳에서 먼저 무료로 받아 잰다</span></div></div></div>
+    <div class="shots"><figure><img src="img/rev-yap-biz-area.jpg" alt=""><figcaption><b>상권</b>반경 안 썰이 몇 시·무슨 요일에 꽂히나</figcaption></figure><figure><img src="img/rev-yap-biz-area2.jpg" alt=""><figcaption><b>손님 이야기</b>종류 비율, 자주 나온 말, 8주 추세</figcaption></figure><figure><img src="img/rev-yap-biz-ad.jpg" alt=""><figcaption><b>광고 성과</b>날마다 노출(예시)과 내 광고</figcaption></figure><figure><img src="img/rev-yap-adpin.jpg" alt=""><figcaption><b>사람들 지도</b>썰 핀 사이에 ‘광고’ 핀 하나</figcaption></figure></div>
+    <p class="note tiny">지금 배포된 얍 비즈니스 화면(예시 가게, 예시 썰 22개로 계산). 출처: 당근 2025년 감사보고서 공시 보도(2026.3.27). 수익 방향은 Gemini 회의(동네썰지도 020).</p>` },
 
   { covers: ['외부 공개 판단'], html: `
     <h2>링크만 받은 사람에게도<br>여기까지는 맡긴다</h2>
