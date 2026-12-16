@@ -60,7 +60,7 @@ export function activeAd() {
    홈도 얍 홈과 같은 자리: 위 가운데 탭(상권·광고), 왼쪽 위 동그란 버튼(얍으로), 오른쪽 위 알약(내 가게),
    그 아래 칩 줄(반경·썰 종류), 지도, 아래 알약(데이터 보기)과 큰 버튼(+ 광고 핀 만들기), 왼쪽 아래 가게 위치 버튼. */
 const TUT = 'dss:v1:biz-tut';
-let mode = 'area', cat = '전체', sheetOpen = false;
+let mode = 'area', cat = '전체', sheetOpen = false, selCell = null, cells = new Map();
 const seen = () => { try { return localStorage.getItem(TUT) === '1'; } catch { return true; } };
 const markSeen = () => { try { localStorage.setItem(TUT, '1'); } catch {} };
 const desk = () => matchMedia('(min-width:1024px)').matches;
@@ -121,6 +121,7 @@ function cats(list) { const m = new Map(); list.forEach((p) => { const k = catOf
 const catOf = (p) => (p.kind === '지금' ? '스냅' : normCat(p.emotion));
 function home() {
   const s = load(); if (!s.shop) return setup();
+  selCell = null;
   const o = origin(s), all = nearPins(o), list = filtered(o);
   const live = s.ads.filter((a) => a.end > Date.now());
   el.innerHTML = `
@@ -207,7 +208,7 @@ export function drawMap() {
   const p0 = m.latLngToContainerPoint([sp.lat, sp.lng]), p1 = m.latLngToContainerPoint([sp.lat, sp.lng + 100 / (111320 * cos)]);
   const pxm = Math.abs(p1.x - p0.x) / 100;       // 1m가 몇 px인지
   const S = R >= 1000 ? 120 : R >= 500 ? 80 : 55;  // 육각 칸 크기(m, 가운데에서 꼭짓점까지)
-  const cells = new Map();
+  cells = new Map();
   if (mode === 'ad') return drawAdMap(m, s, sp, pxm);
   for (const p of nearPins(sp, R).filter((p) => cat === '전체' || catOf(p) === cat)) {
     const x = (p.lng - sp.lng) * 111320 * cos, y = (p.lat - sp.lat) * 111320;
@@ -215,20 +216,41 @@ export function drawMap() {
     let rx = Math.round(q), rz = Math.round(r); const ry = Math.round(-q - r);
     const dx = Math.abs(rx - q), dz = Math.abs(rz - r), dy = Math.abs(ry + q + r);
     if (dx > dy && dx > dz) rx = -ry - rz; else if (!(dy > dz)) rz = -rx - ry;
-    const k = rx + ',' + rz; cells.set(k, (cells.get(k) || 0) + 1);
+    const k = rx + ',' + rz; const c = cells.get(k) || { n: 0, pins: [], size: S }; c.n++; c.pins.push(p); cells.set(k, c);
   }
-  const max = Math.max(1, ...cells.values());
+  const max = Math.max(1, ...[...cells.values()].map((c) => c.n));
   const w = Math.sqrt(3) * S * pxm, h = 2 * S * pxm;
-  for (const [k, n] of cells) {
-    const [q, r] = k.split(',').map(Number);
+  for (const [k, c] of cells) {
+    const [q, r] = k.split(',').map(Number), n = c.n;
     const x = S * Math.sqrt(3) * (q + r / 2), y = S * 1.5 * r;
-    m.addOverlay({ lat: sp.lat + y / 111320, lng: sp.lng + x / (111320 * cos), group: 'biz', w, h, ax: w / 2, ay: h / 2, z: 2,
-      html: `<div class="bzhex" style="width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;--a:${(.22 + .6 * n / max).toFixed(2)}">${w > 26 ? `<b>${n}</b>` : ''}</div>` });
+    c.lat = sp.lat + y / 111320; c.lng = sp.lng + x / (111320 * cos);
+    // 칸을 누르면 그 칸에 꽂힌 썰만 시트에 모아 보여 준다(사용자 지적 12-17: 육각형이 뭔지, 눌리지도 않음)
+    m.addOverlay({ lat: c.lat, lng: c.lng, group: 'biz', w, h, ax: w / 2, ay: h / 2, z: k === selCell ? 3 : 2, onClick: () => openCell(k),
+      html: `<div class="bzhex${k === selCell ? ' on' : ''}" style="width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;--a:${(.22 + .6 * n / max).toFixed(2)}">${w > 26 ? `<b>${n}</b>` : ''}</div>` });
   }
   const d = 2 * R * pxm;
   m.addOverlay({ lat: sp.lat, lng: sp.lng, group: 'biz', w: d, h: d, ax: d / 2, ay: d / 2, z: 1, html: `<div class="bzring" style="width:${d}px;height:${d}px"><span>${rname(R)}</span></div>` });
   m.addOverlay({ lat: s.shop.lat, lng: s.shop.lng, group: 'biz', w: 140, h: 40, ax: 70, ay: 40, z: 30, html: `<div class="bzshop"><b>${esc(s.shop.name)}</b></div>` });
   if (sp.me) m.addOverlay({ lat: sp.lat, lng: sp.lng, group: 'biz', w: 22, h: 22, ax: 11, ay: 11, z: 31, html: '<div class="bzme" aria-label="내 위치"></div>' });
+}
+
+// 육각 칸 하나를 눌렀을 때: 그 칸 썰만 시트에(지도는 그 칸으로 옮긴다). '전체 상권으로'를 누르면 돌아간다
+function openCell(k) {
+  const c = cells.get(k), body = $('#bz-body'); if (!c || !body) return;
+  selCell = k;
+  const s = load(), o = origin(s), list = c.pins.slice().sort((a, b) => b.createdAt - a.createdAt);
+  const cm = new Map(); list.forEach((p) => cm.set(catOf(p), (cm.get(catOf(p)) || 0) + 1));
+  const top = [...cm].sort((a, b) => b[1] - a[1])[0];
+  const hr = Array(24).fill(0); list.forEach((p) => hr[new Date(p.createdAt).getHours()]++); const bh = hr.indexOf(Math.max(...hr));
+  body.innerHTML = `<div class="bz-sh"><b>이 칸 썰 ${list.length}개</b><button class="bz-txt" id="bz-cellx">전체 상권으로</button></div>
+    <p class="bz-small bz-cellnote">육각 칸은 지도를 폭 약 ${Math.round(c.size * Math.sqrt(3))}m 벌집으로 나눠 그 안에 꽂힌 썰 수를 센 거예요. 진할수록 많아요. ${baseName()}에서 약 ${Math.round(distM(c, o))}m.</p>
+    <div class="bz-kpi"><div><b>${list.length}</b><span>썰</span></div><div><b>${esc(top[0])}</b><span>가장 많은 종류</span></div><div><b>${bh}시</b><span>가장 많이 꽂힌 때</span></div></div>
+    <section class="bz-sec"><div class="bz-list">${list.slice(0, 40).map((p) => `<button data-id="${esc(p.id)}"><b>${esc(p.place)}</b><span>${esc(String(p.story || '').slice(0, 60))}</span><em>${p.example ? '<i class="bz-ex">예시</i>' : ''}${esc(catOf(p))} · ${ago(p.createdAt)}</em></button>`).join('')}</div></section>`;
+  body.querySelector('#bz-cellx').onclick = () => { selCell = null; body.innerHTML = areaHtml(s) + nearHtml(s); bindNear(); body.scrollTop = 0; drawMap(); };
+  bindNear();
+  sheetOpen = true; const sh = $('#bz-sheet'); sh.classList.add('open'); sh.setAttribute('aria-hidden', 'false'); body.scrollTop = 0;
+  const m = opts.map?.(); if (m) m.offsetView(c.lat, c.lng, desk() ? .5 : .2, m.getZoom(), true);
+  drawMap();
 }
 
 function drawAdMap(m, s, sp, pxm) {
@@ -314,7 +336,7 @@ function areaHtml(s) {
     ${kw.length ? `<section class="bz-sec"><h3>손님 썰에 자주 나온 말</h3><div class="bz-kw">${kw.map(([w, n], i) => `<div><span>${esc(w)}</span><i style="width:${(n / kmax * 100).toFixed(0)}%;background:${i ? GREY : ACC}"></i><em>${n}</em></div>`).join('')}</div></section>` : ''}
     <section class="bz-sec"><h3>8주 동안 반경 안 썰</h3><svg class="bz-chart" viewBox="0 0 320 84" role="img" aria-label="주별 썰 수"><polyline points="${pts.map((p) => p.join(',')).join(' ')}" fill="none" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>${pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="${i === 7 ? 4.5 : 2.5}" fill="${i === 7 ? ACC : INK}"/>`).join('')}<text x="12" y="82">8주 전</text><text x="308" y="82" text-anchor="end">이번 주 ${tr[7]}개</text></svg></section>
     <section class="bz-sec"><h3>썰이 몰린 곳</h3><div class="bz-list">${places.map(([pl, ps]) => `<button data-id="${esc(ps[0].id)}"><b>${esc(pl)}</b><em>썰 ${ps.length}개 · ${baseName()}에서 ${Math.round(distM(ps[0], sp))}m</em></button>`).join('')}</div></section>
-    <p class="bz-small">${baseName()} 반경 ${rname(R)} 안 썰 ${list.length}개로 계산했어요${ex ? `(그중 ${ex}개는 시연용 예시 썰)` : ''}. 지도 위 육각 칸이 진할수록 썰이 많이 꽂힌 곳이에요.</p>`;
+    <p class="bz-small">${baseName()} 반경 ${rname(R)} 안 썰 ${list.length}개로 계산했어요${ex ? `(그중 ${ex}개는 시연용 예시 썰)` : ''}. 지도 위 육각 칸이 진할수록 썰이 많이 꽂힌 곳이고, 칸을 누르면 그 칸 썰만 봐요.</p>`;
 }
 
 /* ---------- 손님 썰(진짜 핀) ---------- */
