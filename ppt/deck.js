@@ -72,16 +72,19 @@ const SLIDES = [
     </div>
     <p class="note">기획 제안도 같은 식으로 걸렀다. Gemini의 “공유 링크로 온 사람에게 바로 위치 권한을 물으면 떠난다”는 받아들여, 권한은 <b>+ 여기에 썰 꽂기</b>를 누를 때 처음 묻게 바꿨다. Claude의 “첫 화면에 카드 한 장을 걸쳐 두자”는 게시판처럼 보여 버리고 지도만 꽉 채웠다.</p>` },
 
-  { covers: ['Git으로 확인한 개선'], html: `
+  { covers: ['Git으로 확인한 개선'], cls: 'prf', html: `
+    <div class="pf-l">
     <h2>휴대폰으로 써 보다가,<br>지도가 회색으로 빈 것을 봤다</h2>
     <div class="rows">
       <div><span class="k">본 것</span><span class="v">로그인 안 한 사람이 공유 링크에서 ‘이 동네 다른 썰 보기’를 누르면 지도가 회색으로 비었다</span></div>
       <div><span class="k">원인</span><span class="v">지도 중심을 {lat, lng} 객체로 넘겼는데 카카오 지도 어댑터는 [위도, 경도] 배열만 읽어 중심이 빈 값이 됐다</span></div>
-      <div><span class="k">커밋 4625eb0</span><span class="v">js/map-kakao.js 3줄 추가, 1줄 삭제. 배열과 객체를 둘 다 받게 고친 뒤 실제 사이트에서 지도 타일 33장이 정상으로 그려지는 것을 확인</span></div>
+      <div><span class="k">해결</span><span class="v">지도 중심을 배열로도 객체로도 받게 고쳤다. 실제 사이트에서 지도 타일 33장이 정상으로 그려지는 것을 확인했다</span></div>
     </div>
-    <p class="note">12월 12일부터 이틀 동안 커밋 121개, 그중 실제로 써 보며 찾은 버그 수정이 18개다. 로그인 안 한 사용자가 서버에 직접 핀을 올릴 수 있던 구멍도 커밋 0fc37a7로 막았다.</p>` },
+    <p class="note">커밋 4625eb0(js/map-kakao.js 3줄 추가·1줄 삭제). 12월 12일부터 이틀 동안 커밋 121개, 그중 실제로 써 보며 찾은 버그 수정이 18개다. 로그인 안 한 사용자가 서버에 직접 핀을 올릴 수 있던 구멍도 커밋 0fc37a7로 막았다.</p></div>
+    <figure class="pf-r"><img src="img/proof-git.png" alt="고친 커밋과 그날 시험 기록을 12월 17일 다시 실행한 화면"></figure>` },
 
-  { covers: ['실제 사용 사례'], html: `
+  { covers: ['실제 사용 사례'], cls: 'prf', html: `
+    <div class="pf-l">
     <h2>발표자가 이틀 동안<br>실제 동네에서 써 봤다</h2>
     <div class="rows">
       <div><span class="k">12월 12~13일</span><span class="v">아이폰 홈 화면에 추가해 쓰며 핀 4개, 댓글 3개, 좋아요 2개를 남겼다</span></div>
@@ -89,7 +92,8 @@ const SLIDES = [
       <div><span class="k">공유</span><span class="v">카톡과 인스타 DM으로 핀 링크를 보내 미리보기가 붙는지, ‘카카오톡으로 보내기’ 카드가 열리는지 직접 받아 봤다</span></div>
       <div><span class="k">그래서 고친 것</span><span class="v">친구 이름이 ‘동네 친구’로 나옴, 아이폰 상단 흐림, 첫 카카오 로그인 뒤 안 돌아옴, 다른 썰 지도 안 뜸</span></div>
     </div>
-    <p class="note">지도에 있는 썰 89개 중 85개, 댓글 294개 중 291개는 빈 지도를 막으려 운영진이 넣은 예시다. 위 숫자는 그것을 뺀 실제 사용이다.</p>` },
+    <p class="note">지도에 있는 썰 89개 중 85개, 댓글 294개 중 291개는 빈 지도를 막으려 운영진이 넣은 예시다. 위 숫자는 그것을 뺀 실제 사용이다.</p></div>
+    <figure class="pf-r"><img src="img/proof-use.png" alt="시험 기록과 다시 돌린 시험을 12월 17일 실행한 화면"></figure>` },
 
   { covers: ['수익 모델'], cls: 'rev', html: `
     <div class="rv-l"><h2>쓰는 사람은 무료,<br>썰 데이터를 가게가 산다</h2><div class="nums"><div><b>2,707억 원</b><span>당근 2025 매출</span></div><div><b>노출당 과금</b><span>반경 300m~1km 광고</span></div><div><b>가게 30곳</b><span>대학가에서 먼저 무료</span></div></div></div>
