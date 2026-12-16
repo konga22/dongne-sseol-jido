@@ -20,13 +20,9 @@ const SLIDES = [
       <div><span class="k">지도 앱 리뷰</span><span class="v">가게 평가뿐. 사람 이야기를 쓸 자리가 없다</span></div>
     </div></div>` },
 
-  { covers: ['기존 방식 대비 효용'], html: `
-    <h2>같은 소개팅 썰이,<br>그 공원 자리에 그대로 남는다</h2>
-    <div class="two">
-      <div class="side"><h3>단톡방에서는</h3><p>길게 쓰고, 지도 앱에서 위치를 찾아 따로 보내고, 친구는 둘을 맞춰 읽는다. 한 달 뒤엔 대화에 묻힌다.</p></div>
-      <div class="side on withshot"><img class="sideshot" src="img/app-pin.jpg" alt=""><h3>얍에서는</h3><p>그 자리에 한 줄 꽂고 공유 한 번. 카톡에 그 동네 지도와 첫 문장이 담긴 카드가 가고, 누르면 그 핀이 바로 열린다.</p><p>썰이 그 자리에 계속 남아, 나중에 그 공원을 지나는 모르는 사람도 읽고 댓글을 단다.</p></div>
-    </div>
-    <p class="note">다시 열 이유도 따로 만들었다. 추억 썰만으로는 2~4일째 다시 열 이유가 약해서, 같은 지도에 72시간 지나면 사라지는 스냅을 얹었다.</p>` },
+  { covers: ['기존 방식 대비 효용'], cls: 'cmp cmp1', html: `
+    <div class="cm-l"><h2>같은 소개팅 썰이,<br>그 공원 자리에 그대로 남는다</h2><div class="cm-t"><div class="side"><h3>단톡방에서는</h3><p>길게 쓰고, 지도 앱에서 위치를 찾아 따로 보내고, 친구는 둘을 맞춰 읽는다. 한 달 뒤엔 대화에 묻힌다.</p></div><div class="side on"><h3>얍에서는</h3><p>그 자리에 한 줄 꽂고 공유 한 번. 카톡에 그 동네 지도와 첫 문장이 담긴 카드가 가고, 누르면 그 핀이 바로 열린다.</p><p>썰이 그 자리에 계속 남아, 나중에 그 공원을 지나는 모르는 사람도 읽고 댓글을 단다.</p></div></div><p class="note">다시 열 이유도 따로 만들었다. 추억 썰만으로는 2~4일째 다시 열 이유가 약해서, 같은 지도에 72시간 지나면 사라지는 스냅을 얹었다.</p></div>
+    <div class="cm-r"><figure class="on"><img src="img/app-pin.jpg" alt=""><figcaption>얍에서는</figcaption></figure></div>` },
 
   { covers: ['핵심 작업 완료', '예외 상황 대응'], cls: 'demo', html: `<div>
     <h2>지금 처음 연 사람으로<br>해 보겠습니다</h2>
@@ -93,12 +89,11 @@ const SLIDES = [
       <div><span class="k">공유</span><span class="v">카톡과 인스타 DM으로 핀 링크를 보내 미리보기가 붙는지, ‘카카오톡으로 보내기’ 카드가 열리는지 직접 받아 봤다</span></div>
       <div><span class="k">그래서 고친 것</span><span class="v">친구 이름이 ‘동네 친구’로 나옴, 아이폰 상단 흐림, 첫 카카오 로그인 뒤 안 돌아옴, 다른 썰 지도 안 뜸</span></div>
     </div>
-    <p class="note tiny">지도에 있는 썰 89개 중 85개, 댓글 294개 중 291개는 빈 지도를 막으려 운영진이 넣은 예시다. 위 숫자는 그것을 뺀 실제 사용이다.</p>` },
+    <p class="note">지도에 있는 썰 89개 중 85개, 댓글 294개 중 291개는 빈 지도를 막으려 운영진이 넣은 예시다. 위 숫자는 그것을 뺀 실제 사용이다.</p>` },
 
-  { covers: ['수익 모델'], html: `
-    <div class="revtop"><h2>쓰는 사람은 무료,<br>썰 데이터를 가게가 산다</h2><div class="money"><div><b>2,707억 원</b><span>당근 2025 매출. 이용자는 무료, 동네 광고로</span></div><div><b>노출당 과금</b><span>‘광고’ 표시 가게 핀, 반경 300m~1km</span></div><div><b>가게 30곳</b><span>대학가 한 곳에서 먼저 무료로 받아 잰다</span></div></div></div>
-    <div class="shots"><figure><img src="img/rev-yap-biz-area.jpg" alt=""><figcaption><b>가게 기준 상권</b>반경 안 썰이 몇 시·무슨 요일에 꽂히나</figcaption></figure><figure><img src="img/rev-yap-biz-me.jpg" alt=""><figcaption><b>내 위치 기준</b>가게 밖에 나가서도 그 자리 기준으로</figcaption></figure><figure><img src="img/rev-yap-biz-ad.jpg" alt=""><figcaption><b>광고 성과</b>노출(예시)·눌러 봄·길찾기</figcaption></figure><figure><img src="img/rev-yap-adpin.jpg" alt=""><figcaption><b>손님이 누르면</b>광고 한 줄과 길찾기가 올라온다</figcaption></figure></div>
-    <p class="note tiny">지금 배포된 얍 비즈니스 화면. 망원 카페거리 예시 가게(지어낸 이름) 반경 500m 썰 35개(예시 34개)로 계산. 출처: 당근 2025년 감사보고서 공시 보도(2026.3.27). 수익 방향은 Gemini 회의(동네썰지도 020).</p>` },
+  { covers: ['수익 모델'], cls: 'rev', html: `
+    <div class="rv-l"><h2>쓰는 사람은 무료,<br>썰 데이터를 가게가 산다</h2><div class="nums"><div><b>2,707억 원</b><span>당근 2025 매출</span></div><div><b>노출당 과금</b><span>반경 300m~1km 광고</span></div><div><b>가게 30곳</b><span>대학가에서 먼저 무료</span></div></div></div>
+    <div class="rv-r"><figure><img src="img/rev-yap-biz-area.jpg" alt=""><figcaption>가게 기준 상권</figcaption></figure><figure><img src="img/rev-yap-biz-ad.jpg" alt=""><figcaption>광고 성과</figcaption></figure><figure><img src="img/rev-yap-adpin.jpg" alt=""><figcaption>손님이 누르면</figcaption></figure></div>` },
 
   { covers: ['외부 공개 판단'], html: `
     <h2>링크만 받은 친구도<br>여기까지는 혼자 쓸 수 있다</h2>
@@ -112,6 +107,11 @@ const SLIDES = [
     <h2>우리 동네에도<br><span class="hl">썰 하나</span> 꽂아 보세요</h2>
     <p class="lead">yapmap.kro.kr</p>
     <p class="by">감사합니다</p>` },
+  { cls: 'refs', html: `
+    <h2>참고와 출처</h2>
+    <div class="rows">
+      <div><span class="k">11쪽</span><span class="v">지금 배포된 얍 비즈니스 화면. 망원 카페거리 예시 가게(지어낸 이름) 반경 500m 썰 35개(예시 34개)로 계산. 출처: 당근 2025년 감사보고서 공시 보도(2026.3.27). 수익 방향은 Gemini 회의(동네썰지도 020).</span></div>
+    </div>` },
 ];
 
 const stage = document.getElementById('stage');
