@@ -156,7 +156,7 @@ function grabDrag() {
 const filtered = (c) => nearPins(c).filter((p) => cat === '전체' || catOf(p) === cat);
 function focusShop() {
   const s = load(), m = opts.map?.(); if (!m || !s.shop) return;
-  const z = R >= 1000 ? 14 : R >= 500 ? 15 : 16, o = origin(s);
+  const z = R >= 1000 ? 14 : R >= 500 ? 15 : 16, o = mode === 'ad' ? s.shop : origin(s);  // 광고는 늘 가게 자리 기준
   m.offsetView(o.lat, o.lng, desk() ? .5 : sheetOpen ? .2 : .46, z, false);
   drawMap();
 }
@@ -351,6 +351,9 @@ function adFormHtml(s) {
     <p class="bz-small">시제품이라 결제는 되지 않고 이 기기에만 저장돼요. 노출 수는 1,000번 노출에 ${won(CPM)}원으로 계산한 추정이에요.</p>`;
 }
 function bindAdStats(s) {
+  // 사람들 지도로 나가 가게 자리(광고 핀)를 보여 준다
+  const see = $('#bz-see');
+  if (see) see.onclick = () => { const sp = s.shop; close(); opts.map?.()?.setView([sp.lat, sp.lng], 16); };
 }
 function bindAdForm(done) {
   const pick = { r: 500, d: 7, b: 10000 };
