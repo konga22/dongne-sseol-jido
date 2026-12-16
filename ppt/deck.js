@@ -98,7 +98,7 @@ const SLIDES = [
   { covers: ['수익 모델'], html: `
     <div class="revtop"><h2>쓰는 사람은 무료,<br>썰 데이터를 가게가 산다</h2><div class="money"><div><b>2,707억 원</b><span>당근 2025 매출. 이용자는 무료, 동네 광고로</span></div><div><b>노출당 과금</b><span>‘광고’ 표시 가게 핀, 반경 300m~1km</span></div><div><b>가게 30곳</b><span>대학가 한 곳에서 먼저 무료로 받아 잰다</span></div></div></div>
     <div class="shots"><figure><img src="img/rev-yap-biz-area.jpg" alt=""><figcaption><b>가게 기준 상권</b>반경 안 썰이 몇 시·무슨 요일에 꽂히나</figcaption></figure><figure><img src="img/rev-yap-biz-me.jpg" alt=""><figcaption><b>내 위치 기준</b>가게 밖에 나가서도 그 자리 기준으로</figcaption></figure><figure><img src="img/rev-yap-biz-ad.jpg" alt=""><figcaption><b>광고 성과</b>날마다 노출(예시)과 내 광고</figcaption></figure><figure><img src="img/rev-yap-adpin.jpg" alt=""><figcaption><b>사람들 지도</b>썰 핀 사이에 ‘광고’ 핀 하나</figcaption></figure></div>
-    <p class="note tiny">지금 배포된 얍 비즈니스 화면. 예시 가게 ‘오후세시 커피’(지어낸 이름)를 망원 카페거리에 두고, 반경 500m 안 썰 45개(이 중 34개는 시연용 예시 썰)로 계산. 출처: 당근 2025년 감사보고서 공시 보도(2026.3.27). 수익 방향은 Gemini 회의(동네썰지도 020).</p>` },
+    <p class="note tiny">지금 배포된 얍 비즈니스 화면. 예시 가게 ‘오후세시 커피’(지어낸 이름)를 망원 카페거리에 두고, 반경 500m 안 썰 35개(이 중 34개는 시연용 예시 썰)로 계산. 지도는 실제 앱과 같은 카카오맵. 출처: 당근 2025년 감사보고서 공시 보도(2026.3.27). 수익 방향은 Gemini 회의(동네썰지도 020).</p>` },
 
   { covers: ['외부 공개 판단'], html: `
     <h2>링크만 받은 친구도<br>여기까지는 혼자 쓸 수 있다</h2>
