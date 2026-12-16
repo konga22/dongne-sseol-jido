@@ -617,11 +617,6 @@ textarea.inp { height: 84px; padding: 12px 16px; border-radius: 16px; resize: no
 #biz .bz-empty { padding: 40px 0; text-align: center; color: var(--sub); font-size: 14px; line-height: 1.6; }
 #biz .bz-prev { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 22px 12px 14px; border-radius: 16px; background: #E9EEF0; }
 #biz .bz-prev p { margin: 0; font-size: 12.5px; color: var(--sub); text-align: center; line-height: 1.45; }
-#biz .bz-pin { position: relative; max-width: 260px; padding: 10px 14px; border-radius: 14px; background: #fff; box-shadow: 0 2px 10px rgba(17, 19, 23, .16); display: flex; flex-direction: column; gap: 2px; }
-#biz .bz-pin::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 14px; height: 14px; margin-left: -7px; background: #fff; transform: rotate(45deg); border-radius: 2px; }
-#biz .bz-pin i { align-self: flex-start; font-style: normal; font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: var(--accent, #FF2E5B); color: #111317; }
-#biz .bz-pin b { font-size: 14px; font-weight: 800; }
-#biz .bz-pin span { font-size: 13.5px; line-height: 1.4; word-break: keep-all; }
 #biz .bz-sum { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; padding: 0 2px; }
 #biz .bz-ads { display: flex; flex-direction: column; }
 #biz .bz-ad { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
@@ -636,3 +631,46 @@ textarea.inp { height: 84px; padding: 12px 16px; border-radius: 16px; resize: no
 #biz .bz-pcard p { margin: 6px 0 0; font-size: 15px; line-height: 1.5; }
 #biz .bz-tag { margin-top: 8px; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--soft); }
 #me .bizrow span { font-weight: 700; }
+
+/* 얍 비즈니스 = 지도 위 화면 전환(2026-12-16): 위 검은 띠 + 아래 데이터 패널, 가운데는 썰 밀도 지도 */
+#biz { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; opacity: 0; transition: opacity .22s; }
+#biz.open { opacity: 1; }
+#biz.open .bz-top, #biz.open .bz-sheet { pointer-events: auto; }
+#biz .bz-top { padding-top: var(--st, 0px); height: calc(56px + var(--st, 0px)); }
+#biz .bz-sheet { flex: none; height: 62%; display: flex; flex-direction: column; background: #fff; border-radius: 20px 20px 0 0; box-shadow: 0 -4px 20px rgba(17, 19, 23, .14); overflow: hidden; }
+#biz .bz-sheet.tall { height: 86%; }
+html[data-biz] #topbar, html[data-biz] #btn-me, html[data-biz] #handle, html[data-biz] #btn-plus, html[data-biz] #btn-locate, html[data-biz] #friendbar, html[data-biz] #strip, html[data-biz] #plusmenu, html[data-biz] .kzoom, html[data-biz] #snaphint, html[data-biz] .full-panel, html[data-biz] #sheet, html[data-biz] #locating { visibility: hidden; }
+#biz .bz-kpi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#biz .bz-kpi div { display: flex; flex-direction: column; gap: 2px; padding: 12px 12px 10px; border-radius: 14px; background: var(--soft); }
+#biz .bz-kpi b { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+#biz .bz-kpi div:first-child b { color: #FF2E5B; }
+#biz .bz-kpi span { font-size: 12px; color: var(--sub); }
+#biz .bz-sec { display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+#biz .bz-sec h3 { margin: 0; font-size: 15px; font-weight: 800; line-height: 1.4; word-break: keep-all; }
+#biz .bz-chart { width: 100%; height: auto; display: block; overflow: visible; }
+#biz .bz-chart text { font-size: 10.5px; fill: var(--sub); font-family: inherit; }
+#biz .bz-stack { display: flex; height: 18px; border-radius: 5px; overflow: hidden; gap: 2px; }
+#biz .bz-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; color: var(--sub); }
+#biz .bz-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; }
+#biz .bz-kw { display: flex; flex-direction: column; gap: 6px; }
+#biz .bz-kw div { display: grid; grid-template-columns: 72px 1fr 24px; align-items: center; gap: 8px; font-size: 13.5px; }
+#biz .bz-kw span { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#biz .bz-kw i { height: 12px; border-radius: 3px; display: block; }
+#biz .bz-kw em { font-style: normal; color: var(--sub); text-align: right; font-variant-numeric: tabular-nums; }
+.bzhex { clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: rgba(255, 46, 91, var(--a)); display: grid; place-items: center; transform: scale(.94); }
+.bzhex b { font-size: 12px; font-weight: 800; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .3); }
+.bzring { border-radius: 50%; border: 2px dashed rgba(17, 19, 23, .55); position: relative; pointer-events: none; }
+.bzring span { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); padding: 1px 8px; border-radius: 999px; background: #111317; color: #fff; font-size: 11px; font-weight: 700; }
+.bzshop { display: flex; justify-content: center; }
+.bzshop b { position: relative; padding: 7px 12px; border-radius: 12px; background: #111317; color: #fff; font-size: 13px; font-weight: 800; white-space: nowrap; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+.bzshop b::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; margin-left: -5px; background: #111317; transform: rotate(45deg); }
+/* 광고 핀(비즈니스 미리보기와 일반 지도에 같은 모양) */
+.adpin { position: relative; max-width: 240px; padding: 8px 12px; border-radius: 14px; background: #fff; color: #111317; box-shadow: 0 2px 10px rgba(17, 19, 23, .2); display: flex; flex-direction: column; gap: 2px; text-align: left; }
+.adpin::after { content: ''; position: absolute; left: 50%; bottom: -6px; width: 12px; height: 12px; margin-left: -6px; background: #fff; transform: rotate(45deg); }
+.adpin i { align-self: flex-start; font-style: normal; font-size: 10.5px; font-weight: 800; padding: 1px 6px; border-radius: 999px; background: #111317; color: #fff; }
+.adpin b { font-size: 13.5px; font-weight: 800; }
+.adpin span { font-size: 12.5px; line-height: 1.35; word-break: keep-all; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; }
+.adpin.onmap { width: 200px; box-sizing: border-box; cursor: pointer; }
+@media (min-width: 1024px) {
+  #biz .bz-sheet, #biz .bz-sheet.tall { position: absolute; top: 56px; bottom: 0; left: 0; width: var(--side, 400px); height: auto; border-radius: 0; box-shadow: 1px 0 0 var(--line); }
+}
