@@ -18,7 +18,7 @@ const CPM = 3000;        // 1,000번 노출에 3,000원(가정)
 const DEMO = { name: '오후세시 커피', kind: '카페', line: '한강공원 가는 길, 창가 자리 많은 작은 카페', lat: 37.5556, lng: 126.8988, area: '망원동', demo: true };
 const ACC = '#FF2E5B', GREY = '#D5D8DE', INK = '#111317';
 
-let el = null, tab = 'area', opts = {}, R = 500;
+let el = null, opts = {}, R = 500;
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { shop: null, ads: [] }; } catch { return { shop: null, ads: [] }; } };
 const save = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
 const won = (n) => n.toLocaleString('ko-KR');
@@ -37,29 +37,141 @@ export function activeAd() {
   return a ? { ...a, shop: s.shop } : null;
 }
 
+/* ---------- 화면 틀: 얍과 같은 순서(로딩 → 사용법 → 홈) ----------
+   홈도 얍 홈과 같은 자리: 위 가운데 탭(상권·광고), 왼쪽 위 동그란 버튼(얍으로), 오른쪽 위 알약(내 가게),
+   그 아래 칩 줄(반경·썰 종류), 지도, 아래 알약(데이터 보기)과 큰 버튼(+ 광고 핀 만들기), 왼쪽 아래 가게 위치 버튼. */
+const TUT = 'dss:v1:biz-tut';
+let mode = 'area', cat = '전체', sheetOpen = false;
+const seen = () => { try { return localStorage.getItem(TUT) === '1'; } catch { return true; } };
+const markSeen = () => { try { localStorage.setItem(TUT, '1'); } catch {} };
+const desk = () => matchMedia('(min-width:1024px)').matches;
+const svgBack = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4.5L7 10l5.5 5.5"/></svg>';
+const svgShop = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l1.5-4.5h11L17 8M3 8h14M3 8a2.3 2.3 0 0 0 4.7 0 2.3 2.3 0 0 0 4.6 0A2.3 2.3 0 0 0 17 8M4.5 10.5V16.5h11v-6M8.5 16.5v-3.5h3v3.5"/></svg>';
+
 export function openBiz(o = {}) {
   opts = o;
   if (!el) {
     el = document.createElement('section');
     el.id = 'biz'; el.setAttribute('aria-label', '얍 비즈니스');
     $('#phone').appendChild(el);
-    // 위 띠·아래 패널에서 시작한 누름이 지도로 새지 않게(가운데 빈 곳은 지도를 그대로 움직인다)
-    ['click', 'mousedown', 'touchstart', 'pointerdown', 'wheel', 'dblclick'].forEach((t) => el.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
+    // 버튼·패널에서 시작한 누름이 지도로 새지 않게(빈 곳은 지도를 그대로 움직인다)
+    ['click', 'mousedown', 'touchstart', 'pointerdown', 'wheel', 'dblclick'].forEach((t) => el.addEventListener(t, (e) => { if (e.target.closest('.bz-ui')) e.stopPropagation(); }, { passive: true }));
   }
-  tab = 'area'; document.documentElement.dataset.biz = '1'; el.classList.add('open');
-  draw(); focusShop();
+  mode = 'area'; cat = '전체'; sheetOpen = desk();
+  document.documentElement.dataset.biz = '1'; el.classList.add('open');
+  // 1) 로딩: 얍 첫 화면처럼 잠깐(가게 근처 썰을 모으는 동안)
+  el.innerHTML = `<div class="bz-ui bz-load"><div class="bz-logo"><b>얍</b><i>비즈니스</i></div><p>우리 가게 근처 썰 모으는 중</p><span class="bz-spin" aria-hidden="true"></span></div>`;
+  opts.map?.()?.clearGroup('pins');
+  setTimeout(() => { if (!bizOn()) return; seen() ? afterTut() : tutorial(); }, 900);
 }
+function afterTut() { if (!load().shop) setup(); else home(); }
 function close() {
-  el.classList.remove('open'); delete document.documentElement.dataset.biz;
+  el.classList.remove('open'); el.innerHTML = ''; delete document.documentElement.dataset.biz;
   opts.map?.()?.clearGroup('biz');
   opts.onClose && opts.onClose();
 }
+
+/* ---------- 2) 사용법(처음 한 번): 얍 사용법과 같은 틀 ---------- */
+const hexArt = () => `<div class="t-map bzt-map"><i></i><i></i><i></i>${[[38, 30, .9], [52, 22, .55], [52, 40, .7], [24, 40, .35], [66, 34, .3], [38, 50, .45]].map(([x, y, a]) => `<span class="bzt-hex" style="left:${x}%;top:${y}%;--a:${a}"></span>`).join('')}<span class="bzt-shop">우리 가게</span></div>`;
+const chartArt = () => `<div class="t-map bzt-chart"><div><b>저녁 6~9시</b><span>썰이 가장 많이 꽂혀요</span></div><svg viewBox="0 0 240 90">${[18, 10, 8, 14, 22, 30, 26, 44, 70, 84, 52, 30].map((v, i) => `<rect x="${i * 20 + 3}" y="${88 - v}" width="14" height="${v}" rx="2" fill="${i === 9 || i === 8 ? ACC : GREY}"/>`).join('')}</svg></div>`;
+const adArt = () => `<div class="t-map bzt-ad"><i></i><i></i><i></i><div class="adpin"><i>광고</i><b>오후세시 커피</b><span>창가 자리 비어 있어요</span></div></div>`;
+const SLIDES = [
+  { art: hexArt, h: '썰이 몰린 곳이<br>지도에 진하게 칠해져요', p: '동네 사람들이 직접 꽂은 썰을 육각 칸으로 모았어요. 진할수록 이야기가 많이 쌓인 곳이에요.' },
+  { art: chartArt, h: '언제, 무슨 이야기가<br>오가는지 그래프로 봐요', p: '시간대·요일·자주 나온 말로 우리 가게 근처 손님을 읽어요.' },
+  { art: adArt, h: '광고 핀 하나로<br>사람들 지도에 가게를 띄워요', p: '반경과 기간을 고르면 ‘광고’ 표시가 붙은 핀이 근처 사람들 지도에 떠요.' },
+];
+function tutorial() {
+  let i = 0;
+  el.innerHTML = `<div class="bz-ui bz-tut"><button class="t-skip" id="bzt-skip">건너뛰기</button><div class="t-slides" id="bzt-sl">${SLIDES.map((s, k) => `<article aria-label="${k + 1}/${SLIDES.length}"><div class="t-art">${s.art()}</div><h2>${s.h}</h2><p>${s.p}</p></article>`).join('')}</div><div class="t-dots" id="bzt-dots">${SLIDES.map(() => '<i></i>').join('')}</div><button class="big t-next" id="bzt-next">다음</button></div>`;
+  const sl = $('#bzt-sl'); let lock = 0;
+  const show = (k) => { i = k; [...$('#bzt-dots').children].forEach((d, n) => d.classList.toggle('on', n === k)); $('#bzt-next').textContent = k === SLIDES.length - 1 ? '시작하기' : '다음'; };
+  sl.addEventListener('scroll', () => { if (Date.now() < lock) return; const k = Math.round(sl.scrollLeft / sl.clientWidth); if (k !== i) show(k); }, { passive: true });
+  $('#bzt-next').onclick = () => { if (i >= SLIDES.length - 1) { markSeen(); return afterTut(); } show(i + 1); lock = Date.now() + 700; sl.scrollTo({ left: (i) * sl.clientWidth, behavior: 'smooth' }); };
+  $('#bzt-skip').onclick = () => { markSeen(); afterTut(); };
+  show(0);
+}
+
+/* ---------- 가게 등록(가게가 없을 때) ---------- */
+function setup() {
+  el.innerHTML = `<div class="bz-ui bz-panel"><div class="bz-bar"><button class="bz-icon" id="bz-x" aria-label="얍으로 돌아가기">${svgBack}</button><h2>가게 등록</h2><span></span></div><div class="bz-body">${setupHtml()}</div></div>`;
+  $('#bz-x').onclick = close; bindSetup();
+}
+
+/* ---------- 3) 홈 ---------- */
+function cats(list) { const m = new Map(); list.forEach((p) => { const k = catOf(p); m.set(k, (m.get(k) || 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1]).map(([k]) => k); }
+const catOf = (p) => (p.kind === '지금' ? '스냅' : normCat(p.emotion));
+function home() {
+  const s = load(); if (!s.shop) return setup();
+  const all = nearPins(s.shop), list = filtered(s.shop);
+  const live = s.ads.filter((a) => a.end > Date.now());
+  el.innerHTML = `
+    <div class="bz-ui bz-topbar">
+      <button class="bz-icon glass" id="bz-x" aria-label="얍으로 돌아가기">${svgBack}</button>
+      <div class="bz-mode glass" role="tablist"><button data-m="area" class="${mode === 'area' ? 'on' : ''}">상권</button><button data-m="ad" class="${mode === 'ad' ? 'on' : ''}">광고</button></div>
+      <button class="bz-me glass" id="bz-me">내 가게</button>
+      ${mode === 'area' ? `<div class="bz-chips" id="bz-chips">${RADII.map(([v, t]) => `<button class="chip glass ${v === R ? 'on' : ''}" data-r="${v}">${t}</button>`).join('')}<i class="bz-div"></i>${['전체', ...cats(all)].map((k) => `<button class="chip glass ${k === cat ? 'on' : ''}" data-c="${esc(k)}">${esc(k)}</button>`).join('')}</div>` : ''}
+    </div>
+    <button class="bz-ui bz-locate glass" id="bz-loc" aria-label="가게 위치로">${svgShop}</button>
+    <button class="bz-ui bz-handle glass" id="bz-handle">${mode === 'area' ? `반경 안 썰 ${list.length}개 · 그래프 보기` : `진행 중 광고 ${live.length}개 · 성과 보기`}</button>
+    <button class="bz-ui big bz-plus" id="bz-plus">+ 광고 핀 만들기</button>
+    <div class="bz-ui bz-sheet${sheetOpen ? ' open' : ''}" id="bz-sheet" aria-hidden="${!sheetOpen}"><button class="bz-grab" id="bz-grab" aria-label="접기"><i></i></button><div class="bz-body" id="bz-body">${mode === 'area' ? areaHtml(s) + nearHtml(s) : adStatsHtml(s)}</div></div>`;
+  $('#bz-x').onclick = close;
+  $('#bz-me').onclick = shopPanel;
+  $('#bz-plus').onclick = adPanel;
+  $('#bz-loc').onclick = () => focusShop();
+  $('#bz-handle').onclick = () => setSheet(true);
+  $('#bz-grab').onclick = () => setSheet(false);
+  grabDrag();
+  el.querySelector('.bz-mode').onclick = (e) => { const b = e.target.closest('button'); if (!b || b.dataset.m === mode) return; mode = b.dataset.m; home(); drawMap(); };
+  if ($('#bz-chips')) $('#bz-chips').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.r) { R = +b.dataset.r; home(); focusShop(); } else { cat = b.dataset.c; home(); drawMap(); } };
+  if (mode === 'area') bindNear(); else bindAdStats(s);
+  focusShop();
+}
+function setSheet(on) {
+  if (desk()) on = true;
+  sheetOpen = on; const sh = $('#bz-sheet'); if (!sh) return;
+  sh.classList.toggle('open', on); sh.setAttribute('aria-hidden', String(!on));
+  if (on) sh.querySelector('.bz-body').scrollTop = 0;
+  focusShop();
+}
+// 시트 손잡이를 아래로 끌면 접힌다
+function grabDrag() {
+  const g = $('#bz-grab'), sh = $('#bz-sheet'); let y0 = null;
+  g.addEventListener('pointerdown', (e) => { y0 = e.clientY; g.setPointerCapture(e.pointerId); });
+  g.addEventListener('pointermove', (e) => { if (y0 == null) return; const d = Math.max(0, e.clientY - y0); sh.style.transform = `translateY(${d}px)`; });
+  const up = (e) => { if (y0 == null) return; const d = e.clientY - y0; y0 = null; sh.style.transform = ''; if (d > 60) setSheet(false); };
+  g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+}
+const filtered = (shop) => nearPins(shop).filter((p) => cat === '전체' || catOf(p) === cat);
 function focusShop() {
-  const s = load(), m = opts.map?.(); if (!m) return;
-  if (s.shop) m.offsetView(s.shop.lat, s.shop.lng, matchMedia('(min-width:1024px)').matches ? .5 : .24, R >= 1000 ? 14 : R >= 500 ? 15 : 16, false);
+  const s = load(), m = opts.map?.(); if (!m || !s.shop) return;
+  const z = R >= 1000 ? 14 : R >= 500 ? 15 : 16;
+  m.offsetView(s.shop.lat, s.shop.lng, desk() ? .5 : sheetOpen ? .2 : .46, z, false);
   drawMap();
 }
 
+/* ---------- 내 가게(얍의 '내 정보' 자리) ---------- */
+function shopPanel() {
+  const s = load(), sp = s.shop;
+  const p = document.createElement('div'); p.className = 'bz-ui bz-panel';
+  p.innerHTML = `<div class="bz-bar"><span></span><h2>내 가게</h2><button class="bz-txt" id="bzp-x">닫기</button></div><div class="bz-body">${shopHtml(s)}
+    <div class="bz-rows"><button id="bzp-tut"><b>사용법 다시 보기</b><span>›</span></button><button id="bzp-out"><b>얍으로 돌아가기</b><span>›</span></button></div></div>`;
+  el.appendChild(p);
+  const shut = () => p.remove();
+  p.querySelector('#bzp-x').onclick = shut;
+  p.querySelector('#bzp-tut').onclick = () => tutorial();
+  p.querySelector('#bzp-out').onclick = close;
+  bindShop(shut);
+}
+/* ---------- 광고 핀 만들기(얍의 '썰 꽂기' 자리) ---------- */
+function adPanel() {
+  const s = load();
+  const p = document.createElement('div'); p.className = 'bz-ui bz-panel';
+  p.innerHTML = `<div class="bz-bar"><button class="bz-icon" id="bza-x" aria-label="닫기">${svgBack}</button><h2>광고 핀 만들기</h2><span></span></div><div class="bz-body">${adFormHtml(s)}</div>`;
+  el.appendChild(p);
+  p.querySelector('#bza-x').onclick = () => p.remove();
+  bindAdForm(() => { p.remove(); mode = 'ad'; sheetOpen = true; home(); });
+}
 /* ---------- 지도: 썰이 몰린 곳(육각 칸) + 가게 + 반경 고리 ---------- */
 export function drawMap() {
   const m = opts.map?.(); if (!m || !bizOn()) return;
@@ -70,7 +182,8 @@ export function drawMap() {
   const pxm = Math.abs(p1.x - p0.x) / 100;       // 1m가 몇 px인지
   const S = R >= 1000 ? 120 : R >= 500 ? 80 : 55;  // 육각 칸 크기(m, 가운데에서 꼭짓점까지)
   const cells = new Map();
-  for (const p of nearPins(sp, R)) {
+  if (mode === 'ad') return drawAdMap(m, s, sp, pxm);
+  for (const p of nearPins(sp, R).filter((p) => cat === '전체' || catOf(p) === cat)) {
     const x = (p.lng - sp.lng) * 111320 * cos, y = (p.lat - sp.lat) * 111320;
     const q = (Math.sqrt(3) / 3 * x - y / 3) / S, r = (2 / 3 * y) / S;      // 뾰족한 위 육각, 축 좌표(y는 북쪽이 +)
     let rx = Math.round(q), rz = Math.round(r); const ry = Math.round(-q - r);
@@ -91,23 +204,16 @@ export function drawMap() {
   m.addOverlay({ lat: sp.lat, lng: sp.lng, group: 'biz', w: 140, h: 40, ax: 70, ay: 40, z: 30, html: `<div class="bzshop"><b>${esc(sp.name)}</b></div>` });
 }
 
-function draw() {
-  const s = load();
-  const top = `<div class="bz-top"><b class="bz-wm">얍<i>비즈니스</i></b><button id="bz-x">얍으로 돌아가기</button></div>`;
-  if (!s.shop) { el.innerHTML = top + `<div class="bz-sheet tall"><div class="bz-body">${setupHtml()}</div></div>`; bindSetup(); }
-  else {
-    el.innerHTML = top + `<div class="bz-sheet"><div class="bz-body" id="bz-body">${({ area: areaHtml, near: nearHtml, ad: adHtml, shop: shopHtml })[tab](s)}</div>
-      <nav class="bz-tabs">${[['area', '상권'], ['near', '손님 썰'], ['ad', '광고'], ['shop', '내 가게']].map(([k, t]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${t}</button>`).join('')}</nav></div>`;
-    el.querySelector('.bz-tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) { tab = b.dataset.t; draw(); } };
-    ({ area: bindArea, near: bindNear, ad: bindAd, shop: bindShop })[tab](s);
-  }
-  $('#bz-x').onclick = close;
+function drawAdMap(m, s, sp, pxm) {
+  const a = s.ads.filter((x) => x.end > Date.now()).sort((x, y) => y.start - x.start)[0];
+  const r = a ? a.radius : R, d = 2 * r * pxm;
+  m.addOverlay({ lat: sp.lat, lng: sp.lng, group: 'biz', w: d, h: d, ax: d / 2, ay: d / 2, z: 1, html: `<div class="bzring ad" style="width:${d}px;height:${d}px"><span>광고 반경 ${rname(r)}</span></div>` });
+  m.addOverlay({ lat: sp.lat, lng: sp.lng, group: 'biz', w: 200, h: 74, ax: 100, ay: 74, z: 30, html: `<div class="adpin onmap"><i>광고</i><b>${esc(sp.name)}</b><span>${esc(a ? a.text : '광고 핀을 만들면 여기 떠요')}</span></div>` });
 }
 
 /* ---------- 처음: 가게 등록 ---------- */
 function setupHtml() {
-  return `<h2 class="bz-h">우리 가게 근처에서<br>어떤 이야기가 쌓이는지 보세요</h2>
-    <p class="bz-p">얍에는 동네 사람들이 직접 꽂은 썰이 쌓여요. 가게를 등록하면 그 썰로 근처 상권(언제·무슨 이야기·어디에 몰리는지)을 그래프로 보고, ‘광고’ 표시 핀을 반경 안에 띄울 수 있어요.</p>
+  return `<h2 class="bz-h">우리 가게를 알려 주세요</h2>
     <label class="bz-f"><span>가게 이름</span><input id="bz-name" maxlength="20" placeholder="예: 오후세시 커피"></label>
     <div class="bz-f"><span>업종</span><div class="bz-chips" id="bz-kind">${KINDS.map((k, i) => `<button data-k="${k}" class="${i === 0 ? 'on' : ''}">${k}</button>`).join('')}</div></div>
     <label class="bz-f"><span>한 줄 소개</span><input id="bz-line" maxlength="30" placeholder="손님에게 보일 한 줄(30자)"></label>
@@ -122,7 +228,7 @@ function bindSetup() {
   $('#bz-make').onclick = () => {
     const name = $('#bz-name').value.trim(); if (!name) { toast('가게 이름을 적어 주세요'); $('#bz-name').focus(); return; }
     const c = (opts.center && opts.center()) || DEMO;
-    save({ shop: { name, kind, line: $('#bz-line').value.trim(), lat: c.lat, lng: c.lng, area: '' }, ads: [] }); tab = 'area'; draw(); focusShop(); toast('가게를 등록했어요');
+    save({ shop: { name, kind, line: $('#bz-line').value.trim(), lat: c.lat, lng: c.lng, area: '' }, ads: [] }); mode = 'area'; home(); toast('가게를 등록했어요');
   };
   $('#bz-demo').onclick = () => {
     const end = Date.now() + 4 * 86400e3;
@@ -134,7 +240,7 @@ function bindSetup() {
       if (best && best[1] >= 3) c = { lat: best[0].lat + .0004, lng: best[0].lng + .0004 };
     }
     save({ shop: { ...DEMO, lat: c.lat, lng: c.lng, area: c === DEMO ? DEMO.area : '' }, ads: [{ id: 'demo-ad', text: '오늘 소개팅 끝났으면 창가 자리 비어 있어요', radius: 500, days: 7, budget: 10000, start: end - 7 * 86400e3, end, demo: true }] });
-    tab = 'area'; draw(); focusShop();
+    mode = 'area'; home();
   };
 }
 
@@ -157,10 +263,10 @@ function bars(vals, labels, { h = 92, hi = -1, unit = '' } = {}) {
     return `<rect x="${(i * bw + bw * .14).toFixed(1)}" y="${(h - bh).toFixed(1)}" width="${(bw * .72).toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="${i === hi || (hi === -2 && v === max && v) ? ACC : GREY}"/>`;
   }).join('')}${labels.map(([i, t]) => `<text x="${(i * bw + bw / 2).toFixed(1)}" y="${h + 14}" text-anchor="middle">${t}</text>`).join('')}</svg>`;
 }
-const radChips = () => `<div class="bz-chips" id="bz-rr">${RADII.map(([v, t]) => `<button data-v="${v}" class="${v === R ? 'on' : ''}">반경 ${t}</button>`).join('')}</div>`;
 function areaHtml(s) {
-  const sp = s.shop, list = nearPins(sp), now = Date.now();
-  if (!list.length) return `${radChips()}<div class="bz-empty">반경 안에 아직 썰이 없어요.<br>반경을 넓히거나, 가게 앞에서 손님에게 얍을 알려 보세요.</div>`;
+  const sp = s.shop, list = filtered(sp), now = Date.now();
+  const head = `<div class="bz-sh"><b>우리 가게 근처 상권</b><span>반경 ${rname(R)}${cat !== '전체' ? ' · ' + esc(cat) : ''}</span></div>`;
+  if (!list.length) return `${head}<div class="bz-empty">반경 안에 아직 썰이 없어요.<br>반경을 넓히거나, 가게 앞에서 손님에게 얍을 알려 보세요.</div>`;
   const wk = list.filter((p) => now - p.createdAt < 7 * 86400e3).length;
   const likes = list.reduce((n, p) => n + (p.likes || 0), 0);
   const hr = Array(24).fill(0); list.forEach((p) => hr[new Date(p.createdAt).getHours()]++);
@@ -168,17 +274,17 @@ function areaHtml(s) {
   const hname = (x) => (x < 6 ? '새벽' : x < 12 ? '오전' : x < 18 ? '오후' : '저녁');
   const wd = Array(7).fill(0); list.forEach((p) => wd[(new Date(p.createdAt).getDay() + 6) % 7]++);
   const wdn = ['월', '화', '수', '목', '금', '토', '일'], wmax = wd.indexOf(Math.max(...wd));
-  const cat = new Map(); list.forEach((p) => { const k = p.kind === '지금' ? '스냅' : normCat(p.emotion); cat.set(k, (cat.get(k) || 0) + 1); });
-  const cats = [...cat].sort((a, b) => b[1] - a[1]);
+  const cm = new Map(); list.forEach((p) => { const k = catOf(p); cm.set(k, (cm.get(k) || 0) + 1); });
+  const cats = [...cm].sort((a, b) => b[1] - a[1]);
   const shades = [ACC, '#3A3F48', '#7A818D', '#A9AEB8', '#CDD1D7', '#E4E6EA', '#EFF0F2'];
   const tr = Array(8).fill(0); list.forEach((p) => { const k = Math.floor((now - p.createdAt) / (7 * 86400e3)); if (k < 8) tr[7 - k]++; });
   const tmax = Math.max(1, ...tr), pts = tr.map((v, i) => [(i / 7 * 296 + 12).toFixed(1), (66 - v / tmax * 56).toFixed(1)]);
   const kw = words(list), kmax = kw.length ? kw[0][1] : 1;
   const places = [...list.reduce((m, p) => m.set(p.place, (m.get(p.place) || []).concat(p)), new Map())].sort((a, b) => b[1].length - a[1].length).slice(0, 3);
-  return `${radChips()}
+  return `${head}
     <div class="bz-kpi"><div><b>${list.length}</b><span>반경 안 썰</span></div><div><b>${wk}</b><span>최근 7일</span></div><div><b>${likes}</b><span>공감</span></div></div>
-    <section class="bz-sec"><h3>${hname(bi)} ${bi % 12 || 12}시~${(bi + 3) % 12 || 12}시에 썰이 가장 많이 꽂혀요</h3>${bars(hr, [[0, '0시'], [6, '6시'], [12, '12시'], [18, '18시'], [23, '23시']], { hi: -2, unit: '시간대별 썰 수' })}</section>
-    <section class="bz-sec"><h3>${wdn[wmax]}요일에 가장 많아요</h3>${bars(wd, wdn.map((t, i) => [i, t]), { h: 60, hi: wmax, unit: '요일별 썰 수' })}</section>
+    <section class="bz-sec"><h3>${hname(bi)} ${bi % 12 || 12}시~${(bi + 3) % 12 || 12}시에 썰이 가장 많이 꽂혀요</h3>${bars(hr, [[0, '0시'], [6, '6시'], [12, '12시'], [18, '18시'], [23, '23시']], { h: 64, hi: -2, unit: '시간대별 썰 수' })}</section>
+    <section class="bz-sec"><h3>${wdn[wmax]}요일에 가장 많아요</h3>${bars(wd, wdn.map((t, i) => [i, t]), { h: 42, hi: wmax, unit: '요일별 썰 수' })}</section>
     <section class="bz-sec"><h3>근처 썰의 ${Math.round(cats[0][1] / list.length * 100)}%가 '${esc(cats[0][0])}'</h3>
       <div class="bz-stack">${cats.map(([k, n], i) => `<i style="flex:${n};background:${shades[Math.min(i, 6)]}"></i>`).join('')}</div>
       <div class="bz-legend">${cats.slice(0, 5).map(([k, n], i) => `<span><i style="background:${shades[Math.min(i, 6)]}"></i>${esc(k)} ${Math.round(n / list.length * 100)}%</span>`).join('')}</div></section>
@@ -187,25 +293,20 @@ function areaHtml(s) {
     <section class="bz-sec"><h3>썰이 몰린 곳</h3><div class="bz-list">${places.map(([pl, ps]) => `<button data-id="${esc(ps[0].id)}"><b>${esc(pl)}</b><em>썰 ${ps.length}개 · 가게에서 ${Math.round(distM(ps[0], sp))}m</em></button>`).join('')}</div></section>
     <p class="bz-small">지금 지도에 있는 썰 ${list.length}개로 계산했어요. 지도 위 육각 칸이 진할수록 썰이 많이 꽂힌 곳이에요.</p>`;
 }
-function bindArea() {
-  $('#bz-rr').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R = +b.dataset.v; draw(); focusShop(); };
-  bindNear();
-}
 
 /* ---------- 손님 썰(진짜 핀) ---------- */
 function nearHtml(s) {
-  const list = nearPins(s.shop);
-  return `<h2 class="bz-h2">우리 가게 근처 썰 <small>반경 ${rname(R)} · ${list.length}개</small></h2>
-    <p class="bz-small">동네 사람들이 직접 꽂은 썰이에요. 가게는 읽기만 하고, 썰에 광고 댓글을 달 수는 없어요.</p>
-    <div class="bz-list">${list.length ? list.slice(0, 40).map((p) => `<button data-id="${esc(p.id)}"><b>${esc(p.place)}</b><span>${esc(String(p.story || '').slice(0, 60))}</span><em>${p.kind === '지금' ? '스냅' : esc(normCat(p.emotion))} · ${Math.round(distM(p, s.shop))}m · ${ago(p.createdAt)}</em></button>`).join('')
-      : '<div class="bz-empty">아직 근처에 꽂힌 썰이 없어요.</div>'}</div>`;
+  const list = filtered(s.shop);
+  if (!list.length) return '';
+  return `<section class="bz-sec"><h3>손님 썰 ${list.length}개 <small>가게는 읽기만 해요</small></h3>
+    <div class="bz-list">${list.slice(0, 40).map((p) => `<button data-id="${esc(p.id)}"><b>${esc(p.place)}</b><span>${esc(String(p.story || '').slice(0, 60))}</span><em>${esc(catOf(p))} · ${Math.round(distM(p, s.shop))}m · ${ago(p.createdAt)}</em></button>`).join('')}</div></section>`;
 }
 function bindNear() {
   el.querySelectorAll('.bz-list').forEach((l) => { l.onclick = (e) => { const b = e.target.closest('button[data-id]'); if (!b) return; const p = store.pin(b.dataset.id); if (p && opts.onOpenPin) { close(); opts.onOpenPin(p); } }; });
 }
 
 /* ---------- 광고 ---------- */
-function adHtml(s) {
+function adStatsHtml(s) {
   const now = Date.now();
   const mine = s.ads.slice().sort((a, b) => b.start - a.start);
   const rows = mine.map((a) => {
@@ -221,9 +322,11 @@ function adHtml(s) {
     const days = Array.from({ length: live.days }, (_, i) => { const t = live.start + i * 86400e3; return t > now ? 0 : Math.round(per * 7 * wd[new Date(t).getDay()] / tot); });
     chart = `<section class="bz-sec"><h3>진행 중 광고, 날마다 노출(예시)</h3>${bars(days, days.map((_, i) => [i, i + 1 + '일']).filter((_, i) => live.days <= 7 || i % 2 === 0), { h: 70, hi: -2, unit: '날마다 노출' })}</section>`;
   }
-  return `${chart}${rows ? `<h2 class="bz-h2">내 광고</h2><div class="bz-ads">${rows}</div>${live ? '<button class="bz-ghost" id="bz-see">사람들 지도에서 내 광고 보기</button>' : ''}` : ''}
-    <h2 class="bz-h2">광고 핀 만들기</h2>
-    <div class="bz-prev"><div class="adpin"><i>광고</i><b>${esc(s.shop.name)}</b><span id="bz-pl">한 줄을 적으면 여기 보여요</span></div><p>사람들 지도에는 이렇게 보여요. 썰 핀과 섞이지 않게 늘 ‘광고’ 표시가 붙어요.</p></div>
+  if (!mine.length) return `<div class="bz-sh"><b>내 광고</b><span>아직 없어요</span></div><div class="bz-empty">광고 핀을 만들면 근처 사람들 지도에<br>‘광고’ 표시가 붙은 가게 핀이 떠요.</div>`;
+  return `<div class="bz-sh"><b>내 광고</b><span>${mine.filter((a) => a.end > now).length}개 진행 중</span></div>${chart}<div class="bz-ads">${rows}</div>${live ? '<button class="bz-ghost" id="bz-see">사람들 지도에서 내 광고 보기</button>' : ''}`;
+}
+function adFormHtml(s) {
+  return `<div class="bz-prev"><div class="adpin"><i>광고</i><b>${esc(s.shop.name)}</b><span id="bz-pl">한 줄을 적으면 여기 보여요</span></div><p>사람들 지도에는 이렇게 보여요. 썰 핀과 섞이지 않게 늘 ‘광고’ 표시가 붙어요.</p></div>
     <label class="bz-f"><span>한 줄(40자)</span><input id="bz-text" maxlength="40" placeholder="예: 오늘 소개팅 끝났으면 창가 자리 비어 있어요"></label>
     <div class="bz-f"><span>보일 반경</span><div class="bz-chips" id="bz-r">${RADII.map(([v, t], i) => `<button data-v="${v}" class="${i === 1 ? 'on' : ''}">${t}</button>`).join('')}</div></div>
     <div class="bz-f"><span>기간</span><div class="bz-chips" id="bz-d">${DAYS.map((v, i) => `<button data-v="${v}" class="${i === 1 ? 'on' : ''}">${v}일</button>`).join('')}</div></div>
@@ -232,7 +335,9 @@ function adHtml(s) {
     <button class="big" id="bz-go">광고 시작하기</button>
     <p class="bz-small">시제품이라 결제는 되지 않고 이 기기에만 저장돼요. 노출 수는 1,000번 노출에 ${won(CPM)}원으로 계산한 추정이에요.</p>`;
 }
-function bindAd(s) {
+function bindAdStats(s) {
+}
+function bindAdForm(done) {
   const pick = { r: 500, d: 7, b: 10000 };
   const sum = () => { $('#bz-sum').innerHTML = `<span>총 ${won(pick.b * pick.d)}원</span><span>예상 노출 약 ${won(reach(pick.b, pick.d))}번</span>`; };
   [['#bz-r', 'r'], ['#bz-d', 'd'], ['#bz-b', 'b']].forEach(([sel, k]) => {
@@ -244,23 +349,21 @@ function bindAd(s) {
     const text = $('#bz-text').value.trim(); if (!text) { toast('광고 한 줄을 적어 주세요'); $('#bz-text').focus(); return; }
     const st = load(), start = Date.now();
     st.ads.push({ id: 'ad' + start, text, radius: pick.r, days: pick.d, budget: pick.b, start, end: start + pick.d * 86400e3 });
-    save(st); draw(); toast('광고를 시작했어요(시제품: 결제 없음)');
+    save(st); done(); toast('광고를 시작했어요(시제품: 결제 없음)');
   };
-  const see = $('#bz-see');
-  if (see) see.onclick = () => { const sp = s.shop; close(); opts.map?.()?.setView([sp.lat, sp.lng], 16); };
 }
 
 /* ---------- 내 가게 ---------- */
 function shopHtml(s) {
   const sp = s.shop;
-  return `<h2 class="bz-h2">손님에게 보이는 가게 카드</h2>
+  return `<div class="bz-sh"><b>손님에게 보이는 가게 카드</b></div>
     <div class="bz-pcard"><span class="bz-av">${esc(Array.from(sp.name)[0])}</span><b>${esc(sp.name)}</b><em>${esc(sp.kind)}${sp.area ? ' · ' + esc(sp.area) : ''}</em><p>${esc(sp.line || '한 줄 소개가 아직 없어요')}</p><span class="bz-tag">근처 썰 ${nearPins(sp, 500).length}개</span></div>
     <label class="bz-f"><span>한 줄 소개</span><input id="bz-line2" maxlength="30" value="${esc(sp.line || '')}"></label>
     <button class="big" id="bz-save">저장하기</button>
     <button class="bz-ghost danger" id="bz-del">가게 지우기</button>
     ${sp.demo ? '<p class="bz-small">지금은 예시 가게예요. 지우면 내 가게를 새로 등록할 수 있어요.</p>' : ''}`;
 }
-function bindShop() {
-  $('#bz-save').onclick = () => { const st = load(); st.shop.line = $('#bz-line2').value.trim(); save(st); draw(); toast('저장했어요'); };
-  $('#bz-del').onclick = () => { save({ shop: null, ads: [] }); opts.map?.()?.clearGroup('biz'); tab = 'area'; draw(); toast('가게를 지웠어요'); };
+function bindShop(shut) {
+  $('#bz-save').onclick = () => { const st = load(); st.shop.line = $('#bz-line2').value.trim(); save(st); shut(); home(); toast('저장했어요'); };
+  $('#bz-del').onclick = () => { save({ shop: null, ads: [] }); opts.map?.()?.clearGroup('biz'); mode = 'area'; setup(); toast('가게를 지웠어요'); };
 }
