@@ -9,7 +9,7 @@ import { openTutorial } from './tutorial.js';
 import { countReports } from './adminreports.js';
 
 const el = $('#me'), btn = $('#btn-me');
-let onClose = null, onOpen = null, onFoot = null, onFriends = null, onReports = null;
+let onClose = null, onOpen = null, onFoot = null, onFriends = null, onReports = null, onBiz = null;
 
 // 보이는 이름: 카카오에서 받은 이름, 없으면 앱 닉네임
 export const whoName = () => { const a = store.account(); return (a && a.name) || store.me().nick || '내'; };
@@ -23,7 +23,7 @@ $('#me').innerHTML = '<div class="bar"><h2>내 정보</h2><button id="me-x">닫�
 $('#me-x').onclick = () => { el.classList.remove('open'); onClose && onClose(); };
 
 export function openProfile(o = {}) {
-  onClose = o.onClose; onOpen = o.onOpenPin; onFoot = o.onOpenFootprint; onFriends = o.onOpenFriends; onReports = o.onOpenReports; el.classList.add('open'); draw();
+  onClose = o.onClose; onOpen = o.onOpenPin; onFoot = o.onOpenFootprint; onFriends = o.onOpenFriends; onReports = o.onOpenReports; onBiz = o.onOpenBiz; el.classList.add('open'); draw();
 }
 
 async function draw() {
@@ -47,6 +47,7 @@ async function draw() {
     <button class="row" id="me-invk"><span>카카오톡으로 초대하기</span><em>›</em></button>
     <button class="row" id="me-inv"><span>친구 초대 링크 복사</span><em>›</em></button>
     <button class="row" id="me-tut"><span>사용법 다시 보기</span><em>›</em></button>
+    <button class="row bizrow" id="me-biz"><span>얍 비즈니스</span><em>가게 사장님이라면 ›</em></button>
     ${kakao ? '<button class="out" id="me-out">로그아웃</button>' : ''}
     ${a && a.realAdmin ? `<button class="advsw" id="me-adv" role="switch" aria-checked="${a.admin}">어드민 모드 <b>${a.admin ? '켜짐' : '꺼짐'}</b></button>` : ''}`;
   const rp = $('#me-rp'); if (rp) { rp.onclick = () => { el.classList.remove('open'); onReports && onReports(); }; countReports().then((n) => { const e = $('#me-rpn'); if (e) e.textContent = n == null ? '불러오지 못했어요' : `${n}개 ›`; }); }
@@ -63,6 +64,7 @@ async function draw() {
   $('#me-fl').onclick = () => needsLogin() ? askLogin({ why: '친구 목록을 보려면' }) : onFriends && (el.classList.remove('open'), onFriends());
   $('#me-tut').onclick = () => { el.classList.remove('open'); onClose && onClose(); openTutorial(null, true); };
   $('#me-fp').onclick = () => { el.classList.remove('open'); onFoot && onFoot(); };
+  $('#me-biz').onclick = () => { el.classList.remove('open'); onBiz && onBiz(); };
   $('#me-list').onclick = (e) => { const b = e.target.closest('button'); if (b && onOpen) { el.classList.remove('open'); onOpen(store.pin(b.dataset.id)); } };
   $('#me-inv').onclick = () => needsLogin() ? askLogin({ why: '친구와 지도를 나누려면' }) : inviteCopy();
   $('#me-invk').onclick = () => needsLogin() ? askLogin({ why: '친구와 지도를 나누려면' }) : inviteKakao();

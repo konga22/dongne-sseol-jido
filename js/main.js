@@ -16,6 +16,7 @@ import { openLive } from './live.js';
 import { openFootprint } from './footprint.js';
 import { inviteKakao } from './invite.js';
 import { openProfile, drawMeButton, whoName } from './profile.js';
+import { openBiz } from './biz.js';
 import { confirmBox } from './actions.js';
 import { needsLogin, askLogin, takeDraft, hasDraft, takeBackPin } from './gate.js';
 
@@ -82,7 +83,7 @@ function fitAll(onlyIfOut) {
 }
 const openFp = () => { closeAll(); openFootprint({ onClose: () => drawScope(), onOpenPin: (p) => { drawScope(); showPin(p); } }); };
 $('#btn-fp').onclick = openFp;
-$('#btn-me').onclick = () => { closeAll(); openProfile({ onClose: () => drawScope(), onOpenPin: (p) => { drawScope(); showPin(p); }, onOpenFootprint: openFp, onOpenFriends: () => openFriends({ onOpenPin: gotoPin }), onOpenReports: () => openReports({ onOpenPin: gotoPin }) }); };
+$('#btn-me').onclick = () => { closeAll(); openProfile({ onClose: () => drawScope(), onOpenPin: (p) => { drawScope(); showPin(p); }, onOpenFootprint: openFp, onOpenFriends: () => openFriends({ onOpenPin: gotoPin }), onOpenReports: () => openReports({ onOpenPin: gotoPin }), onOpenBiz: () => openBiz({ center: () => getMap().getCenter(), onOpenPin: gotoPin, onClose: () => drawScope() }) }); };
 // 위쪽 토글: 추억 썰 ↔ 지금. 같은 지도에서 보이는 핀·색·칩·+ 버튼만 바뀐다. 추억 썰 쪽 코드는 이 토글을 안 거치면 그대로다.
 function drawMode() {
   document.documentElement.dataset.mode = view.mode;

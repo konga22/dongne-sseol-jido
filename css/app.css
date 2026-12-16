@@ -538,3 +538,67 @@ textarea.inp { height: 84px; padding: 12px 16px; border-radius: 16px; resize: no
 /* 어드민 모드 스위치(어드민에게만, 내 정보 맨 아래에 작게) */
 .advsw { display: block; margin: 18px auto 4px; padding: 6px 10px; background: none; border: 0; color: var(--sub); font: inherit; font-size: 12px; cursor: pointer; }
 .advsw b { font-weight: 700; color: var(--ink); }
+
+/* 얍 비즈니스: 가게 사장님 전용 모드(js/biz.js). 사용자 화면과 헷갈리지 않게 머리줄만 먹색으로 바꾸고, 포인트 색은 '광고' 표시에만 쓴다. 지금 모드여도 늘 밝은 바탕. */
+#biz { z-index: 70; --bg: #FFFFFF; --ink: #111317; --sub: #626A78; --soft: #F4F5F7; --chip: #E8EAEE; --line: rgba(17, 19, 23, .12); color: var(--ink); }
+#biz .bz-top { flex: none; height: 56px; padding: 0 12px 0 20px; display: flex; align-items: center; justify-content: space-between; background: #111317; color: #fff; }
+#biz .bz-wm { font-size: 22px; font-weight: 800; letter-spacing: -.02em; display: flex; align-items: center; gap: 6px; }
+#biz .bz-wm i { font-style: normal; font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #fff; color: #111317; letter-spacing: 0; }
+#biz .bz-top button { height: 40px; padding: 0 10px; font-size: 14px; font-weight: 700; color: rgba(255, 255, 255, .78); }
+#biz .bz-body { flex: 1; overflow-y: auto; padding: 20px 20px max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
+#biz .bz-h { margin: 4px 0 0; font-size: 24px; line-height: 1.3; font-weight: 800; letter-spacing: -.02em; }
+#biz .bz-h2 { margin: 8px 0 0; font-size: 18px; font-weight: 800; display: flex; align-items: baseline; justify-content: space-between; }
+#biz .bz-h2 small { font-size: 13px; font-weight: 500; color: var(--sub); }
+#biz .bz-p { margin: 0; font-size: 15px; line-height: 1.55; color: var(--sub); }
+#biz .bz-small { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--sub); }
+#biz .bz-f { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: var(--sub); }
+#biz .bz-f input { height: 48px; border: 0; border-radius: 12px; background: var(--soft); padding: 0 14px; font: inherit; font-size: 16px; font-weight: 500; color: var(--ink); outline: none; }
+#biz .bz-f input:focus { box-shadow: inset 0 0 0 2px var(--ink); }
+#biz .bz-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+#biz .bz-chips button { height: 36px; padding: 0 14px; border-radius: 999px; background: var(--soft); font-size: 14px; font-weight: 600; color: var(--ink); }
+#biz .bz-chips button.on { background: var(--ink); color: #fff; }
+#biz .big { margin-top: 4px; flex: none; }
+#biz .bz-ghost { flex: none; height: 48px; font-size: 15px; font-weight: 700; color: var(--ink); }
+#biz .bz-ghost.danger { color: var(--danger, #B91C1C); }
+#biz .bz-tabs { flex: none; display: flex; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); background: #fff; }
+#biz .bz-tabs button { flex: 1; height: 56px; font-size: 14px; font-weight: 700; color: var(--sub); }
+#biz .bz-tabs button.on { color: var(--ink); box-shadow: inset 0 2px 0 var(--ink); }
+#biz .bz-shop { display: flex; align-items: center; gap: 14px; }
+#biz .bz-av { flex: none; width: 52px; height: 52px; border-radius: 14px; background: #111317; color: #fff; display: grid; place-items: center; font-size: 22px; font-weight: 800; }
+#biz .bz-shop b { display: block; font-size: 19px; font-weight: 800; }
+#biz .bz-shop em { font-style: normal; font-size: 13px; color: var(--sub); }
+#biz .bz-stats { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--soft); border-radius: 16px; padding: 16px 4px; }
+#biz .bz-stats div { text-align: center; display: flex; flex-direction: column; gap: 4px; }
+#biz .bz-stats div + div { border-left: 1px solid var(--line); }
+#biz .bz-stats b { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+#biz .bz-stats span { font-size: 12px; color: var(--sub); }
+#biz .bz-card { text-align: left; padding: 14px 16px; border-radius: 16px; background: var(--soft); display: flex; flex-direction: column; gap: 4px; }
+#biz .bz-card b { font-size: 16px; font-weight: 800; }
+#biz .bz-card span { font-size: 13.5px; color: var(--sub); line-height: 1.45; }
+#biz .bz-list { display: flex; flex-direction: column; }
+#biz .bz-list button { text-align: left; padding: 12px 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 3px; }
+#biz .bz-list b { font-size: 15px; font-weight: 700; }
+#biz .bz-list span { font-size: 14px; line-height: 1.45; }
+#biz .bz-list em { font-style: normal; font-size: 12.5px; color: var(--sub); }
+#biz .bz-empty { padding: 40px 0; text-align: center; color: var(--sub); font-size: 14px; line-height: 1.6; }
+#biz .bz-prev { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 22px 12px 14px; border-radius: 16px; background: #E9EEF0; }
+#biz .bz-prev p { margin: 0; font-size: 12.5px; color: var(--sub); text-align: center; line-height: 1.45; }
+#biz .bz-pin { position: relative; max-width: 260px; padding: 10px 14px; border-radius: 14px; background: #fff; box-shadow: 0 2px 10px rgba(17, 19, 23, .16); display: flex; flex-direction: column; gap: 2px; }
+#biz .bz-pin::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 14px; height: 14px; margin-left: -7px; background: #fff; transform: rotate(45deg); border-radius: 2px; }
+#biz .bz-pin i { align-self: flex-start; font-style: normal; font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: var(--accent, #FF2E5B); color: #111317; }
+#biz .bz-pin b { font-size: 14px; font-weight: 800; }
+#biz .bz-pin span { font-size: 13.5px; line-height: 1.4; word-break: keep-all; }
+#biz .bz-sum { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; padding: 0 2px; }
+#biz .bz-ads { display: flex; flex-direction: column; }
+#biz .bz-ad { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+#biz .bz-ad.off { opacity: .5; }
+#biz .bz-ad b { display: block; font-size: 14.5px; font-weight: 700; line-height: 1.4; }
+#biz .bz-ad em { font-style: normal; font-size: 12.5px; color: var(--sub); }
+#biz .bz-ad > span { flex: none; text-align: right; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+#biz .bz-ad small { display: block; font-size: 11px; font-weight: 500; color: var(--sub); }
+#biz .bz-pcard { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 18px; border-radius: 16px; box-shadow: 0 2px 10px rgba(17, 19, 23, .12); }
+#biz .bz-pcard b { font-size: 19px; font-weight: 800; margin-top: 6px; }
+#biz .bz-pcard em { font-style: normal; font-size: 13px; color: var(--sub); }
+#biz .bz-pcard p { margin: 6px 0 0; font-size: 15px; line-height: 1.5; }
+#biz .bz-tag { margin-top: 8px; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--soft); }
+#me .bizrow span { font-weight: 700; }
