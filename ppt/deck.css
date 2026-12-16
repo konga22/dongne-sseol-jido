@@ -210,3 +210,15 @@ b, strong { font-weight: 700; color: var(--ink); }
   .cm-r, .rv-r { justify-content: flex-start; overflow-x: auto; }
   .cm-r img, .rv-r img, .slide.cmp2 .cm-r img, .rv-r:has(> figure:nth-child(3)) img { height: 52vh; }
 }
+
+/* ===== 증거 장(2026-12-17): 왼쪽 글, 오른쪽은 그 주장을 12월 17일에 다시 실행한 기록 캡처 ===== */
+.deck .stage .slide.prf { grid-template-rows: minmax(0, 1fr); }
+.deck .stage .slide.prf > .pf-l { grid-column: 1 / 7; grid-row: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.deck .stage .slide.prf > .pf-r { grid-column: 7 / 13; grid-row: 1; align-self: center; margin: 0; min-width: 0; }
+.pf-l > h2 { margin: 0; font-size: clamp(26px, 2.7vw, 48px); line-height: 1.18; letter-spacing: -.03em; max-width: none; }
+.pf-l > .lead { margin: 1.6vh 0 0; max-width: none; font-size: clamp(16px, 1.15vw, 20px); line-height: 1.5; }
+.pf-l > .rows { margin-top: 2.6vh; max-width: none; }
+.pf-l > .rows > div { grid-template-columns: 1fr; gap: .3vh; padding: 1.2vh 0; font-size: clamp(16px, 1.12vw, 21px); line-height: 1.42; }
+.pf-l > .note { margin: auto 0 0; padding-top: 1.8vh; max-width: none; font-size: clamp(16px, 1.02vw, 19px); line-height: 1.5; }
+.pf-r img { display: block; width: 100%; height: auto; max-height: 74vh; object-fit: contain; object-position: left top; }
+@media (max-width: 820px) { .deck .stage .slide.prf > .pf-l, .deck .stage .slide.prf > .pf-r { grid-column: 1 / -1; grid-row: auto; } }
