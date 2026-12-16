@@ -93,3 +93,10 @@ b, strong { font-weight: 700; color: var(--ink); }
 .two figcaption { margin-top: 10px; font-size: clamp(13px, 1vw, 18px); color: var(--sub); line-height: 1.5; }
 .count { white-space: pre; }
 .rows > div { grid-template-columns: minmax(7em, 12em) 1fr; }
+
+/* 두 칸 글(같은 일을 두 방식으로, 맡길 것·아직인 것): 상자 없이 위쪽 선 하나로만 나눈다 */
+.two .side { padding-top: clamp(12px, 1.4vw, 24px); border-top: 2px solid var(--ink); }
+.two .side.on { border-top-color: var(--accent); }
+.two .side h3 { margin: 0 0 clamp(8px, 1vw, 16px); font-size: clamp(18px, 1.7vw, 32px); letter-spacing: -.03em; }
+.two .side p { font-size: clamp(15px, 1.25vw, 24px); line-height: 1.55; color: var(--sub); margin: 0; }
+.two .side p + p { margin-top: .5em; }
