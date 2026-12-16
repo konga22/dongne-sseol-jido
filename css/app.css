@@ -691,3 +691,13 @@ html[data-biz] #topbar, html[data-biz] #btn-me, html[data-biz] #handle, html[dat
   #biz .bz-topbar, #biz .bz-locate, #biz .bz-plus { left: var(--side, 400px); }
   #biz .bz-plus { left: calc(var(--side, 400px) + (100% - var(--side, 400px)) / 2); }
 }
+/* 비즈니스 기준(가게·내 위치), 예시 가게 고르기, 내 위치 점, 예시 꼬리표(2026-12-17) */
+#biz .bz-base { display: inline-flex; flex: none; padding: 3px; border-radius: 999px; gap: 2px; }
+#biz .bz-base button { height: 30px; padding: 0 11px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--sub); background: none; white-space: nowrap; }
+#biz .bz-base button.on { background: var(--ink, #111317); color: #fff; }
+#biz .bz-demos { display: flex; flex-direction: column; gap: 6px; }
+#biz .bz-demos button { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 11px 14px; border-radius: 12px; background: var(--soft); text-align: left; }
+#biz .bz-demos b { font-size: 15px; font-weight: 800; }
+#biz .bz-demos em { font-style: normal; font-size: 13px; color: var(--sub); }
+.bzme { width: 22px; height: 22px; border-radius: 50%; background: #2F80ED; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(47, 128, 237, .18), 0 1px 4px rgba(0, 0, 0, .25); }
+#biz .bz-ex { display: inline-block; margin-right: 5px; padding: 0 5px; border-radius: 4px; background: var(--soft); color: var(--sub); font-style: normal; font-size: 11px; font-weight: 700; line-height: 17px; vertical-align: 1px; }
